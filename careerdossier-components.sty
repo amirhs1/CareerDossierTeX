@@ -900,16 +900,36 @@
       { \prg_return_false: }
   }
 
-\cs_new:Npn \__cdossier_components_runninghead:
+%% The running head is the list of present parts, the name and then the label,
+%% with the separator only between two of them (#741): with no `name' the label
+%% stands alone. The label is tested by its expansion, because a statement
+%% class registers a token-list reference whose value may still change.
+\seq_new:N \l__cdossier_components_runninghead_seq
+\tl_new:N \l__cdossier_components_runninghead_label_tl
+
+\cs_new_protected:Npn \__cdossier_components_runninghead:
   {
+    \seq_clear:N \l__cdossier_components_runninghead_seq
+    \CDossierIfFieldTF { name }
+      {
+        \seq_put_right:Nn \l__cdossier_components_runninghead_seq
+          { \CDossierFieldValue { name } }
+      }
+      { }
+    \tl_set:Ne \l__cdossier_components_runninghead_label_tl
+      { \tl_use:N \l__cdossier_components_runninglabel_tl }
+    \tl_if_blank:VF \l__cdossier_components_runninghead_label_tl
+      {
+        \seq_put_right:NV \l__cdossier_components_runninghead_seq
+          \l__cdossier_components_runninglabel_tl
+      }
     \hfil
     {
       \sffamily
       \CDossierSizeFurniture
       \CDossierTextColor
-      \CDossierFieldValue { name }
-      \enspace -- \enspace
-      \tl_use:N \l__cdossier_components_runninglabel_tl
+      \seq_use:Nn \l__cdossier_components_runninghead_seq
+        { \enspace -- \enspace }
     }
     \hfil
   }
