@@ -13,9 +13,9 @@ authored reference and this file is a pointer to it. Build it from a checkout:
 make manual        # -> build/manual/careerdossier.pdf
 ```
 
-The built PDF is a build artifact and is not tracked (rule 8, "Source-only
-Git"); a release ships it in the CTAN archive, and the GitHub Release attaches
-it. `doc/careerdossier.tex` is the source, and it is committed.
+The built PDF is a build artifact and is not tracked (`CONTRIBUTING.md`,
+"Generated files"); a release ships it in the CTAN archive, and the GitHub
+Release attaches it. `doc/careerdossier.tex` is the source, and it is committed.
 
 ## Why one document rather than two
 

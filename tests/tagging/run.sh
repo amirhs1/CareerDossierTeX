@@ -1708,7 +1708,7 @@ else
     fanout_add "${unit_names[$i]}" "${unit_cmds[$i]}" || exit 2
   done
 
-  echo "fixture-group concurrency: $jobs at a time (the gate is the serial run)"
+  echo "fixture-group concurrency: $jobs at a time (serial in \`make check\`)"
   echo
   fanout_run "$jobs" "$scratch"
   fanout_gather "$scratch"
