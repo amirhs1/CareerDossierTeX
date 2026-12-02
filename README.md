@@ -540,7 +540,7 @@ to each part:
 | ------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
 | `careerdossier-*.sty` (packages)                        | Supervised | `regression`, `smoke`, `layout`, `extraction`, and `tagging` checks; line-by-line review    |
 | `careerdossier-*.cls` (document classes)                | Supervised | `smoke`, `layout`, and the example-build checks; line-by-line review                        |
-| `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All 17 required checks; line-by-line review                                                 |
+| `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All required checks; line-by-line review                                                    |
 | `doc/`, `docs/`, `examples/`                            | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
 
 Nothing that handles security, credentials, private data, or published results,

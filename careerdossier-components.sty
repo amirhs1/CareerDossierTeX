@@ -620,8 +620,10 @@
     \group_end:
   }
 
-%% Default identity contact line used by the released resume, CV, and letter
-%% classes. Its order and output remain unchanged.
+%% The identity contact line in its default field order. No class calls it:
+%% the header stack sets the line through
+%% \__cdossier_components_contactparagraph:, and tests/regression calls this
+%% one to pin that order and its output.
 \cs_new_protected:Npn \__cdossier_components_contactline:
   {
     \__cdossier_components_contactline:N
@@ -1399,7 +1401,7 @@
             \tl_if_blank:nTF {#2}
               {
                 %% An organization-less entry must not open its line with a
-                %% separator -- rule 5's stray "|", on the horizontal axis --
+                %% separator -- a stray "|", on the horizontal axis --
                 %% so the visible mark and the fake space are both absent
                 %% here. But `column's `\hfill' is not a separator at all: it
                 %% is what puts a lone location at the right margin, which is

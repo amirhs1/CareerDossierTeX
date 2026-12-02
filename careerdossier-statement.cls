@@ -21,7 +21,7 @@
 %% profile storage and link/separator rendering remain in the base and
 %% components modules.
 %%
-%% Responsibilities: require one of the seven documented `type' values and
+%% Responsibilities: take one of seven `type' values (default `interest') and
 %% select its default title; process fontsize and margin, keeping 12pt,normal as
 %% the prose-oriented defaults; store statement-scoped title, running-title,
 %% subtitle, application-context, and application-ID metadata; validate name and
