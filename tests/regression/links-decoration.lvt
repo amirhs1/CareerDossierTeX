@@ -72,9 +72,44 @@
       { \TYPE{decoration=none} }
   }
 
+%% #741, CR17: NoHyper replaces \hyper@link@ for its group, so the wrapper that
+%% clears the \href flag never runs there. Report the flag once the NoHyper
+%% \href has ended, then whether the next \hyperref took the decorated branch.
+%% The first probe is the control: an \href outside NoHyper is still decorated,
+%% so a guard that never set the flag would fail here rather than pass.
+\cs_new_protected:Npn \cdossiertestReportNoHyper
+  {
+    \bool_gset_false:N \g__cdossiertest_underlined_bool
+    \hbox_set:Nn \l_tmpa_box { \href { https://example.test } { outside } }
+    \bool_if:NTF \g__cdossiertest_underlined_bool
+      { \TYPE{plain-href=underline~over~'\g__cdossiertest_text_tl'} }
+      { \TYPE{plain-href=none} }
+    \bool_gset_false:N \g__cdossiertest_underlined_bool
+    \hbox_set:Nn \l_tmpa_box
+      {
+        \begin{NoHyper} \href { https://example.test } { inside } \end{NoHyper}
+      }
+    \bool_if:NTF \g__cdossier_links_hrefdeco_bool
+      { \TYPE{flag-after-nohyper=true} }
+      { \TYPE{flag-after-nohyper=false} }
+    \bool_if:NTF \g__cdossiertest_underlined_bool
+      { \TYPE{nohyper-href=underline~over~'\g__cdossiertest_text_tl'} }
+      { \TYPE{nohyper-href=none} }
+    \hbox_set:Nn \l_tmpa_box { \hyperref [ sec ] { after } }
+    \bool_if:NTF \g__cdossiertest_underlined_bool
+      { \TYPE{next-hyperref=underline~over~'\g__cdossiertest_text_tl'} }
+      { \TYPE{next-hyperref=none} }
+  }
+
 \cs_new_protected:Npn \cdossiertestSetOption #1
   { \keys_set:nn { cdossier / components } {#1} }
 \ExplSyntaxOff
+
+%% The label as a second pass would read it from the .aux, so the \hyperref
+%% below resolves in this one pass and reaches \hyper@link@.
+\makeatletter
+\newlabel{sec}{{1}{1}{x}{section*.1}{}}
+\makeatother
 
 \begin{document}
 \START
@@ -106,6 +141,13 @@
   \cdossiertestSetOption{medium=screen}
   \cdossiertestReportMedium
   \cdossiertestReportDecoration
+}
+
+%% #741, CR17: an \href inside NoHyper leaves the flag false, and the
+%% \hyperref after it is not decorated. Expected values from the issue's
+%% "Expected behavior", item 3.
+\TEST{nohyper-href-leaves-no-stale-flag}{
+  \cdossiertestReportNoHyper
 }
 
 \END
