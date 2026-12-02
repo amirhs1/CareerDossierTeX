@@ -26,3 +26,11 @@ decoration=none
 medium=screen
 decoration=underline over 'anchor text'
 ============================================================
+============================================================
+TEST 5: nohyper-href-leaves-no-stale-flag
+============================================================
+plain-href=underline over 'outside'
+flag-after-nohyper=false
+nohyper-href=none
+next-hyperref=none
+============================================================
