@@ -149,7 +149,7 @@ Configured in `build.lua` under "CTAN packaging" (#264); `make ctan` is the
 entry point and `l3build ctan` is what it runs. That command runs the `l3build`
 regression suite first and skips the zip stage when it fails, so an archive only
 ever exists for a tree that passed — but it does **not** run the shell-driven
-suites, so `make check` is still the gate before a release.
+suites, so a release still needs the full local run, `make check FULL=1`.
 
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
 every package and class `manifest.txt` lists, `README.md`, `LICENSE`,
@@ -266,9 +266,7 @@ GitHub release can. Verify the archive manually before upload.
 
 ## Release checklist
 
-> This is the full CTAN-quality release checklist, targeted at `v1.0.0`. For Phase
-> 1, the applicable subset is the **Document output** and **Extraction** groups
-> plus basic build CI; the CTAN group is out of Phase 1 scope.
+> This is the full CTAN-quality release checklist, targeted at `v1.0.0`.
 
 ### Document output
 

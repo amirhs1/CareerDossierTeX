@@ -237,7 +237,7 @@
     %% the gap below a list, which is what keeps entry separation uniform
     %% between a section whose entries carry bullet lists and one whose entries
     %% do not -- see `RecordListEdgeBelowSkip'. This is the same argument that
-    %% retired rule 5's "match the two section pairs" in #206: a ruled
+    %% retired the rule "match the two section pairs" in #206: a ruled
     %% heading and a bare one spend their gaps differently.
     \cdossiertest_invariant:nn
       { RecordEntryAboveSkip <= RecordSectionBelowSkip }

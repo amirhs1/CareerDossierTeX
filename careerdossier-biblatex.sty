@@ -218,10 +218,8 @@
 %% Every link a bibliography entry emits displays its own address -- a DOI, an
 %% e-print identifier, a URL -- so none of them is the undecorated-anchor-text
 %% problem that #278 addresses, and the body-copy underline must not reach
-%% them. It would also undo the work directly above: ulem breaks an underlined
-%% run at its spaces only, so an underlined address would become one
-%% unbreakable box and the intra-URL break points calibrated here would never
-%% be offered to TeX at all.
+%% them: the visible address already announces itself as a link. See
+%% \CDossierPlainLinks in careerdossier-links.
 %%
 %% \AtBeginBibliography's code runs inside the bibliography's own group, so the
 %% declaration is scoped to the bibliography and reaches nothing after it.

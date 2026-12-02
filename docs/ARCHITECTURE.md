@@ -28,19 +28,19 @@ own, and each one decides where a change belongs:
 
 ## Module graph and data flow
 
-All four classes load the same five shared packages, and none of the five knows
-which class loaded it. `careerdossier-components.sty` loads two more, so a class
-reaches them without naming them:
+All four classes load the same three shared packages, and no shared package
+knows which class loaded it. `careerdossier-components.sty` loads four more, so a
+class reaches them without naming them:
 
 ```text
 careerdossier-{resume,letter,cv,statement}.cls
         │
         ├── careerdossier-tokens.sty       size and spacing
-        ├── careerdossier-typography.sty   engine guard, fonts, text roles
-        ├── careerdossier-theme.sty        colour
         ├── careerdossier-components.sty   rendered parts
-        │       ├── careerdossier-links.sty      links and linked fields
-        │       └── careerdossier-metadata.sty   derived PDF metadata
+        │       ├── careerdossier-typography.sty  engine guard, fonts, text roles
+        │       ├── careerdossier-theme.sty       colour
+        │       ├── careerdossier-links.sty       links and linked fields
+        │       └── careerdossier-metadata.sty    derived PDF metadata
         └── careerdossier-base.sty         profile state and validation
 
 careerdossier-biblatex.sty  ──optional──▶  biblatex / Biber
@@ -67,7 +67,7 @@ profile file ──▶ \CDossierSetup ──▶ careerdossier-base.sty
                                         renders identity, contact line, entry
                                         primitives, furniture, section rules,
                                         list breaks; links and PDF metadata
-                                        through the two packages it loads
+                                        through two of the packages it loads
                                                 │
                                                 ▼
 document class ── chooses paper, owns structure and the running label

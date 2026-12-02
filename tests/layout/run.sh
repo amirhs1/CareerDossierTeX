@@ -1224,7 +1224,7 @@ else
     fanout_add "${tex%.tex}" "layout_fixture '$tex'" || exit 2
   done
 
-  echo "fixture concurrency: $jobs at a time (the gate is the serial run)"
+  echo "fixture concurrency: $jobs at a time (serial in \`make check\`)"
   echo
   fanout_run "$jobs" "$scratch"
   fanout_gather "$scratch"
