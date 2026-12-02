@@ -495,8 +495,9 @@ is the only reason to put a tagged fixture in this suite.
 
 `make extract-test` — `tests/extraction/run.sh` compiles each fixture and
 compares Poppler output against its `*.expected.txt` baseline, asserts no
-`/ActualText`, and on macOS compares Apple PDFKit output against `*.pdfkit.txt`
-via `pdfkit-extract.js`. The two extractors keep separate baselines because they
+`/ActualText`, fails on a warning or an overfull box in the log that its
+allowlist does not name, and on macOS compares Apple PDFKit output against
+`*.pdfkit.txt` via `pdfkit-extract.js`. The two extractors keep separate baselines because they
 impose different line structure. `./run.sh --update` regenerates, deliberately.
 
 Poppler goes first because it is the extractor most text pipelines are built
