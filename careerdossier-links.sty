@@ -271,6 +271,28 @@
       }
   }
 
+%% The text the false branch of an \href guard typesets (#741). With hyperref
+%% the address goes through \nolinkurl, where a raw `_', `#', or `&' prints as
+%% itself. Typeset directly, the same character is
+%% a subscript, a parameter, or an alignment tab, and the build stops. Each of
+%% the six characters that carry such a category in body text is given the
+%% category `other' instead, so it prints as the character written: `~' too,
+%% which would otherwise print as a space. A command such as `\_' is left as
+%% it is, and prints the character it stands for.
+\tl_new:N \l__cdossier_links_inert_tl
+\cs_new_protected:Npn \__cdossier_links_inert_text:n #1
+  {
+    \tl_set:Nn \l__cdossier_links_inert_tl {#1}
+    \regex_replace_all:nnN { \cP\# } { \cO\# } \l__cdossier_links_inert_tl
+    \regex_replace_all:nnN { \cM\$ } { \cO\$ } \l__cdossier_links_inert_tl
+    \regex_replace_all:nnN { \cT\& } { \cO\& } \l__cdossier_links_inert_tl
+    \regex_replace_all:nnN { \cU\^ } { \cO\^ } \l__cdossier_links_inert_tl
+    \regex_replace_all:nnN { \cD\_ } { \cO\_ } \l__cdossier_links_inert_tl
+    \regex_replace_all:nnN { \cA\~ } { \cO\~ } \l__cdossier_links_inert_tl
+    \tl_use:N \l__cdossier_links_inert_tl
+  }
+\cs_generate_variant:Nn \__cdossier_links_inert_text:n { V }
+
 %% Rewrite every raw `#' in a link target to \# in place (#353).
 %%
 %% A `#' in a profile value survives tokenization -- unlike `%', which the lexer
@@ -424,7 +446,10 @@
             { \nolinkurl { \l__cdossier_links_shown_tl } }
         \group_end:
       }
-      { \__cdossier_links_inert: #2 }
+      {
+        \__cdossier_links_inert:
+        \__cdossier_links_inert_text:n {#2}
+      }
   }
 \cs_generate_variant:Nn \__cdossier_links_link:nn { VV }
 
@@ -715,7 +740,8 @@
       }
       {
         \__cdossier_links_inert:
-        ORCID:\nobreakspace \l__cdossier_links_disp_tl
+        ORCID:\nobreakspace
+        \__cdossier_links_inert_text:V \l__cdossier_links_disp_tl
       }
   }
 
