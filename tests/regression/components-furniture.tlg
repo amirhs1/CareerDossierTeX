@@ -35,3 +35,13 @@ TEST 6: page-furniture-primitive-name-surface
 private-page-furniture=defined
 public-page-furniture=undefined
 ============================================================
+============================================================
+TEST 7: running-head-without-name-shows-the-label-alone
+============================================================
+head = [Resume]
+============================================================
+============================================================
+TEST 8: running-head-with-name-separates-name-and-label
+============================================================
+head = [Ada Lovelace – Resume]
+============================================================
