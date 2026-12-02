@@ -3,10 +3,11 @@
 #
 # WHAT THIS IS
 #
-# `tests/` is around 10,900 lines of shell, and every verification claim this
-# project makes is a claim about what those scripts did. Nothing checked them
-# statically until this runner. It compiles nothing and needs no TeX, so it runs
-# in the `lint` slot alongside the other source-level invariants.
+# The harness under `tests/` is thousands of lines of shell, and every
+# verification claim this project makes is a claim about what those scripts
+# did. Nothing checked them statically until this runner. It compiles nothing
+# and needs no TeX, so it runs in the `lint` slot alongside the other
+# source-level invariants.
 #
 # THE THRESHOLD, AND WHY IT IS NOT `-S error`
 #
@@ -61,7 +62,7 @@ echo "== shellcheck (the shell harness under tests/) =="
 # tests/lint/run-ctan-config.sh already uses for a missing interpreter.
 if ! command -v shellcheck > /dev/null 2>&1; then
   echo "  shellcheck NOT FOUND"
-  echo "    -> this lint is the only static check over ~10,900 lines of shell,"
+  echo "    -> this lint is the only static check over the shell under tests/,"
   echo "       and skipping it would report a clean harness having read none"
   echo "       of it. Install it (macOS: brew install shellcheck; Debian and"
   echo "       Ubuntu: apt-get install shellcheck) or run this where it exists."

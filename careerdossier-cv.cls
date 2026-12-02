@@ -538,9 +538,8 @@
     \__cdossier_links_hashescape:N \l__cdossier_cv_publication_target_tl
     \__cdossier_links_hashescape:N \l__cdossier_cv_publication_shown_tl
     %% The visible text is the identifier itself, so this link needs no
-    %% decoration under `medium=screen' -- and must not get one: ulem would
-    %% rebox the \nolinkurl into a single unbreakable token. See
-    %% \CDossierPlainLinks in careerdossier-links (#278).
+    %% decoration under `medium=screen'. See \CDossierPlainLinks in
+    %% careerdossier-links (#278).
     \cs_if_exist:NTF \href
       {
         \group_begin:

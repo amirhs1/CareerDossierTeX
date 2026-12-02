@@ -814,9 +814,9 @@
 %% Both distances resolve to a *baseline* position, not to a box edge, so both
 %% have to account for the asymmetry of a line box. The kernel's own strut
 %% divides a line into 0.7 height and 0.3 depth; for a furniture line of height
-%% H, centring the line in a margin M puts its baseline 0.7H past the top of
-%% the centred line box, that is (M - H) / 2 + 0.7 H = M / 2 + 0.2 H from the
-%% margin's outer edge.
+%% H (\CDossierFurnitureLeading), centring the line in a margin M puts its
+%% baseline 0.7H past the top of the centred line box, that is
+%% (M - H) / 2 + 0.7 H = M / 2 + 0.2 H from the margin's outer edge.
 %%
 %% Foot. \footskip is measured from the bottom of the text block to the foot
 %% baseline, and the text block's bottom edge is the margin's inner edge:
@@ -844,24 +844,6 @@
 %% is too small and the ink can overrun the box it is nominally inside. The
 %% furniture leading is that height by construction; `geometry''s fixed 12pt is
 %% short of the 12pt line at fontsize=12pt once the line's depth is counted.
-%% Furniture placement (#183). The running header and the folio are the
-%% only components positioned by page geometry rather than by the vertical
-%% rhythm, so their placement is derived here from the resolved margin M and the
-%% furniture line height H (\CDossierFurnitureLeading):
-%%
-%%   headheight = H
-%%   headsep    = M/2 - 0.2*H
-%%   footskip   = M/2 + 0.2*H
-%%
-%% Both resolve to a BASELINE, not a box edge, so both split the line box the
-%% way the kernel's strut does (0.7 height, 0.3 depth): centring a line of
-%% height H in a margin M puts its baseline at M/2 + 0.2H from the outer edge.
-%% footskip is measured from the text block and takes that directly; headsep is
-%% its mirror. That the header also lands on a baseline is not obvious -- the
-%% kernel builds the head as \vbox to \headheight {\vfil <head>} and forces
-%% its depth to zero, pinning the head baseline to the bottom of that box.
-%% Centring the head BOX instead renders it 2.05pt low at 11pt and 2.77pt low at
-%% 10pt, and breaks the mirror with the folio.
 %%
 %% Placement derives from the nominal line box rather than the ink of a
 %% particular string, so furniture does not move when a name carries a

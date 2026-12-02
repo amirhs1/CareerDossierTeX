@@ -93,12 +93,13 @@
 #   make check-serial           one target after another, deterministic,
 #                               never scoped
 #
-# The gate was serial until #399 on the argument that it is the CI-aligned entry
+# `check` was serial until #399 on the argument that it is the CI-aligned entry
 # point. What CI is aligned to is the target set and the commands, not the
-# scheduling: .github/workflows/build.yml runs seventeen jobs on seventeen runners
-# with no `needs:` anywhere, so local serial `check` was the one execution model
-# nothing else here used. Both paths dispatch $(CHECK_TARGETS) through the same
-# `make <target>` invocations, so that alignment is unchanged.
+# scheduling: .github/workflows/build.yml runs its jobs on separate runners at
+# once, none waiting on more than the one `changes` job, so local serial `check`
+# was the one execution model nothing else here used. Both paths dispatch
+# $(CHECK_TARGETS) through the same `make <target>` invocations, so that
+# alignment is unchanged.
 #
 # JOBS defaults to 4 because 4 is the fastest value measured green: 211 s against
 # 439 s serial, measured 2026-08-13 on the maintainer's machine, which has four
@@ -153,7 +154,7 @@
 # dispatches is given an explicit JOBS, defaulting to 1, because a command-line
 # JOBS lands in MAKEFLAGS and every sub-make would otherwise inherit it — four
 # targets each fanning out four fixtures being sixteen LuaLaTeX processes nobody
-# asked for. That pinning is why making the gate parallel did not multiply the
+# asked for. That pinning is why making `check` parallel did not multiply the
 # process budget as a side effect. Raise it deliberately:
 #
 #   make check JOBS=4 INNER_JOBS=2             process budget 4 x 2 = 8
@@ -230,10 +231,10 @@ manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into $(MANUAL_BUILD_DIR)/
 # like every other one and nobody has to remember the l3build spelling.
 #
 # It is not part of `check'. `l3build ctan' runs the regression suite itself and
-# then typesets the whole manual three times, so putting it in the gate would
+# then typesets the whole manual three times, so putting it in `check' would
 # pay for both again on every run to assert something that only matters at
-# release time. docs/RELEASE-CHECKLIST.md is where it is called for; what the
-# gate carries instead is tests/lint/run-ctan-config.sh, which checks the
+# release time. docs/RELEASE-CHECKLIST.md is where it is called for; what
+# `check' carries instead is tests/lint/run-ctan-config.sh, which checks the
 # configuration without building anything.
 #
 # Two artifacts land outside $(BUILD_DIR) because l3build puts them there:
@@ -249,7 +250,7 @@ ctan: ## Build the CTAN release archive; runs l3build check first
 # `check-serial` one at a time — and a hand-maintained second copy is how the
 # `annotations` suite once dropped out of a run that was then reported clean.
 #
-# `lint` runs first, and dispatch order still matters now that the gate is
+# `lint` runs first, and dispatch order still matters now that `check` is
 # parallel: it compiles nothing, finishes in well under a second, and what it
 # catches is a source-level omission that every LaTeX-running suite below would
 # report as green. Sorting this list longest-first models a further ~50 s at
@@ -270,7 +271,7 @@ CHECK_TARGETS := lint ctan-lint regression extract-test smoke layout \
 # here.
 DOCS_ONLY_TARGETS := lint ctan-lint
 
-check: ## The gate: every suite, or only the lints on a docs-only change; FULL=1 runs all, JOBS=N sets the workers
+check: ## The full local run: every suite, or only the lints on a docs-only change; FULL=1 runs all, JOBS=N sets the workers
 	tests/check-parallel.sh $(if $(JOBS),--jobs $(JOBS)) \
 	  $(if $(INNER_JOBS),--inner-jobs $(INNER_JOBS)) \
 	  $(if $(FULL),--full=$(FULL))
