@@ -42,6 +42,12 @@ concurrency:
     || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Job timeouts. Every job sets a timeout in minutes, so a hung job fails in
+# minutes rather than holding a runner for GitHub's 360-minute default. Each
+# limit is several times the slowest run measured on main: `changes` and `lint`
+# finish in under half a minute and get 5, and every job in the TeX Live
+# container finished in under 4 minutes, container pull included, and gets 20.
+# Raise a limit when a job's normal run approaches it; do not remove it.
 jobs:
   # Docs-only classifier (#568 and #614). On a pull request whose diff
   # touches only docs-only paths, the TeX jobs are skipped: every job in the
@@ -60,13 +66,14 @@ jobs:
   # its dependants, and the skips would satisfy the required checks untested.
   #
   # The path list and its test live in tests/lib/docs-only.sh (#603), which
-  # `make check` calls too, so CI and the local gate share one definition of
+  # `make check` calls too, so CI and the local run share one definition of
   # docs-only. That script's header holds the list, the greps that keep it
   # safe, and why `doc/careerdossier.tex` is not on it; `make lint` tests it
   # (tests/lint/run-docs-only.sh). A pull request that edits the script is not
   # docs-only, so it runs every job.
   changes:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       tex: ${{ steps.classify.outputs.tex }}
     steps:
@@ -108,6 +115,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -201,6 +209,7 @@ jobs:
   # maintainer's machine is not thereby proven to work here.
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -220,6 +229,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -246,6 +256,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -271,6 +282,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -322,6 +334,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -352,6 +365,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -384,6 +398,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -411,6 +426,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -433,6 +449,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -465,6 +482,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -520,6 +538,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -555,6 +574,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -579,6 +599,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -592,12 +613,11 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Install poppler-utils
-        run: apt-get update && apt-get install -y --no-install-recommends poppler-utils
       - name: Build the academic CV examples
         run: make academic-cv academic-bibliography
       # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
@@ -619,6 +639,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
@@ -641,6 +662,7 @@ jobs:
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
