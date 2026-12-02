@@ -141,7 +141,7 @@ full=0
 # machine — asked for by nobody and reported by nothing. So every dispatched
 # target is given an explicit JOBS below, which overrides the inherited one, and
 # the product is bounded at `jobs' until someone raises it on purpose. Since
-# #399 that also means making the gate parallel did not multiply the process
+# #399 that also means making `check` parallel did not multiply the process
 # budget as a side effect.
 inner_jobs=1
 
@@ -260,7 +260,7 @@ read_targets() {
 # Docs-only scoping (#603).
 #
 # On a working tree whose change since the merge base with origin/main is
-# docs-only, the gate dispatches only DOCS_ONLY_TARGETS, the lint targets that
+# docs-only, `check` dispatches only DOCS_ONLY_TARGETS, the lint targets that
 # read the files such a change edits; no TeX suite can fail on it. The path list
 # and the git commands that collect the change live in tests/lib/docs-only.sh,
 # which CI's `changes` job calls too, so the two cannot disagree about what
@@ -377,7 +377,7 @@ batch_names=()
 batch_cmds=()
 
 # The command one target is dispatched with. A function, so that --self-test
-# runs the command the gate runs rather than a copy of it.
+# runs the command `check` runs rather than a copy of it.
 #
 # JOBS is passed explicitly, always. A command-line variable outranks the one
 # this run's own MAKEFLAGS would otherwise hand down, so the fan-out inside a
@@ -496,7 +496,7 @@ warm_font_cache() { fanout_warm_fonts "$scratch"; }
 # Three dispatched targets invoke biber — bibliography-test, links, and examples
 # (through academic-bibliography) — so under fan-out they collide, a different
 # pair of them failing each run, which is what makes it read as a flaky fixture
-# rather than as infrastructure. Serial `make check` never sees it, so the gate
+# rather than as infrastructure. Serial `make check` never sees it, so that path
 # was always sound; only this path needed fixing.
 #
 # Warming the cache before dispatch is the obvious fix and is not one: measured,
@@ -616,8 +616,8 @@ self_test() {
   # This assertion used to be made about `check`. It moved here under #399, when
   # `check` became a recipe that runs this driver and stopped having a
   # prerequisite list to assert on — which means the target that moved out from
-  # under it is the gate. That is the hole the dynamic control below exists to
-  # close, and it is why this grep is no longer the load-bearing one.
+  # under it is `check` itself. That is the hole the dynamic control below
+  # exists to close, and it is why this grep is no longer the load-bearing one.
   if grep -E '^check-serial:[[:space:]]+\$\(CHECK_TARGETS\)[[:space:]]' \
        "$root/Makefile" > /dev/null 2>&1; then
     printf '  ok: `check-serial` expands $(CHECK_TARGETS)\n'
@@ -628,7 +628,7 @@ self_test() {
     fails=$((fails + 1))
   fi
 
-  # And the gate must still reach the suites through this driver. Without this,
+  # And `check` must still reach the suites through this driver. Without this,
   # `check` could be repointed at a subset — or at nothing — while every other
   # assertion here went on passing about `check-serial`, a target nobody runs.
   local gate_recipe
@@ -640,7 +640,7 @@ self_test() {
       printf '  ok: `check` dispatches through this driver\n' ;;
     *)
       printf '  FAIL: Makefile `check:` no longer runs tests/check-parallel.sh.\n'
-      printf '        The gate is meant to be the parallel path (#399); nothing\n'
+      printf '        `check` is meant to be the parallel path (#399); nothing\n'
       printf '        else here would notice it had stopped being one.\n'
       fails=$((fails + 1))
       ;;
@@ -663,8 +663,8 @@ self_test() {
   # It is here because "by construction" was the reasoning that let the
   # annotations suite drop out of a reported-clean run. A `check-targets` recipe
   # rewritten to print a hand-written list would satisfy every static assertion
-  # above — the variable is still there, the gate still runs this driver — and
-  # still hand the gate a different suite set than the serial path has. Only a
+  # above — the variable is still there, `check` still runs this driver — and
+  # still hand `check` a different suite set than the serial path has. Only a
   # comparison of outcomes catches that, so this control fails for any way the
   # two disagree rather than for the two spellings anticipated here.
   local serial_list="$scratch/serial-prereqs.txt"
@@ -682,7 +682,7 @@ self_test() {
     printf '        `make -pn check-serial` printed no `check-serial:` rule, so\n'
     printf '        the two dispatch paths were never compared. If make prints\n'
     printf '        its database differently here, repair this control rather\n'
-    printf '        than dropping it: it is the only one that covers the gate.\n'
+    printf '        than dropping it: it is the only one that covers `check`.\n'
     fails=$((fails + 1))
   elif cmp -s "$serial_list" "$driver_list"; then
     printf '  ok: both paths would dispatch the same %d targets\n' \
@@ -829,7 +829,7 @@ self_test() {
     printf '      accepted only a proven extraction\n'
   fi
 
-  printf '\n== control 6: only a docs-only change narrows the gate (#603) ==\n'
+  printf '\n== control 6: only a docs-only change narrows check (#603) ==\n'
   # The scoped path is the one way this driver can dispatch fewer targets than
   # `make check-serial` would, on purpose. So the narrowing is pinned from both
   # sides: what it narrows to, and that nothing but a docs-only verdict, with no
@@ -849,7 +849,7 @@ self_test() {
     fails=$((fails + 1))
     subset_ok=0
   else
-    # Every docs-only target is one of the gate's, in the gate's order, so the
+    # Every docs-only target is one of `check`'s, in the same order, so the
     # scoped replay reads in the order a full one does; and `lint` is among
     # them, because it is the suite that reads the files a docs change edits.
     last_pos=-1
@@ -972,7 +972,7 @@ self_test() {
   printf '\n== control 7: a leftover TEST or FIXTURE never narrows check (#692) ==\n'
   # `make smoke FIXTURE=<pattern>` and `make regression TEST=<name>` scope one
   # suite. Left in the shell, or typed on `make check`'s command line, the same
-  # variables used to reach every sub-suite of the gate, which then ended
+  # variables used to reach every sub-suite of `check`, which then ended
   # "All suites passed." over a partial run. The runners read the filters only
   # as arguments make expands, so a dry run shows exactly what each sub-suite
   # would receive: a sentinel filter must appear in none of it.
