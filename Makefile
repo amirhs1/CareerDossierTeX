@@ -163,7 +163,11 @@
 BUILD_DIR        := build
 EXAMPLES_BUILD_DIR := $(BUILD_DIR)/examples
 MANUAL_BUILD_DIR := $(BUILD_DIR)/manual
-LATEXMK       := latexmk -lualatex -interaction=nonstopmode -halt-on-error \
+# -g makes latexmk rebuild even when it judges the PDF up to date: without it, a
+# package touched since the last build leaves that build's PDF in place, as
+# tests/bibliography/run.sh records for #312. CI starts from a clean tree, so
+# this matters only to local runs.
+LATEXMK       := latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
                  -output-directory=$(EXAMPLES_BUILD_DIR)
 MANUAL_LATEXMK := latexmk -lualatex -interaction=nonstopmode -halt-on-error \
                  -output-directory=$(MANUAL_BUILD_DIR)
