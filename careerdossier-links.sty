@@ -196,29 +196,36 @@
 \cs_new_protected:Npn \__cdossier_links_install_link_hook:
   {
     \NewCommandCopy \__cdossier_links_href_orig: \href
+    %% The flag is set only while \hyper@link@ is still the wrapper below,
+    %% the one place that clears it. NoHyper, and hyperref's \stop@hyper,
+    %% replace \hyper@link@ for their group, and an \href there would leave
+    %% the flag true for the next \hyperref to consume (#741).
     \cs_set_protected:Npn \href
       {
-        \bool_gset_true:N \g__cdossier_links_hrefdeco_bool
+        \cs_if_eq:cNT { hyper@link@ } \__cdossier_links_hyperlink:w
+          { \bool_gset_true:N \g__cdossier_links_hrefdeco_bool }
         \__cdossier_links_href_orig:
       }
     \cs_new_eq:Nc \__cdossier_links_hyperlink_orig:w { hyper@link@ }
-    \cs_set_protected:cpn { hyper@link@ } [##1]##2##3##4
+    \cs_set_eq:cN { hyper@link@ } \__cdossier_links_hyperlink:w
+  }
+
+\cs_new_protected:Npn \__cdossier_links_hyperlink:w [#1]#2#3#4
+  {
+    \bool_if:NTF \g__cdossier_links_hrefdeco_bool
       {
-        \bool_if:NTF \g__cdossier_links_hrefdeco_bool
+        \bool_gset_false:N \g__cdossier_links_hrefdeco_bool
+        %% A blank argument is passed through untouched so hyperref still
+        %% issues its own "Suppressing empty link" warning, which a
+        %% \CDossierLinkStyle wrapper would make unreachable.
+        \tl_if_blank:nTF {#4}
+          { \__cdossier_links_hyperlink_orig:w [#1] {#2} {#3} {#4} }
           {
-            \bool_gset_false:N \g__cdossier_links_hrefdeco_bool
-            %% A blank argument is passed through untouched so hyperref still
-            %% issues its own "Suppressing empty link" warning, which a
-            %% \CDossierLinkStyle wrapper would make unreachable.
-            \tl_if_blank:nTF {##4}
-              { \__cdossier_links_hyperlink_orig:w [##1] {##2} {##3} {##4} }
-              {
-                \__cdossier_links_hyperlink_orig:w [##1] {##2} {##3}
-                  { \CDossierLinkStyle {##4} }
-              }
+            \__cdossier_links_hyperlink_orig:w [#1] {#2} {#3}
+              { \CDossierLinkStyle {#4} }
           }
-          { \__cdossier_links_hyperlink_orig:w [##1] {##2} {##3} {##4} }
       }
+      { \__cdossier_links_hyperlink_orig:w [#1] {#2} {#3} {#4} }
   }
 
 \AddToHook { package/hyperref/after }
