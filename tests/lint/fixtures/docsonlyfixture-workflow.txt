@@ -1,2 +1,2 @@
-docs/ROADMAP.md
+MAINTAINING.md
 .github/workflows/build.yml

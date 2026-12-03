@@ -19,7 +19,7 @@
 #      that build.lua ships in the release archive (`textfiles`, #691).
 #   2. Over a working tree (`--worktree`), in a throwaway repository: a
 #      committed, a staged, an unstaged, and an untracked change each count, a
-#      staged rename of a `.sty` into docs/ counts as touching the `.sty`, and
+#      staged rename of a `.sty` into .agents/ counts as touching the `.sty`, and
 #      an empty diff is not docs-only. The expected verdicts follow from the
 #      same documented list.
 #   3. When it cannot classify — no `origin/main`, not a git checkout, or an
@@ -150,8 +150,8 @@ setup_failed() {
 }
 
 if ! { g init -q --template= --separate-git-dir="$scratch/gitdir" "$repo" \
-       && mkdir -p "$repo/docs" \
-       && printf 'base\n' > "$repo/docs/a.md" \
+       && mkdir -p "$repo/notes" "$repo/.agents" \
+       && printf 'base\n' > "$repo/notes/a.md" \
        && printf 'base\n' > "$repo/careerdossier-x.sty" \
        && printf 'all:\n' > "$repo/Makefile" \
        && g add -A && g commit -q -m base \
@@ -162,10 +162,10 @@ fi
 
 worktree "no change since origin/main" full
 
-printf 'edit\n' >> "$repo/docs/a.md"
+printf 'edit\n' >> "$repo/notes/a.md"
 g commit -q -am 'docs edit' >> "$scratch/setup.log" 2>&1 \
   && g diff --quiet HEAD || setup_failed "commit the docs edit"
-worktree "a committed docs edit" docs-only docs/a.md
+worktree "a committed docs edit" docs-only notes/a.md
 
 printf 'edit\n' >> "$repo/Makefile"
 g add Makefile >> "$scratch/setup.log" 2>&1 || setup_failed "stage Makefile"
@@ -181,14 +181,14 @@ printf 'new\n' > "$repo/careerdossier-y.sty"
 worktree "an untracked .sty" full careerdossier-y.sty
 rm -f "$repo/careerdossier-y.sty"
 
-# Without --no-renames, git would list only the new path, under docs/, and the
-# move would read as docs-only.
-g mv careerdossier-x.sty docs/careerdossier-x.sty >> "$scratch/setup.log" 2>&1 \
-  || setup_failed "move careerdossier-x.sty into docs/"
-worktree "a staged rename of a .sty into docs/" full careerdossier-x.sty
+# Without --no-renames, git would list only the new path, under .agents/, and
+# the move would read as docs-only.
+g mv careerdossier-x.sty .agents/careerdossier-x.sty >> "$scratch/setup.log" 2>&1 \
+  || setup_failed "move careerdossier-x.sty into .agents/"
+worktree "a staged rename of a .sty into .agents/" full careerdossier-x.sty
 g reset -q --hard >> "$scratch/setup.log" 2>&1 || setup_failed "reset"
 
-worktree "the docs edit again, tree restored" docs-only docs/a.md
+worktree "the docs edit again, tree restored" docs-only notes/a.md
 
 g update-ref -d refs/remotes/origin/main >> "$scratch/setup.log" 2>&1 \
   || setup_failed "delete origin/main"
