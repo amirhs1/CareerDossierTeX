@@ -1,16 +1,18 @@
-# CareerDossierTeX release checklist
+# Maintaining CareerDossierTeX
 
-The per-release gate: the ordered procedure that cuts a release, what a release
-has to satisfy before it is tagged, the steps that follow the tag, and what
-CTAN additionally requires of the uploaded archive at `v1.0.0`. It is the one
-file that answers "is this releasable yet" and "what do I do next";
-`docs/ROADMAP.md` owns which release a change belongs to, and
-`.agents/skills/draft-release/SKILL.md` owns how `CHANGELOG.md` sections and the
-GitHub Release notes are written.
+For the maintainer, and for whoever prepares a release with them: the ordered
+procedure that cuts a release, what a release has to satisfy before it is
+tagged, the steps that follow the tag, and what CTAN additionally requires of
+the uploaded archive at `v1.0.0`. It is the one file that answers "is this
+releasable yet" and "what do I do next". `docs/ROADMAP.md` owns which release a
+change belongs to; `.agents/skills/draft-release/SKILL.md` owns how
+`CHANGELOG.md` sections and the GitHub Release notes are written; and
+`AGENTS.md`, "Git", owns which acts are the maintainer's alone. This file
+points to them and restates none of them.
 
-The checks below reference [`ATS-EXTRACTION.md`](ATS-EXTRACTION.md) for the
+The checks below reference [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md) for the
 font, extraction, and tagging policy each one asserts, and
-[`tests/README.md`](../tests/README.md) for the suites that run them.
+[`tests/README.md`](tests/README.md) for the suites that run them.
 
 ## Release procedure
 
@@ -67,22 +69,10 @@ and never publishes; a person follows the same steps of that skill by hand.
    ("Building the archive").
 5. **Pull request.** Open the release-preparation pull request. Its required
    checks pass, and the **maintainer** merges it.
-6. **Release commit.** Update `main` and record the merge commit; it is the
-   commit the tag goes on:
-
-   ```bash
-   git switch main
-   git pull --ff-only
-   git rev-parse HEAD
-   ```
-
-7. **Draft the GitHub Release** on that commit, unpublished:
-
-   ```bash
-   gh release create v<version> --draft --target <full SHA> \
-     --title v<version> --notes-file <notes file>
-   ```
-
+6. **Release commit.** Update `main` and record the merge commit, the commit
+   the tag goes on: the `draft-release` skill, step 7.
+7. **Draft the GitHub Release** on that commit, unpublished: the
+   `draft-release` skill, step 8.
 8. **Attach the manual.** With `HEAD` still at the SHA step 6 printed, build
    `careerdossier.pdf` from a clean tree and attach it to the draft:
 
@@ -111,14 +101,14 @@ and never publishes; a person follows the same steps of that skill by hand.
 10. **Publish** (**maintainer**). Read the draft once more, its notes and its
     assets, and publish it from the release's page on GitHub.
 11. **After the tag.** Work through "After the tag" below.
-12. **CTAN** (**maintainer**, `v1.0.0` and after). Submitting the archive to
-    CTAN is a separate decision and the maintainer's act alone; nothing in
+12. **CTAN** (**maintainer**, `v1.0.0` and after). Submitting the archive is
+    the maintainer's decision (`AGENTS.md`, "Settled decisions"); nothing in
     this procedure submits it. "Upload metadata" lists what an upload needs.
 
-## CTAN readiness **(planned — v1.0.0)**
+## CTAN readiness
 
-CTAN's requirements govern the uploaded archive, not the development repository. As
-of July 2026 the core expectations, verified against
+Planned for `v1.0.0`. CTAN's requirements govern the uploaded archive, not the
+development repository. As of July 2026 the core expectations, verified against
 [CTAN's upload guidance](https://ctan.org/help/upload-pkg?lang=en), include:
 
 - one `.zip`, `.tar.gz`, or `.tgz` archive;
@@ -160,7 +150,7 @@ there — `careerdossier-ctan.zip` at the repository root and
 `make clean` removes both.
 
 `make ctan-lint` checks the configuration, and `make check` dispatches it on
-every run ([`tests/README.md`](../tests/README.md#ctan-packaging-lint), "CTAN packaging
+every run ([`tests/README.md`](tests/README.md#ctan-packaging-lint), "CTAN packaging
 lint"). It exists because `l3build ctan` cannot: its file lists are
 globs, and a glob matching nothing builds an archive missing that file and exits
 0. Extracting and reading the archive is still required before upload — the
@@ -247,8 +237,8 @@ GitHub release can. Verify the archive manually before upload.
 
 ### Licence and fonts
 
-- LPPL 1.3c or later is conventional for LaTeX code; the project uses LPPL 1.3c,
-  maintenance status `maintained`, and the maintainer `manifest.txt` names.
+- LPPL 1.3c or later is conventional for LaTeX code; `manifest.txt` records
+  the project's licence, maintenance status, and maintainer.
 - Give documentation and examples explicit licence terms.
 - Do not assume a font licence permits bundling merely because the font is free to
   use in documents. List every bundled asset and its licence, and keep third-party
@@ -285,7 +275,7 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Default fonts are reproducible and legally distributable.
 - [ ] Upright, bold, italic, and bold italic are explicit.
 - [ ] No per-word `/ActualText` spans are present
-      ([`ATS-EXTRACTION.md`](ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
+      ([`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
       "What a file claims about its own text").
 - [ ] Ligature and alternate-feature policy is documented.
 - [ ] Font versions are recorded and all meaningful fonts are embedded.
@@ -301,11 +291,11 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Ground-truth text round-trips through a second, non-Poppler consumer
       (PDFKit on macOS), because Poppler recovers spacing that others do not.
 - [ ] The output contains no `/ActualText` spans
-      ([`ATS-EXTRACTION.md`](ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
+      ([`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
       "What a file claims about its own text").
 - [ ] Default and `-layout` extraction have been inspected.
 - [ ] The `last checked` date on every entry in
-      [`ATS-EXTRACTION.md`](ATS-EXTRACTION.md#current-external-references)
+      [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#current-external-references)
       "Current external references" has been refreshed this cycle, or the entry
       re-verified and the date advanced. Vendor guidance and limits change
       without notice, and a stale date is the only signal that one was missed.
@@ -325,7 +315,7 @@ GitHub release can. Verify the archive manually before upload.
       (`tests/tagging/reports/`, regenerated by `make tagging`).
 - [ ] At least one macOS and one Windows screen-reader reading-order check is
       recorded, or the release explicitly states which one is outstanding
-      ([`tests/README.md`](../tests/README.md#screen-reader-reading-order-checks)).
+      ([`tests/README.md`](tests/README.md#screen-reader-reading-order-checks)).
 - [ ] No PDF/UA or WCAG claim is made beyond what a validator run and manual
       inspection actually covered, and the fixtures that were validated are named.
 - [ ] Rendered pages have no clipping, overlap, missing glyphs, or bad page breaks,

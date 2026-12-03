@@ -273,12 +273,12 @@ local function audit(cfg)
   --    decision from a shrug. This file is loaded without l3build's variable
   --    defaults for exactly this reason: unset is nil here, and nil is the
   --    failure. The reason for whichever boolean it is belongs in
-  --    docs/RELEASE-CHECKLIST.md.
+  --    MAINTAINING.md, "TDS packaging".
   do
     if type(cfg.packtdszip) ~= "boolean" then
       verdict("packtdszip", false,
         "packtdszip is " .. tostring(cfg.packtdszip) ..
-        "; set it explicitly, and record the reason in docs/RELEASE-CHECKLIST.md")
+        "; set it explicitly, and record the reason in MAINTAINING.md")
     else
       verdict("packtdszip", true, tostring(cfg.packtdszip) .. " (set explicitly)")
     end
