@@ -18,10 +18,11 @@
 %% careerdossier-links owns every link the toolkit emits and the way a link
 %% looks: the link-decoration role \CDossierLinkStyle and its
 %% \CDossierPlainLinks suppression, the \href hook that reaches an author's own
-%% anchor text, the \__cdossier_links_link:nn chokepoint with its `#' rewrite,
-%% scheme normalisation, the body-text link \CDossierLink, the one-time warning
-%% when hyperref is absent, and the profile fields that become links -- e-mail,
-%% the web profiles with their canonical addresses, and ORCID. It does not lay
+%% anchor text, the one link builder \__cdossier_links_link:nnn with its `#'
+%% rewrite, scheme normalisation and the ORCID and DOI resolver, the
+%% body-text link \CDossierLink, the one-time warning when hyperref is absent,
+%% and the profile fields that become links -- e-mail, the web profiles with
+%% their canonical addresses, and ORCID. It does not lay
 %% out the contact line, which stays with careerdossier-components, and it does
 %% not load hyperref: the classes own that, and every link degrades to its
 %% visible address without it.
@@ -34,8 +35,10 @@
 %% \__cdossier_links_mail:n, \__cdossier_links_web:n and
 %% \__cdossier_links_orcid: from its contact line, and sets the link half of
 %% `medium' through \__cdossier_links_set_screen:n. careerdossier-cv calls
-%% \__cdossier_links_hashescape:N and \__cdossier_links_inert: for its
-%% publication links. Nothing here reads another package's private state.
+%% \__cdossier_links_value_if_text:NnTF, \__cdossier_links_target_if_scheme:NF,
+%% \__cdossier_links_scheme:N, \__cdossier_links_resolve:Nn, and
+%% \__cdossier_links_link:nnn for its publication links. Nothing here reads
+%% another package's private state.
 %%
 %% The warnings below keep `careerdossier-components' as their message module.
 %% That is what the log has always said, and what the regression baselines pin,
@@ -260,8 +263,8 @@
 
 \bool_new:N \g__cdossier_links_inertwarned_bool
 
-%% Called from the false branch of every \href guard in the toolkit, including
-%% the manual publication target in careerdossier-cv.
+%% Called from the false branch of the \href guard in
+%% \__cdossier_links_link:nnn, the one link builder.
 \cs_new_protected:Npn \__cdossier_links_inert:
   {
     \bool_if:NF \g__cdossier_links_inertwarned_bool
@@ -291,7 +294,6 @@
     \regex_replace_all:nnN { \cA\~ } { \cO\~ } \l__cdossier_links_inert_tl
     \tl_use:N \l__cdossier_links_inert_tl
   }
-\cs_generate_variant:Nn \__cdossier_links_inert_text:n { V }
 
 %% Rewrite every raw `#' in a link target to \# in place (#353).
 %%
@@ -432,25 +434,40 @@
 %%
 %% The visible text here is the address, so the link is left plain under both
 %% media -- see \CDossierPlainLinks above.
-\cs_new_protected:Npn \__cdossier_links_link:nn #1#2
+%%
+%% This is the one builder every link in the toolkit goes through (#732): the
+%% contact fields and \CDossierLink by way of \__cdossier_links_link:nn, the
+%% ORCID field, and the CV's publication DOI and URL. The `#' rewrite, the
+%% \href guard, and the plain-links group are written here and nowhere else;
+%% #353 and #328 each had to be patched once per copy while there were three.
+%%
+%% #1: a label typeset before the address and inside the link, such as
+%%     `ORCID:\nobreakspace', or empty.
+%% #2: the target, its scheme already in place.
+%% #3: the address shown.
+\cs_new_protected:Npn \__cdossier_links_link:nnn #1#2#3
   {
     \cs_if_exist:NTF \href
       {
         \group_begin:
           \CDossierPlainLinks
-          \tl_set:Nn \l__cdossier_links_target_tl {#1}
-          \tl_set:Nn \l__cdossier_links_shown_tl  {#2}
+          \tl_set:Nn \l__cdossier_links_target_tl {#2}
+          \tl_set:Nn \l__cdossier_links_shown_tl  {#3}
           \__cdossier_links_hashescape:N \l__cdossier_links_target_tl
           \__cdossier_links_hashescape:N \l__cdossier_links_shown_tl
           \href { \l__cdossier_links_target_tl }
-            { \nolinkurl { \l__cdossier_links_shown_tl } }
+            { #1 \nolinkurl { \l__cdossier_links_shown_tl } }
         \group_end:
       }
       {
         \__cdossier_links_inert:
-        \__cdossier_links_inert_text:n {#2}
+        #1
+        \__cdossier_links_inert_text:n {#3}
       }
   }
+\cs_generate_variant:Nn \__cdossier_links_link:nnn { nVV }
+\cs_new_protected:Npn \__cdossier_links_link:nn
+  { \__cdossier_links_link:nnn { } }
 \cs_generate_variant:Nn \__cdossier_links_link:nn { VV }
 
 %% Body-text link (#308). The contact line's items are packed as atomic
@@ -536,6 +553,23 @@
   {
     \__cdossier_links_target_if_scheme:NF #1
       { \tl_put_left:Ne #1 { \tl_to_str:n { https:// } } }
+  }
+
+%% A resolver for an identifier that has a canonical host: an ORCID iD and
+%% a DOI (#732). The caller decides whether the target already has a scheme,
+%% and calls this only when it has none. A target that already names the host,
+%% `orcid.org/...', gains `https://'; a bare identifier gains `https://' and
+%% the host. #1: the target, a token-list variable, changed in place.
+%% #2: the host with its closing slash, such as `orcid.org/'.
+%%
+%% :Ne and \tl_to_str:n for the reason given at \__cdossier_links_scheme:N
+%% above: a catcode-11 colon would make the link a GoToR action (#328).
+\cs_new_protected:Npn \__cdossier_links_resolve:Nn #1#2
+  {
+    \str_set:NV \l__cdossier_links_scheme_str #1
+    \str_if_in:NnTF \l__cdossier_links_scheme_str {#2}
+      { \tl_put_left:Ne #1 { \tl_to_str:n { https:// } } }
+      { \tl_put_left:Ne #1 { \tl_to_str:n { https:// #2 } } }
   }
 
 %% A URL cannot contain a literal space, so one in the argument is a mistake --
@@ -710,38 +744,15 @@
 \cs_new_protected:Npn \__cdossier_links_orcid_link:
   {
     \tl_set_eq:NN \l__cdossier_links_url_tl \l__cdossier_links_disp_tl
+    %% Only `://' counts as a scheme here, not the `mailto:' and `tel:' that
+    %% \__cdossier_links_target_if_scheme:N also accepts: an ORCID value is
+    %% never either, and this keeps the target of a malformed value as it was.
     \str_set:NV \l__cdossier_links_scheme_str \l__cdossier_links_url_tl
     \str_if_in:NnF \l__cdossier_links_scheme_str { :// }
-      {
-        %% :Ne and \tl_to_str:n for the reason given at
-        %% \__cdossier_links_scheme:N -- a catcode-11 colon here would
-        %% make the ORCID link a GoToR action (#328).
-        \str_if_in:NnTF \l__cdossier_links_scheme_str { orcid.org/ }
-          { \tl_put_left:Ne \l__cdossier_links_url_tl
-              { \tl_to_str:n { https:// } } }
-          { \tl_put_left:Ne \l__cdossier_links_url_tl
-              { \tl_to_str:n { https://orcid.org/ } } }
-      }
-    %% This branch builds its own \href rather than going through
-    %% \__cdossier_links_link:nn, so it needs the raw-`#' rewrite the
-    %% chokepoint applies (#353). An ORCID identifier holds no `#', but
-    %% the value is author-supplied and a mistyped one would otherwise fail
-    %% with hyperref's internal diagnostic while every other field no longer
-    %% does.
-    \__cdossier_links_hashescape:N \l__cdossier_links_url_tl
-    \__cdossier_links_hashescape:N \l__cdossier_links_disp_tl
-    \cs_if_exist:NTF \href
-      {
-        \group_begin:
-          \CDossierPlainLinks
-          \href { \l__cdossier_links_url_tl }
-            { ORCID:\nobreakspace \nolinkurl { \l__cdossier_links_disp_tl } }
-        \group_end:
-      }
-      {
-        \__cdossier_links_inert:
-        ORCID:\nobreakspace
-        \__cdossier_links_inert_text:V \l__cdossier_links_disp_tl
-      }
+      { \__cdossier_links_resolve:Nn \l__cdossier_links_url_tl { orcid.org/ } }
+    %% The label sits inside the link, so the whole `ORCID: <iD>' is the
+    %% anchor, and in front of the plain text when hyperref is absent.
+    \__cdossier_links_link:nVV { ORCID:\nobreakspace }
+      \l__cdossier_links_url_tl \l__cdossier_links_disp_tl
   }
 

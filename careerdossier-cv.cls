@@ -372,7 +372,6 @@
 \tl_new:N   \l__cdossier_cv_publication_note_tl
 \tl_new:N   \l__cdossier_cv_publication_target_tl
 \tl_new:N   \l__cdossier_cv_publication_shown_tl
-\str_new:N  \l__cdossier_cv_publication_target_str
 \seq_new:N  \l__cdossier_cv_publication_details_seq
 
 \msg_new:nnnn { careerdossier-cv } { publication-outside-list }
@@ -479,13 +478,8 @@
 %% whatever its category, so the user's catcode-12 colon matches the pattern's
 %% letter one.
 %%
-%% The scheme goes in with :Ne and \tl_to_str:n so its colon is an ordinary
-%% character. A literal colon here is a letter under expl3, and hyperref finds
-%% an \href target's scheme by splitting on a catcode-12 colon: a catcode-11
-%% one is invisible to that split, so hyperref takes the target for a local
-%% file, appends `.pdf', and emits a GoToR "open a remote PDF" action rather
-%% than a URI action -- silently, and only in the annotation. See the same note
-%% at \__cdossier_links_scheme:N in careerdossier-links (#328).
+%% The resolver itself, and the catcode of the colon it inserts, belong to
+%% careerdossier-links: see \__cdossier_links_resolve:Nn there (#328, #732).
 \regex_const:Nn \c__cdossier_cv_publication_doi_prefix_regex { \A doi: \s* }
 
 %% The value is checked first by careerdossier-links, which owns the rule that
@@ -519,35 +513,20 @@
         \__cdossier_links_target_if_scheme:NF
           \l__cdossier_cv_publication_target_tl
           {
-            \str_set:NV \l__cdossier_cv_publication_target_str
-              \l__cdossier_cv_publication_target_tl
-            \str_if_in:NnTF \l__cdossier_cv_publication_target_str { doi.org/ }
-              { \tl_put_left:Ne \l__cdossier_cv_publication_target_tl
-                  { \tl_to_str:n { https:// } } }
-              { \tl_put_left:Ne \l__cdossier_cv_publication_target_tl
-                  { \tl_to_str:n { https://doi.org/ } } }
+            \__cdossier_links_resolve:Nn
+              \l__cdossier_cv_publication_target_tl { doi.org/ }
           }
       }
       { \__cdossier_links_scheme:N \l__cdossier_cv_publication_target_tl }
-    %% A raw `#' in the target is rewritten to \# by the package that owns
-    %% links, for the reason given at \__cdossier_links_hashescape:N in
-    %% careerdossier-links: hyperref's own \edef fails on a parameter
-    %% character, and the catcode-12 repair truncates the address silently
-    %% (#353). This link builds its own \href rather than going through
-    %% \__cdossier_links_link:nn, so it applies the rewrite itself. A URL
-    %% carrying a fragment is ordinary in a publication list.
-    \__cdossier_links_hashescape:N \l__cdossier_cv_publication_target_tl
-    \__cdossier_links_hashescape:N \l__cdossier_cv_publication_shown_tl
-    %% The visible text is the identifier itself, so this link needs no
-    %% decoration under `medium=screen'. See \CDossierPlainLinks in
-    %% careerdossier-links (#278). The class loads hyperref, so \href always
-    %% exists here and the link needs no fallback for its absence (#737).
-    \group_begin:
-      \CDossierPlainLinks
-      \href { \l__cdossier_cv_publication_target_tl }
-        { #1:\nobreakspace
-          \nolinkurl { \l__cdossier_cv_publication_shown_tl } }
-    \group_end:
+    %% The link itself is built by careerdossier-links, the one builder every
+    %% link goes through (#732). It rewrites a raw `#' in the target and the
+    %% shown value, which is ordinary in a publication URL with a fragment
+    %% (#353), and leaves the link plain under `medium=screen', since the
+    %% visible text is the identifier itself (#278). Its fallback for a
+    %% missing \href never runs here, because the class loads hyperref.
+    \__cdossier_links_link:nVV { #1:\nobreakspace }
+      \l__cdossier_cv_publication_target_tl
+      \l__cdossier_cv_publication_shown_tl
   }
 
 %% The period that closes a value is added only when the value does not
