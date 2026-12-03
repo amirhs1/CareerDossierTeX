@@ -1196,7 +1196,10 @@ silently building an unpinned `HEAD` if a fetch ever resolved differently.
    ```
 
 2. Replace the digest in every `container:` line in
-   `.github/workflows/build.yml` and update the date comment at the top.
+   `.github/workflows/build.yml` and `.github/workflows/verapdf-scheduled.yml`,
+   and update the date comment at the top of each. `make lint` runs
+   `tests/lint/run-texlive-digest.sh`, which fails while two workflows, or two
+   jobs, name different digests.
 3. Push the branch and read the `toolchain-record` artifact to confirm the
    TeX Live release the digest resolved to; record it in the PR.
 4. Inspect the full suite. A bump is expected to be behavior-neutral. If a

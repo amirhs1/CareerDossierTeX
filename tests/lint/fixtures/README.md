@@ -268,3 +268,17 @@ files above they are lint input and are never compiled.
 | `namefixture-partial.lvt` | `namebacklog-noreason.txt` | `NO REASON` |
 | `namefixture-partial.lvt` | `namebacklog-stale.txt` | `STALE ENTRY`: it lists the name the Work mentions only in a comment |
 | `namefixture-partial.lvt` | `namebacklog-over.txt` | `OVER THE FROZEN SIZE`: one entry, frozen at none |
+
+## TeX Live digest fixtures
+
+`digestfixture-*.yml` pin the verdicts of `tests/lint/run-texlive-digest.sh`
+(issue #736). They are lint input, written in the shape of a workflow's
+`container:` lines, and never run as workflows: GitHub reads only
+`.github/workflows/`. Their digests are placeholders, not real images.
+
+| Fixtures | Expected verdict |
+| --- | --- |
+| `digestfixture-agree.yml`, `digestfixture-agree-2.yml` | `OK` |
+| `digestfixture-differ.yml` | `DIGESTS DIFFER`: two jobs in one file |
+| `digestfixture-agree.yml`, `digestfixture-other.yml` | `DIGESTS DIFFER`: one digest per file, not the same one |
+| `digestfixture-none.yml` | `NO DIGEST`: a tag, no digest |

@@ -1,0 +1,7 @@
+# Lint input for tests/lint/run-texlive-digest.sh, never run as a workflow.
+# Two jobs in one file pin different digests: the lint must fail.
+jobs:
+  one:
+    container: texlive/texlive@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  two:
+    container: texlive/texlive@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

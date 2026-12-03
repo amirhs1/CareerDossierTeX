@@ -1,0 +1,5 @@
+# Lint input for tests/lint/run-texlive-digest.sh, never run as a workflow.
+# No pinned digest at all: the lint must fail rather than report agreement.
+jobs:
+  one:
+    container: texlive/texlive:latest
