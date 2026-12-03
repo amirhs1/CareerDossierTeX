@@ -14,10 +14,7 @@
 % shared-header half of this contract and for why \addvspace is intercepted.
 \input{regression-test}
 \documentclass{careerdossier-statement}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \cs_new_eq:NN \cdossiertest_addvspace:n \addvspace

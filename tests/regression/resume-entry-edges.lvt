@@ -31,10 +31,7 @@
 % resolved. Tracing the skips instead would report the claims, not the result.
 \input{regression-test}
 \documentclass{careerdossier-resume}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_mark:n #1
