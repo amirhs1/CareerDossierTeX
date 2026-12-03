@@ -16,8 +16,9 @@
 %% This work consists of the files listed in manifest.txt.
 %%
 %% careerdossier-resume owns resume-specific page behaviour for the English
-%% industry dossier: Letter/A4 geometry, class options, and the section,
-%% entry, and list structures.
+%% industry dossier: Letter/A4 geometry and class options. The section,
+%% entry, and list structures it shares with the CV are defined in
+%% careerdossier-components (#730).
 %% Reusable identity and contact logic lives in careerdossier-components; this
 %% class only arranges it on the page.
 %%
@@ -26,11 +27,10 @@
 %% paper, bodyfont, medium, muted, and entrymeta options, forwarding medium,
 %% muted, and entrymeta to careerdossier-components, which owns the furniture,
 %% de-emphasis, and entry-metadata decisions; register the `Resume' running
-%% label and enable shared page furniture; render sections, entries, and lists
-%% from the shared type, rhythm, rule, and list tokens; expose the shared second
-%% heading level as \CDossierSubsection (#337), so a resume, CV, and statement
-%% are all written with two heading levels; and preserve logical source and
-%% extraction order.
+%% label and enable shared page furniture; have careerdossier-components
+%% define the record structure -- sections, the shared second heading level
+%% \CDossierSubsection (#337), entries, and lists -- under this class's message
+%% module and key paths; and preserve logical source and extraction order.
 
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplClass {careerdossier-resume} {2026-11-20} {0.12.0}
@@ -155,252 +155,17 @@
 \__cdossier_components_headerbelow:N \CDossierRecordHeaderBelowSkip
 
 %% ---------------------------------------------------------------------------
-%% \CDossierSection {title} -- a resume section heading followed by a full-width
-%% rule. Uses the semantic section style with class-controlled size, spacing,
-%% and rule colour. The keep-together penalty (#145) after the heading
-%% and rule keeps the title with the content that follows it, so a section
-%% heading is never stranded alone at the foot of a page.
-%%
-%% Depth 2, not 1 -- the document identity (the name, in
-%% \MakeCDossierHeader) is the document's one depth-1 heading, so every
-%% resume/CV section heading sits one level under it (#267).
-%%
-%% The heading also opens the division that encloses it and the
-%% entries it introduces, and passes its plain title so the heading element
-%% records it (#268). The division opens *after* the `\addvspace' so that the skip is
-%% still contributed against the previous section's vertical list, and *before*
-%% the heading so the heading is the division's first child. The rule that
-%% follows is drawn inside the division but stays a layout artifact, so it adds
-%% nothing to the structure tree.
-%%
-%% The optional argument takes `entrymeta = column|inline|leader' for this
-%% section alone (#569): every entry in a section shares one layout, and the next
-%% \CDossierSection reverts to the document value whether or not it carries
-%% the key. careerdossier-components owns the option, so the key hands its
-%% value to that package's setter, which validates it against the declaration
-%% the class option reaches, and the reset that precedes it is that package's
-%% too. Any other key is rejected here, since this class decides what its
-%% section command accepts.
+%% The record structure: \CDossierSection, \CDossierSubsection, CDossierEntry,
+%% and CDossierItemize. careerdossier-components defines all four for the
+%% resume and the CV, and explains them there (#730). This class gives its
+%% message module, its key paths, `cdossier / section' and `cdossier / entry',
+%% and the help text for an entry without a title.
 %% ---------------------------------------------------------------------------
-\msg_new:nnnn { careerdossier-resume } { unknown-section-key }
-  { Unknown~CDossierSection~key~'#1'. }
-  { The~supported~key~is:~entrymeta. }
-
-\keys_define:nn { cdossier / section }
-  {
-    entrymeta .code:n = { \__cdossier_components_set_entrymeta:n {#1} } ,
-    entrymeta .value_required:n = true ,
-    unknown   .code:n =
-      { \msg_error:nnx { careerdossier-resume } { unknown-section-key }
-          { \l_keys_key_str } } ,
-  }
-
-\NewDocumentCommand \CDossierSection { O{} m }
-  {
-    \par
-    \__cdossier_components_entrymeta_reset:
-    \keys_set:nn { cdossier / section } {#1}
-    %% The section keep, applied before the heading contributes
-    %% anything, so the bound is on what the heading commits rather than a
-    %% prohibition on breaking after it (#333).
-    \__cdossier_components_section_need:
-    \addvspace { \CDossierRecordSectionAboveSkip }
-    \__cdossier_typography_division_begin:n { 2 }
-    \__cdossier_typography_heading:nnn { 2 } { #2 }
-      { { \CDossierSectionStyle \CDossierSizeSection #2 \par } }
-    \__cdossier_components_section_rule:
-  }
-
-%% ---------------------------------------------------------------------------
-%% \CDossierSubsection {title} -- the level between a section and an entry
-%% (#337), for a section with natural groupings that are not themselves
-%% sections: Experience split into industry and academic, say. Promoting such a
-%% group to a full ruled section is what this replaces, and it flattened the
-%% hierarchy it was meant to show.
-%%
-%% The name matches `careerdossier-statement.cls' and `careerdossier-cv.cls', so
-%% one profile's documents are written the same way. The renderer is shared with
-%% the CV in careerdossier-components, which is where the depth, the rule-less
-%% styling, and the section-opens-with-a-subsection guard are all explained.
-%% ---------------------------------------------------------------------------
-\NewDocumentCommand \CDossierSubsection { m }
-  { \__cdossier_components_subsection:n {#1} }
-
-%% ---------------------------------------------------------------------------
-%% CDossierEntry -- one resume entry (job, degree, project, ...). Named keys are
-%% self-documenting and extensible; only title is required. The heading itself
-%% is rendered by the shared components primitive so the optional-field and
-%% separator rules stay in one place; this environment supplies only resume
-%% spacing around it. The body is free content, typically a CDossierItemize.
-%% ---------------------------------------------------------------------------
-\tl_new:N \l__cdossier_resume_entry_title_tl
-\tl_new:N \l__cdossier_resume_entry_org_tl
-\tl_new:N \l__cdossier_resume_entry_loc_tl
-\tl_new:N \l__cdossier_resume_entry_dates_tl
-
-\msg_new:nnnn { careerdossier-resume } { unknown-entry-key }
-  { Unknown~CDossierEntry~key~'#1'. }
-  { The~supported~keys~are:~title,~organization,~location,~dates. }
-
-\msg_new:nnnn { careerdossier-resume } { entry-missing-title }
-  { A~CDossierEntry~is~missing~its~required~'title'. }
+\__cdossier_components_declare_record_structure:nnn { careerdossier-resume } { cdossier }
   {
     Add~a~title,~for~example: \\
     \c_backslash_str begin \c_left_brace_str CDossierEntry \c_right_brace_str
     [title~=~Data~Scientist]
-  }
-
-\keys_define:nn { cdossier / entry }
-  {
-    title        .tl_set:N = \l__cdossier_resume_entry_title_tl ,
-    organization .tl_set:N = \l__cdossier_resume_entry_org_tl ,
-    location     .tl_set:N = \l__cdossier_resume_entry_loc_tl ,
-    dates        .tl_set:N = \l__cdossier_resume_entry_dates_tl ,
-    unknown      .code:n =
-      { \msg_error:nnx { careerdossier-resume } { unknown-entry-key }
-          { \l_keys_key_str } } ,
-  }
-
-\NewDocumentEnvironment { CDossierEntry } { O{} +b }
-  {
-    \tl_clear:N \l__cdossier_resume_entry_title_tl
-    \tl_clear:N \l__cdossier_resume_entry_org_tl
-    \tl_clear:N \l__cdossier_resume_entry_loc_tl
-    \tl_clear:N \l__cdossier_resume_entry_dates_tl
-    \keys_set:nn { cdossier / entry } {#1}
-    \tl_if_blank:VT \l__cdossier_resume_entry_title_tl
-      { \msg_error:nn { careerdossier-resume } { entry-missing-title } }
-    \par
-    \addvspace { \CDossierRecordEntryAboveSkip }
-    \__cdossier_components_entryhead:VVVV
-      \l__cdossier_resume_entry_title_tl
-      \l__cdossier_resume_entry_org_tl
-      \l__cdossier_resume_entry_loc_tl
-      \l__cdossier_resume_entry_dates_tl
-    %% Keep the entry heading with the first line of its body, so
-    %% the heading cannot be stranded alone at the foot of a page (#145).
-    %%
-    %% Guarded on a non-empty body (#332). Emitted unconditionally, this
-    %% penalty outlives the heading it was meant to bind: with no body there is
-    %% no first line to bind to, so it is left sitting immediately before the
-    %% gap glue. A break at glue is legal only when a non-discardable item
-    %% precedes it, and a penalty is discardable, so the boundary stops being a
-    %% breakpoint at all -- and because the next entry opens with `\addvspace',
-    %% which collapses into the skip already present rather than appending after
-    %% a box, nothing ever intervenes to restore it. Chained across the body-less
-    %% entries that make up a normal Education or Certificates section, the
-    %% effect accumulates into one unbreakable block.
-    %%
-    %% The body is taken as a `+b' argument purely so this test can be made. The
-    %% issue proposed contributing the penalty at the start of the body instead,
-    %% but no start-of-body hook can do it: `\everypar' fires in horizontal mode
-    %% while the breakpoint being guarded is in the vertical list, and removing
-    %% the penalty afterwards is not reliable either, because the page builder
-    %% may already have migrated the material off the contribution list where
-    %% `\unpenalty' can no longer reach it.
-    %%
-    %% The cost is that the body is read as an argument, so catcode-sensitive
-    %% content -- `\verb', `listings' -- cannot appear directly in an entry body.
-    %% Neither the classes nor the examples use any, and a v0.8.0 entry body is
-    %% prose or a CDossierItemize.
-    \tl_if_blank:nF {#2}
-      { \penalty \CDossierHeadingKeepPenalty }
-    %% `\addvspace', not `\vspace' (#204). As a `\vspace' this was extra
-    %% space that added to whatever the entry body opened with, so a bullet list
-    %% sat further from the entry heading that owns it than from the next entry.
-    %% As an `\addvspace' the token is the *floor* for the heading -> body
-    %% boundary, which a list overrides with its own edge.
-    \addvspace { \CDossierRecordEntryGapSkip }
-    #2
-  }
-  {
-    %% The entry's closing boundary is owned by whatever opens next
-    %% -- \CDossierRecordEntryAboveSkip or \CDossierRecordSectionAboveSkip (#204). The
-    %% retired \CDossierRecordEntryBelowSkip lost both of those maxima.
-    \par
-  }
-
-%% ---------------------------------------------------------------------------
-%% CDossierItemize -- a resume-appropriate flush-left bullet list using shared
-%% list and rhythm tokens. Prefer this over redefining itemize globally.
-%%
-%% `beginpenalty' keeps the first bullet with whatever precedes the
-%% list -- here the entry heading (#145). The inter-item boundaries are governed by
-%% the shared position-aware policy in careerdossier-components, which forbids
-%% the boundaries that would strand a single bullet and merely discourages the
-%% rest, so a list longer than a page still breaks.
-%%
-%% `partopsep' is zeroed so the list-edge tokens alone own the
-%% distance between the list and the content around it, as documented (#176). LaTeX
-%% adds `\partopsep' on top of `topsep' whenever a list opens a new paragraph,
-%% and the `article' default is 3 pt plus stretch: a quantity no token owns and
-%% that does not rescale with `fontsize'. Left in place it would make the list
-%% edge both wider than the token says and proportionally wider at 10pt than
-%% at 12pt. The token's own ratio absorbs the 3 pt instead.
-%%
-%% `topsep' is LaTeX's only list-edge key and applies at both ends,
-%% so `\CDossierRecordListEdgeAboveSkip' passes through it and the shared
-%% component call below substitutes `\CDossierRecordListEdgeBelowSkip' for the
-%% closing edge (#191).
-%%
-%% That substitution works on the untagged path only, because a
-%% tagged list is built by LaTeX Lab's block templates and never reads the
-%% register it assigns (#193). The tagged branch names the same token through
-%% `cdossier-closing-edge' instead -- the shared key careerdossier-components
-%% declares for exactly this -- so both paths place the same gap below a list.
-%% ---------------------------------------------------------------------------
-\dim_new:N \l__cdossier_resume_label_width_dim
-
-\NewDocumentEnvironment { CDossierItemize } { }
-  {
-    \tag_if_active:TF
-      {
-        %% LaTeX Lab emulates enumitem while tagging is active and parses
-        %% leftmargin as a dimension, so its interface cannot accept enumitem's
-        %% `*' calculation. Measure the fixed bullet and supply the equivalent
-        %% flush-left dimensions explicitly on that path.
-        \hbox_set:Nn \l_tmpa_box { \textbullet }
-        \dim_set:Nn \l__cdossier_resume_label_width_dim
-          { \box_wd:N \l_tmpa_box }
-        \begin { itemize }
-          [
-            leftmargin =
-              \dim_eval:n
-                {
-                  \l__cdossier_resume_label_width_dim
-                  + \CDossierListLabelSep
-                } ,
-            labelwidth = \l__cdossier_resume_label_width_dim ,
-            labelsep   = \CDossierListLabelSep ,
-            topsep     = \CDossierRecordListEdgeAboveSkip ,
-            cdossier-closing-edge = \CDossierRecordListEdgeBelowSkip ,
-            itemsep    = \CDossierRecordItemSepSkip ,
-            parsep     = 0pt ,
-            partopsep  = 0pt ,
-            label      = \textbullet ,
-            beginpenalty = \CDossierHeadingKeepPenalty ,
-          ]
-      }
-      {
-        \begin { itemize }
-          [
-            leftmargin = * ,
-            align      = cdossier-label ,
-            labelsep   = \CDossierListLabelSep ,
-            topsep     = \CDossierRecordListEdgeAboveSkip ,
-            itemsep    = \CDossierRecordItemSepSkip ,
-            parsep     = 0pt ,
-            partopsep  = 0pt ,
-            label      = \textbullet ,
-            beginpenalty = \CDossierHeadingKeepPenalty ,
-          ]
-      }
-    \__cdossier_components_listpolicy_begin:
-  }
-  {
-    \__cdossier_components_listpolicy_end:
-    \__cdossier_components_listedge_after:
-    \end { itemize }
   }
 
 \endinput
