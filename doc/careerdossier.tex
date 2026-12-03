@@ -166,15 +166,77 @@ recorded in \file{ARCHITECTURE.md} in the repository. Private \LaTeX3 names
 --- those spelled with a leading double underscore --- are not public and do not
 appear here; they may be renamed or removed in any release.
 
-\subsection{Interface stability}
+\subsection{Compatibility}
+\label{sec:compatibility}
 
-Before \texttt{v1.0.0} the public interface may still change between minor
-versions. Every such change is recorded in \file{CHANGELOG.md}, and a change
-that needs an edit to your source is additionally recorded, with a before-and-after
-example, in section~\ref{sec:upgrading}. Read that section before upgrading.
+What a released public name commits the project to, and which release may
+carry which change. Before \texttt{v1.0.0} the public interface may still change
+between minor versions, and \texttt{v1.0.0} itself may still rename, split,
+retire, or make private a public name at once. Every release after it follows
+the deprecation cycle below. Every change is recorded in \file{CHANGELOG.md},
+and a change that needs an edit to your source is additionally recorded, with a
+before-and-after example, in section~\ref{sec:upgrading}. Read that section
+before upgrading.
 
 Calibrated token \emph{values} are not stable before \texttt{v1.0.0}; the token
 names and the boundaries they own are.
+
+\subsubsection{What is public}
+
+Every name that begins with \texttt{CDossier} or \texttt{MakeCDossier} is public,
+whether or not this manual documents it, an example uses it, or a test covers
+it.
+
+A name spelled with a leading double underscore is private and carries no
+promise: any release may rename or remove it, with no deprecation cycle and no
+upgrade note. Do not call one. Outside \cmd{ExplSyntaxOn} a private name splits
+into \texttt{\textbackslash\_} and ordinary text and never runs, with no error,
+so a call that a release has broken can fail silently.
+
+\subsubsection{Which release may carry which change}
+\label{sec:release-carries}
+
+A version number has the major, minor, and patch parts of Semantic Versioning
+2.0.0, and the table says what each may carry. Each row names the lowest release
+that may carry a change; a higher one may carry it too. The last column says
+what section~\ref{sec:upgrading} records for it.
+
+\begin{longtable}{@{}L{0.42\textwidth}L{0.26\textwidth}L{0.26\textwidth}@{}}
+\toprule
+\textbf{Change} & \textbf{Lowest release} & \textbf{Upgrade notes} \\
+\midrule
+\endhead
+Remove or rename a public name & major, after the deprecation cycle & an entry \\
+Deprecate a public name & minor & an entry \\
+Add a public name & minor & nothing \\
+Change a default on purpose, such as a token value or a layout & minor & a line
+  under ``Status'' \\
+Stop with an error on input that was accepted and ignored & minor & an entry \\
+Bring output back to the documented behaviour & patch & a line under
+  ``Status'' \\
+Rename or remove a private name & patch & nothing \\
+\bottomrule
+\end{longtable}
+
+A change to output with no name changing is not a deprecation: nothing warns,
+and nothing is removed. Its notice is the release's line under ``Status''
+(section~\ref{sec:upgrade-status}), which says whether a document needs a source
+edit and whether it reflows. \texttt{v0.6.0} and \texttt{v0.7.0} each reflowed
+every document and said so there.
+
+Input that was accepted and ignored and now stops with an error counts as a
+fix, not a removal, so it needs no deprecation cycle; it still ships in a minor
+release, never a patch.
+
+\subsubsection{The deprecation cycle}
+
+A public name is removed or renamed only in a major release. Before that, the
+old name keeps working for at least one minor release, and emits a \LaTeX{}
+warning that names its replacement. A name deprecated in \texttt{v1.4.0}
+therefore works, and warns, in every \texttt{v1.x} release from then on, and
+\texttt{v2.0.0} is the earliest release that may remove it. Splitting,
+retiring, or making private a public name removes the old name, so it takes the
+same cycle.
 
 \subsection{What is supported}
 

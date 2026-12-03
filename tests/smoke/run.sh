@@ -394,7 +394,7 @@ smoke_engine_contract() {
 # document *and* opens a header stack), not by the prose around it, so rewording
 # the paragraph above the example does not break this.
 #
-# The source moved from docs/API.md to doc/careerdossier.tex when the manual
+# The source moved from the Markdown API reference to doc/careerdossier.tex when the manual
 # became the interface reference (#263), which changed the block delimiters from
 # a Markdown fence to the manual's `latexcode' environment and nothing else.
 # Retargeting a control is how one silently stops covering (#399), so the

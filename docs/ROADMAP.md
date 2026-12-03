@@ -570,7 +570,7 @@ The build and test harness:
 
 Documentation and policy:
 
-- write the deprecation policy, now in `docs/API.md`, "Stability policy"
+- write the deprecation policy, now in the manual's section "Compatibility"
   (#265);
 - stop counting ten Work files where `manifest.txt` lists twelve (#669);
 - decide that the `CHANGELOG.md` sections before `0.10.0` stay as they
