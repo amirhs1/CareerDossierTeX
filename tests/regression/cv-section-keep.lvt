@@ -33,10 +33,7 @@
 % a penalty below 10000. Three consecutive empty sections scored 0 before #340.
 \input{regression-test}
 \documentclass{careerdossier-cv}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \makeatletter
 \newcommand\cdossiertestNodes[1]{%

@@ -20,10 +20,7 @@
 % below the stack. The interception is local to each \TEST group.
 \input{regression-test}
 \documentclass{careerdossier-letter}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \cs_new_eq:NN \cdossiertest_addvspace:n \addvspace
