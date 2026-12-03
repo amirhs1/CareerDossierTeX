@@ -468,6 +468,15 @@ lives in two places, the generator and the owning package, and the option lint
 compares them (`docs/TESTING.md`, "Option lint"). `paper` has no owning
 package: the generator is its only declaration.
 
+The record structure the two record classes share follows the same pattern
+(#730). `\__cdossier_components_declare_record_structure:nnn` in
+`careerdossier-components.sty` defines `\CDossierSection`,
+`\CDossierSubsection`, `CDossierEntry`, and `CDossierItemize` once, and each
+record class calls it once with its message module, its key-path prefix
+(`cdossier` for the resume, `cdossier / cv` for the CV), and the help text of
+a missing entry title. The key paths differ because each is printed in an
+error message the regression baselines pin.
+
 ### English strings and the absence of a language module
 
 CareerDossierTeX is English-only and has no language-abstraction module and no
