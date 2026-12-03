@@ -1,8 +1,11 @@
-# label-edge.awk — does every numbered-list label start at or inside the
-# text edge (#688)?
+# label-edge.awk — does every list label start at or inside the text edge
+# (#688, #750)?
 #
-# Input: `pdftotext -bbox' output for one document. A label is a word of the
-# shape `N)', the form CDossierPublications prints. The text edge is the
+# Input: `pdftotext -bbox' output for one document. A label is a word that
+# matches the extended regular expression `pattern', set with -v; it defaults
+# to `N)', the form CDossierPublications prints. A CDossierItemize fixture
+# names its own labels, such as a bullet, a dash, and `(iii)' (#750); write a
+# literal parenthesis as `[(]', since -v processes backslash escapes. The text edge is the
 # smallest xMin of every other word: a section heading starts there, and no
 # word but an intruding label sits further left. The edge is taken from the
 # page rather than from the geometry, so the check holds for any paper size,
@@ -18,7 +21,7 @@
 #
 # The tolerance is a thousandth of a point, below Poppler's printed precision
 # and far below the one-digit intrusion (about 6pt) this check exists to see.
-BEGIN { edge = ""; n = 0 }
+BEGIN { edge = ""; n = 0; if (pattern == "") pattern = "^[0-9]+[)]$" }
 
 /<word / {
   if (!match($0, /xMin="[-0-9.]+"/)) next
@@ -26,7 +29,7 @@ BEGIN { edge = ""; n = 0 }
   text = $0
   sub(/^.*<word [^>]*>/, "", text)
   sub(/<\/word>.*$/, "", text)
-  if (text ~ /^[0-9]+\)$/) {
+  if (text ~ pattern) {
     n++
     label[n] = text
     lx[n] = x

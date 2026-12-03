@@ -1,0 +1,7 @@
+# Lint input for tests/lint/run-texlive-digest.sh, never run as a workflow.
+# Paired with the other digestfixture-agree file: the same digest in both.
+jobs:
+  one:
+    container: texlive/texlive@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  two:
+    container: texlive/texlive@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

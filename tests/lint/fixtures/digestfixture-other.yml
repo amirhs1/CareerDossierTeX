@@ -1,0 +1,6 @@
+# Lint input for tests/lint/run-texlive-digest.sh, never run as a workflow.
+# One digest, consistent within this file but not with digestfixture-agree.yml:
+# read together, the two must fail.
+jobs:
+  one:
+    container: texlive/texlive@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

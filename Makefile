@@ -310,7 +310,7 @@ check-parallel: check ## Alias of check, which is parallel by default since #399
 
 test: check ## Alias for check
 
-lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, testphase keys outside their owner, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, and the check-parallel controls
+lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, and the check-parallel controls
 	tests/lint/run.sh
 	tests/lint/run-version-declarations.sh
 	tests/lint/run-fixture-filter.sh
@@ -319,6 +319,7 @@ lint: ## Static lint: option values, version declarations, fixture selection, fi
 	tests/lint/run-prose-pointers.sh
 	tests/lint/run-agents-layout.sh
 	tests/lint/run-section-sign.sh
+	tests/lint/run-texlive-digest.sh
 	tests/lint/run-testphase-keys.sh
 	tests/lint/run-accented-spellings.sh
 	tests/lint/run-manual-names.sh

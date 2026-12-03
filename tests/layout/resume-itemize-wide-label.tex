@@ -1,0 +1,19 @@
+% resume-itemize-wide-label.tex — issue #750: in CDossierItemize, a label wider
+% than the bullet starts at the left edge of the label box and pushes the
+% first line right, so no label starts left of the text edge. False if the
+% label is right-aligned in a box sized from the bullet, which hangs `–' and
+% `(iii)' into the margin. Property test: the edge is the page's own leftmost
+% non-label word, the section heading.
+%
+% LABELEDGE: 3
+% LABELPATTERN: ^(•|–|[(]iii[)])$
+\documentclass{careerdossier-resume}
+\CDossierSetup{name={Ada Lovelace}}
+\begin{document}
+\CDossierSection{Experience}
+\begin{CDossierItemize}
+\item A bullet item.
+\item[--] A dash label.
+\item[(iii)] A wide label.
+\end{CDossierItemize}
+\end{document}
