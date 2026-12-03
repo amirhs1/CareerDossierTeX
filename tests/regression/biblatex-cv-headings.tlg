@@ -1,0 +1,12 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+============================================================
+TEST 1: bibliography-heading-uses-CDossierSection
+============================================================
+CDossierSection{Publications}
+============================================================
+============================================================
+TEST 2: subbibliography-heading-uses-CDossierSubsection
+============================================================
+CDossierSubsection{Journal articles}
+============================================================
