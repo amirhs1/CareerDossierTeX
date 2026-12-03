@@ -1113,6 +1113,12 @@ the `toolchain-record` artifact. Its "Record toolchain versions" step, in
 item on it is required: a recorded command that fails or finds nothing fails
 the job. Read that artifact to learn which release a digest resolves to.
 
+The `lint` job pins shellcheck, which `make lint` runs over the harness: it
+installs one Ubuntu package version from the runner's signed archive and fails
+unless that release is the one that runs, and its record step prints it. The
+job's `env:` holds the pin and says how to move it. A local `make lint` runs
+whatever shellcheck is installed.
+
 Poppler and MuPDF are the exception to pinning: the jobs that extract text
 install them from the container's Debian archive with `apt-get`, unpinned. The
 record names the versions a run installed, so an extractor update that moves a
