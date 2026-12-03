@@ -10,8 +10,8 @@ release a change belongs to; `.agents/skills/draft-release/SKILL.md` owns how
 `AGENTS.md`, "Git", owns which acts are the maintainer's alone. This file
 points to them and restates none of them.
 
-The checks below reference [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md) for the
-font, extraction, and tagging policy each one asserts, and
+The checks below reference `ARCHITECTURE.md`, "Text extraction and tagging",
+for the font, extraction, and tagging policy each one asserts, and
 [`tests/README.md`](tests/README.md) for the suites that run them.
 
 ## Release procedure
@@ -276,8 +276,7 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Default fonts are reproducible and legally distributable.
 - [ ] Upright, bold, italic, and bold italic are explicit.
 - [ ] No per-word `/ActualText` spans are present
-      ([`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
-      "What a file claims about its own text").
+      (`ARCHITECTURE.md`, "What a file claims about its own text").
 - [ ] Ligature and alternate-feature policy is documented.
 - [ ] Font versions are recorded and all meaningful fonts are embedded.
 - [ ] Every declared face is a real face: no silent synthetic bold or italic is
@@ -292,12 +291,10 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Ground-truth text round-trips through a second, non-Poppler consumer
       (PDFKit on macOS), because Poppler recovers spacing that others do not.
 - [ ] The output contains no `/ActualText` spans
-      ([`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#what-a-file-claims-about-its-own-text),
-      "What a file claims about its own text").
+      (`ARCHITECTURE.md`, "What a file claims about its own text").
 - [ ] Default and `-layout` extraction have been inspected.
-- [ ] The `last checked` date on every entry in
-      [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md#current-external-references)
-      "Current external references" has been refreshed this cycle, or the entry
+- [ ] The `last checked` date on every entry in "External references", below,
+      has been refreshed this cycle, or the entry
       re-verified and the date advanced. Vendor guidance and limits change
       without notice, and a stale date is the only signal that one was missed.
 - [ ] Punctuation, accents, symbols, URLs, and ligature sequences pass.
@@ -361,6 +358,27 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] A pushed release tag is neither deleted nor moved. The tag ruleset
       blocks both until the maintainer disables it (`CONTRIBUTING.md`, "What
       actually gates a merge").
+
+## External references
+
+The outside sources behind `ARCHITECTURE.md`, "Text extraction and tagging",
+with the date each was last checked. The release checklist's "Extraction"
+section refreshes them every cycle.
+
+- [LaTeX package/class tagging status](https://latex3.github.io/tagging-project/tagging-status/)
+  — last checked 2026-11-20
+- [`fontspec` documentation and package record](https://ctan.org/pkg/fontspec)
+  — last checked 2026-11-20
+- [Inter issue 774: XeLaTeX text-extraction regression](https://github.com/rsms/inter/issues/774)
+  — last checked 2026-11-20
+- [Checking PDF encoding and ToUnicode](https://stackoverflow.com/questions/53890212/how-to-check-if-encoding-and-tounicode-are-properly-done-for-a-pdf)
+  — last checked 2026-08-26
+- [Greenhouse: unsuccessful resume parse](https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse)
+  — last checked 2026-11-20
+- [Lever: understanding resume parsing](https://help.lever.co/hc/en-us/articles/20087345054749-Understanding-resume-parsing)
+  — last checked 2026-08-26
+- [MIT: make your resume ATS-friendly](https://capd.mit.edu/resources/make-your-resume-ats-friendly/)
+  — last checked 2026-11-20
 
 ---
 

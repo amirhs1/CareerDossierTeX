@@ -239,6 +239,7 @@ retiring, or making private a public name removes the old name, so it takes the
 same cycle.
 
 \subsection{What is supported}
+\label{sec:supported}
 
 Only behaviour documented in this manual, and covered by the repository's tests
 and shipped examples, should be treated as supported. A private name, spelled
@@ -2689,6 +2690,80 @@ the WCAG 2.1 relative-luminance formula. It is what \opt{muted=gray} and
 Do not rely on the underlying colour names or values as stable API before
 \texttt{v1.0.0}.
 
+\section{Keeping your text extractable}
+\label{sec:extractable}
+
+The classes set their own output as real text, in one column and in source
+order. What you write inside an entry, a section, or a letter is yours, and a
+few constructs can undo that: a parser, a copy and paste, or a screen reader
+then recovers your words out of order, split, or not at all. The advice below
+improves the odds that your words survive. It does not control an employer's
+ranking rules, keyword logic, AI models, or internal workflow, and
+section~\ref{sec:supported} states what the toolkit claims.
+
+\subsection{Constructs to keep out of essential content}
+
+\begin{itemize}
+  \item \texttt{twocolumn}, \texttt{multicol}, \texttt{paracol}, sidebars, or
+    parallel minipages;
+  \item \texttt{tabular}, \texttt{tabularx}, \texttt{longtable},
+    \texttt{array}, or nested boxes used merely to align fields;
+  \item TikZ nodes, \texttt{textpos}, \texttt{picture}, overlays, absolute
+    positioning, or floating text boxes;
+  \item text converted to paths or embedded in SVG or PDF artwork;
+  \item contact details stored only in running headers or footers;
+  \item icon-only labels for phone, e-mail, location, website, LinkedIn,
+    GitHub, ORCID, or Google Scholar;
+  \item skill bars, stars, charts, ratings, timelines, maps, portraits, logos,
+    QR codes, or infographic elements in place of text;
+  \item negative spacing or overlapping boxes that visually reorder content;
+  \item letterspacing made by inserting spaces between characters; or
+  \item hidden, white, zero-size, clipped, or transparent keyword text.
+\end{itemize}
+
+Each can extract correctly in one reader and out of order in the next, because
+readers decide the order differently. The safe rule is that nothing moves a
+later part of your document to an earlier place on the page.
+
+A scanned signature may be decorative, but keep your typed name as text: the
+image must neither interrupt the reading order nor stand in for the name.
+
+Where an entry's dates and location sit also affects the extracted order;
+section~\ref{sec:entrymeta} says how, and which layout to use where that order
+matters.
+
+\subsection{Hierarchy that stays text}
+
+Build hierarchy from conventional section headings, weight and modest size
+changes, consistent vertical space, indented ordinary lists, short rules used
+only as decoration, and alignment that keeps the source order. Bold and italics
+are safe, because the words remain words. Colour must not carry meaning by
+itself; keep body text black or very dark, and check a grayscale print.
+
+\subsection{Fonts and characters}
+
+Write characters as themselves in UTF-8 source: \texttt{Zoë},
+\texttt{José}, \texttt{Łukasz}, and \texttt{İpek} need no accent macros.
+
+The default fonts and their feature settings are the combination the
+repository's tests check. A font loaded outside \opt{bodyfont}, or a document
+that selects its own font features, leaves that combination: nothing measured
+about the default applies to it, so check that document's own output.
+
+\subsection{Checking your own document}
+
+\begin{itemize}
+  \item Copy the text out of the PDF and paste it: every word should be
+    present, whole, in order, and separated by spaces.
+  \item Copy each e-mail address and link, and paste it into a mail client
+    or browser: it should arrive exactly as written.
+  \item If an application portal shows a parsed preview or fills in fields
+    from your file, check what it recovered.
+  \item Read the document without colour and without following its links.
+  \item Send the file type the employer asks for: a sound PDF cannot satisfy
+    a portal that requires another format.
+\end{itemize}
+
 \section{Tagged structure}
 \label{sec:tagging}
 
@@ -3940,8 +4015,7 @@ the project rather than about writing a document with it.
 \endhead
 \file{README.md} & overview, installation, a short quick start, and the standing non-goals \\
 \file{CHANGELOG.md} & release history and user-visible changes \\
-\file{ARCHITECTURE.md} & module boundaries, internal design, and the calibrated ratios behind the tokens \\
-\file{docs/ATS-EXTRACTION.md} & design guidance for ATS-safe output and text extraction \\
+\file{ARCHITECTURE.md} & module boundaries, internal design, the calibrated ratios behind the tokens, and the text-extraction and tagging rules \\
 \file{tests/README.md} & the test suites and coverage expectations \\
 \file{CONTRIBUTING.md} & issue, branch, commit, and pull-request workflow \\
 \bottomrule

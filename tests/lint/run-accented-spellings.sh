@@ -25,8 +25,8 @@
 # hacek and an acute, `Montreal', `Jose', `Lukasz' with a stroke, `Ipek' with a
 # dotted capital, and `Angstrom' with a ring. Those are the subject under test,
 # not spelling: tests/extraction/resume-decomposed-name.tex exists only to prove
-# that decomposed input extracts as precomposed, and docs/ATS-EXTRACTION.md
-# documents the rest as deliberate coverage. Removing those accents would delete
+# that decomposed input extracts as precomposed, and ARCHITECTURE.md ("Prefer
+# literal Unicode source") is why the rest is deliberate coverage. Removing those accents would delete
 # the coverage rather than clean anything up. Control 2 below asserts that this
 # lint cannot reach them.
 #
