@@ -336,6 +336,7 @@
         \begin { itemize }
           [
             leftmargin = * ,
+            align      = cdossier-label ,
             labelsep   = \CDossierListLabelSep ,
             topsep     = \CDossierRecordListEdgeAboveSkip ,
             itemsep    = \CDossierRecordItemSepSkip ,
