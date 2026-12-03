@@ -253,6 +253,56 @@ jobs:
       - name: Static lint (source-level invariants no compiled fixture asserts)
         run: make lint
 
+  # Commit trailers (#782). The `commit-msg` hook runs only in a clone that
+  # turned it on, and not for `git commit --no-verify` or the web editor, so
+  # this job runs it over the message of every commit the pull request adds.
+  # It is the hook unchanged: a message with no trailers passes, and a
+  # malformed trailer block fails. The hook is read from the base commit, so
+  # a pull request cannot loosen the check that judges it. It runs on pull
+  # requests only; on a push to main it reports as skipped.
+  #
+  # This is a new check: do not require it in `Protect Main` until it has
+  # passed (CONTRIBUTING.md, "What actually gates a merge").
+  trailers:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
+      # Full history, so every commit between the base and the head is present.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # Only commit IDs are printed: a commit message is pull request text, and
+      # a line of it echoed to the log could be read as a workflow command.
+      - name: Check each pull request commit with .githooks/commit-msg
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          hook="$RUNNER_TEMP/commit-msg"
+          git show "$BASE_SHA:.githooks/commit-msg" > "$hook"
+          chmod +x "$hook"
+          git rev-list --reverse "$BASE_SHA..$HEAD_SHA" > "$RUNNER_TEMP/commits"
+          echo "Commits since the base: $(wc -l < "$RUNNER_TEMP/commits")"
+          fail=0
+          while read -r sha; do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message"
+            if "$hook" "$RUNNER_TEMP/message"; then
+              echo "passed: $sha"
+            else
+              echo "FAILED: $sha"
+              fail=1
+            fi
+          done < "$RUNNER_TEMP/commits"
+          if [ "$fail" -ne 0 ]; then
+            echo "TRAILER CHECK FAILED: fix each FAILED commit's message; .githooks/commit-msg says why above it."
+            exit 1
+          fi
+          echo "TRAILER CHECK PASSED"
+
   regression:
     needs: changes
     # Fail-safe docs-only guard; see the `changes` job.

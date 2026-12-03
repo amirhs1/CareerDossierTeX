@@ -65,7 +65,8 @@ Pull requests that don't follow the policy may be closed without review.
 
 The `commit-msg` hook does not run for `git commit --no-verify`, for commits
 made in the GitHub web interface, or for the merge commits GitHub creates, and
-it passes any message that starts with `Merge` or `Revert`.
+it passes any message that starts with `Merge` or `Revert`. CI's `trailers` job
+runs it over every commit a pull request adds, wherever it was made.
 
 ## Development requirements
 
@@ -1024,6 +1025,10 @@ The build workflow should:
   job in the TeX Live container, `toolchain` among them, and still run `lint`
   (#568, #614). The `changes` job in `build.yml` calls that script, and so
   does `make check`, so CI and the local run share one path list (#603);
+- on a pull request, run `.githooks/commit-msg`, read from the base commit,
+  over the message of every commit the pull request adds: the `trailers` job
+  (#782). It applies the hook's rules unchanged, so a message with no
+  trailers passes;
 - run every committed automated suite under `tests/` that applies to the active
   milestone;
 - compile every supported example;
