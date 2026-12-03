@@ -68,7 +68,6 @@ Makefile                      local build and test entry points
 doc/careerdossier.tex         the user manual; `make manual' builds
                               careerdossier.pdf from it, and the release
                               archive ships both
-docs/                         design guidance
 examples/                     user-facing example documents
 templates/                    structural templates, one per class; the release
                               archive ships them
@@ -189,7 +188,7 @@ change both in the same commit.
 | `careerdossier-*.sty` (packages)                        | Supervised | Draft against acceptance criteria the maintainer set. Expect every line read. |
 | `careerdossier-*.cls` (document classes)                | Supervised | Draft against acceptance criteria the maintainer set. Expect every line read. |
 | `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | Draft against acceptance criteria the maintainer set. Expect every line read. |
-| `doc/`, `docs/`, `examples/`                            | Supervised | Draft against acceptance criteria the maintainer set. Expect every line read. |
+| `doc/`, `examples/`                                     | Supervised | Draft against acceptance criteria the maintainer set. Expect every line read. |
 
 - A path not listed is Supervised. Work that touches security, credentials,
   private data, or published results is never Delegated, whatever the table

@@ -104,8 +104,8 @@
 # JOBS defaults to 4 because 4 is the fastest value measured green: 211 s against
 # 439 s serial, measured 2026-08-13 on the maintainer's machine, which has four
 # cores. The full sweep left the testing notes in #503; it survives under the
-# first "What it is worth, and what it costs" in
-# `git show d0060f8^:docs/TESTING.md`. Only two figures are kept here, and only
+# first "What it is worth, and what it costs" in the testing guide as it stood
+# at commit d0060f8^, before it moved. Only two figures are kept here, and only
 # because "why 4" cannot be read without them. JOBS=8 — twice that machine's
 # core count — was faster still, but went 4 red in 8 clean-tree runs, and every
 # one of those failures was a text-extraction assertion against a document that

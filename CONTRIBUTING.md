@@ -200,7 +200,7 @@ areas: core tokens typography theme components bibliography resume letter cv sta
 | `resume`, `letter`, `cv`, `statement` | each class, its layout, and its examples                                                       |
 | `i18n`                                | document language and translated strings                                                       |
 | `build`                               | `Makefile`, `build.lua`, the test harness and lints, `.github/workflows/`                      |
-| `documentation`                       | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `doc/`, `docs/`, the issue and pull request templates |
+| `documentation`                       | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `doc/`, the issue and pull request templates   |
 | `agents`                              | `AGENTS.md`, `CLAUDE.md`, `AI-POLICY.md`, `.agents/`, `.claude/`, `.githooks/`, `.gitmessage`  |
 
 A test for one module takes that module's area.
@@ -616,8 +616,8 @@ support; neither is repeated here. One thing specific to writing the code:
 
 Update documentation in the same pull request as the related behavior.
 
-A reference document under `docs/` states the rule, the constraint that makes it
-non-obvious, and the issue that decided it; the alternatives considered and the
+A reference document, such as `ARCHITECTURE.md`, states the rule, the
+constraint that makes it non-obvious, and the issue that decided it; the alternatives considered and the
 measurements that discriminated between them belong in that issue. The test is
 which sentences a person about to re-propose the change would need to read in
 order to stop — those stay, and the rest is evidence for them. Check with
@@ -648,7 +648,7 @@ Incorrect: `ARCHITECTURE.md` <U+00A7> "Dates and right alignment"
 "The section sign is banned outright" below).
 
 A generator would reopen the question: if Sphinx, mdBook, or Bikeshed ever
-builds `docs/`, the generator owns the number and numbering becomes defensible.
+builds the Markdown files, the generator owns the number and numbering becomes defensible.
 Three things sit outside the rule: `CHANGELOG.md`, whose headings are versions
 and whose shipped entries stay as written, with only their links repointed when
 a heading moves (#259, #263); Phase numbers, which are a Project field; and a
@@ -1008,8 +1008,7 @@ Project policy:
 
 - `.tex`, `.cls`, `.sty`, `.bib`, and documentation files are authoritative;
 - CI PDFs and logs are artifacts;
-- selected PDFs may be attached to releases;
-- preview PNGs may be committed under `docs/assets/`.
+- selected PDFs may be attached to releases.
 
 ## CI expectations
 

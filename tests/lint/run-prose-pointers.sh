@@ -73,7 +73,7 @@
 # far past the closing parenthesis, through text that contains `)` characters
 # the negated class forbids. Reduced to 74 characters it still reproduces:
 #
-#   s = "`docs/A.md` (\"Name\") is the map, short \"q\" and then (rule 6) later."
+#   s = "`site/A.md` (\"Name\") is the map, short \"q\" and then (rule 6) later."
 #   match(s, /`[^`]+\.md` *\([^)]*"[^"]*"[^)]*\)/)   # RLENGTH 65, should be 20
 #
 # On the real tree that regex found 22 pointers where there are 34, attributed

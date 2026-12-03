@@ -121,8 +121,8 @@ after which `\documentclass{careerdossier-resume}` resolves.
 `manifest.txt` is the single definition of that set — copy what it lists rather
 than any list repeated elsewhere, so that adding or removing a module cannot
 leave these instructions stale. Nothing else in the repository is needed to
-compile your own document; `docs/`, `examples/`, `tests/`, and the `Makefile`
-are for reading the reference material and for developing the toolkit.
+compile your own document; `examples/`, `tests/`, and the `Makefile` are for
+reading the reference material and for developing the toolkit.
 
 The three routes below install the same files and differ only in where they put
 them. All of them still require LuaLaTeX — see "Requirements" above.
@@ -564,7 +564,7 @@ to each part:
 | `careerdossier-*.sty` (packages)                        | Supervised | `regression`, `smoke`, `layout`, `extraction`, and `tagging` checks; line-by-line review    |
 | `careerdossier-*.cls` (document classes)                | Supervised | `smoke`, `layout`, and the example-build checks; line-by-line review                        |
 | `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All required checks; line-by-line review                                                    |
-| `doc/`, `docs/`, `examples/`                            | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
+| `doc/`, `examples/`                                     | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
 
 Nothing that handles security, credentials, private data, or published results,
 or that can block a merge, is Delegated. Where a tier is unclear, I treat the
