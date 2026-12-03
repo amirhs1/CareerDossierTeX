@@ -90,3 +90,16 @@ TEST 18: website-bare-value-is-not-canonicalized
 ============================================================
 [example] -> [https://example]
 ============================================================
+============================================================
+TEST 19: inert-web-link-typesets-special-characters-as-written
+============================================================
+inert-text-matches-written-address
+============================================================
+============================================================
+TEST 20: inert-orcid-link-typesets-special-characters-as-written
+============================================================
+Package careerdossier-base Warning: The 'orcid' value 'https://orcid.org/~a_b&c^d' does not look like an ORCID iD.
+(careerdossier-base)                An ORCID iD is sixteen digits in four hyphen-separated groups with a final digit or X, for example 0000-0002-1825-0097; a complete https://orcid.org/ URL is also accepted.
+(careerdossier-base)                The value is used as given, so check it before publishing.
+inert-text-matches-written-address
+============================================================

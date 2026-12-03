@@ -57,6 +57,38 @@
       { \TYPE{ href-present } }
       { \TYPE{ degrades-to-plain-text } }
   }
+%% #741, CR18: the inert branch typesets an address holding a raw `_', `#',
+%% or `&' as written, with no error; and `$', `^', and `~', the other
+%% characters with a special category in body text, likewise. The reference is
+%% the same address with each character written as its text command (\_, \#,
+%% \&, \$, \textasciicircum, \textasciitilde), typeset in the same font:
+%% equal widths say the inert branch set the same glyphs. Ground truth: #741,
+%% "Expected behavior", item 4.
+\cs_new_protected:Npn \cdossiertestInertWidth #1#2
+  {
+    \hbox_set:Nn \l_tmpa_box {#1}
+    \hbox_set:Nn \l_tmpb_box {#2}
+    \dim_compare:nNnTF { \box_wd:N \l_tmpa_box } = { \box_wd:N \l_tmpb_box }
+      { \TYPE{ inert-text-matches-written-address } }
+      {
+        \TYPE{ inert-text-differs:~
+          \dim_use:N \box_wd:N \l_tmpa_box \c_space_tl vs~
+          \dim_use:N \box_wd:N \l_tmpb_box }
+      }
+  }
+\cs_new_protected:Npn \cdossiertestInertWeb #1#2
+  {
+    \CDossierSetup{ website = {} }
+    \CDossierSetup{ website = {#1} }
+    \cdossiertestInertWidth { \__cdossier_links_web:n { website } } {#2}
+  }
+\cs_new_protected:Npn \cdossiertestInertOrcid #1#2
+  {
+    \CDossierSetup{ orcid = {} }
+    \CDossierSetup{ orcid = {#1} }
+    \cdossiertestInertWidth { \__cdossier_links_orcid: } {#2}
+  }
+
 %% Five linked fields plus one unlinked one, rendered through the real contact
 %% line rather than through the individual helpers, so the number of warnings is
 %% the number a document would actually see. Every field is cleared first, for
@@ -168,6 +200,21 @@
 %% displayed text stays as written even when it looks exactly like a handle.
 \TEST{website-bare-value-is-not-canonicalized}{
   \cdossiertestProfile{website}{example}
+}
+
+%% #741, CR18: raw special characters in a web value typeset without
+%% hyperref, through \__cdossier_links_link:nn's inert branch.
+\TEST{inert-web-link-typesets-special-characters-as-written}{
+  \cdossiertestInertWeb{example.com/~a_b#c&d^e$f}
+    {example.com/\textasciitilde a\_b\#c\&d\textasciicircum e\$f}
+}
+
+%% The same through the ORCID branch, which builds its own link and so has its
+%% own inert branch. No `#' here: that branch already rewrites it to \# (#353),
+%% and the orcid-shape warning this value draws would echo it doubled.
+\TEST{inert-orcid-link-typesets-special-characters-as-written}{
+  \cdossiertestInertOrcid{https://orcid.org/~a_b&c^d}
+    {ORCID:\nobreakspace https://orcid.org/\textasciitilde a\_b\&c\textasciicircum d}
 }
 
 \END
