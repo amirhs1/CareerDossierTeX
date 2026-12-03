@@ -1,0 +1,91 @@
+% templates/resume.tex
+%
+% A structural template for careerdossier-resume.cls. Text in [brackets] is
+% placeholder text. Each block carries one comment:
+%
+%   Required:  deleting it stops the build with the error quoted.
+%   Optional:  deleting it leaves a document that builds, with no stray
+%              separator.
+%
+% A comment at the left margin covers the lines below it up to the next blank
+% line; an indented comment covers the one line of code below it.
+%
+% A placeholder after \item is braced, because \item reads a following [ as
+% an argument of its own.
+%
+% The file sets its own profile and reads no other file, so a copy of it
+% builds on its own:
+%   latexmk -lualatex resume.tex
+
+\documentclass{careerdossier-resume}
+
+\CDossierSetup{
+  % Required: without it, the build stops with "The required profile field 'name' is not set".
+  name     = {[Full name]},
+  % Optional: deleting it removes the line below the name.
+  headline = {[Headline]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  email    = {[email-address]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  phone    = {[Phone number]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  location = {[City, Region]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  website  = {[website]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  linkedin = {[linkedin-handle]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  github   = {[github-handle]},
+}
+
+\begin{document}
+
+% Optional: deleting it removes the name, headline, and contact line.
+\MakeCDossierHeader
+
+% Optional: a section of running text; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+[Paragraph text.]
+
+% Optional: a section of entries; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+\CDossierSubsection{[Subsection heading]}
+\begin{CDossierEntry}[
+  % Required: without it, the build stops with "A CDossierEntry is missing its required 'title'".
+  title        = {[Job title]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  organization = {[Employer]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  location     = {[City, Region]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  dates        = {[Start]--[End]},
+]
+  \begin{CDossierItemize}
+    \item {[Item text.]}
+    \item {[Item text.]}
+  \end{CDossierItemize}
+\end{CDossierEntry}
+
+% Optional: one more entry; deleting it changes nothing else.
+\begin{CDossierEntry}[
+  title        = {[Job title]},
+  organization = {[Employer]},
+  location     = {[City, Region]},
+  dates        = {[Start]--[End]},
+]
+  \begin{CDossierItemize}
+    \item {[Item text.]}
+  \end{CDossierItemize}
+\end{CDossierEntry}
+
+% Optional: a section of entries with no list; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+\begin{CDossierEntry}[
+  title        = {[Degree]},
+  organization = {[Institution]},
+  location     = {[City, Region]},
+  dates        = {[Start]--[End]},
+]
+\end{CDossierEntry}
+
+\end{document}

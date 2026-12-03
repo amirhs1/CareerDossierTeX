@@ -317,6 +317,11 @@ Three things worth knowing before you open one:
   `name` and `email`, and `type=artist` also requires profile `website`. Omit
   `type=` for a statement of interest.
 
+To start a document from a skeleton rather than an example, copy one of the
+four files in [`templates/`](templates/), one per class. Each block in it is
+marked `Required:` or `Optional:`, and the release archive ships the folder;
+[`examples/README.md`](examples/README.md), "Templates", says more.
+
 `\CDossierSubsection` is available in the resume and the CV as the level between
 a section and an entry — `Publications` split into journal, conference, and
 preprint, or `Experience` into industry and academic — so a group need not be

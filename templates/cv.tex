@@ -1,0 +1,111 @@
+% templates/cv.tex
+%
+% A structural template for careerdossier-cv.cls. Text in [brackets] is
+% placeholder text. Each block carries one comment:
+%
+%   Required:  deleting it stops the build with the error quoted.
+%   Optional:  deleting it leaves a document that builds, with no stray
+%              separator.
+%
+% A comment at the left margin covers the lines below it up to the next blank
+% line; an indented comment covers the one line of code below it.
+%
+% A placeholder after \item is braced, because \item reads a following [ as
+% an argument of its own.
+%
+% The file sets its own profile and reads no other file, so a copy of it
+% builds on its own:
+%   latexmk -lualatex cv.tex
+
+\documentclass{careerdossier-cv}
+
+% A bibliography from a .bib file, through BibLaTeX and Biber, in place of or
+% beside the publication list below. The class builds without it. With these
+% two lines and the two after \begin{document} uncommented, the build needs
+% Biber and the named .bib file; latexmk runs Biber.
+% \usepackage{careerdossier-biblatex}
+% \addbibresource{publications.bib}
+
+\CDossierSetup{
+  % Required: without it, the build stops with "The required profile field 'name' is not set".
+  name     = {[Full name]},
+  % Optional: deleting it removes the line below the name.
+  headline = {[Headline]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  email    = {[email-address]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  phone    = {[Phone number]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  location = {[City, Region]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  website  = {[website]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  scholar  = {[scholar-id]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  % The class warns when the value does not have the shape of an ORCID iD.
+  orcid    = {0000-0000-0000-0000},
+}
+
+\begin{document}
+
+% Optional: deleting it removes the name, headline, and contact line.
+\MakeCDossierHeader
+
+% Optional: a section of entries; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+\begin{CDossierEntry}[
+  % Required: without it, the build stops with "A CDossierEntry is missing its required 'title'".
+  title        = {[Position]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  organization = {[Institution]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  location     = {[City, Region]},
+  % Optional: deleting it leaves no stray separator in the entry heading.
+  dates        = {[Start]--[End]},
+]
+  \begin{CDossierItemize}
+    \item {[Item text.]}
+    \item {[Item text.]}
+  \end{CDossierItemize}
+\end{CDossierEntry}
+
+% Optional: a section of entries with a subsection; deleting it changes nothing
+% else.
+\CDossierSection{[Section heading]}
+\CDossierSubsection{[Subsection heading]}
+\begin{CDossierEntry}[
+  title        = {[Degree]},
+  organization = {[Institution]},
+  location     = {[City, Region]},
+  dates        = {[Start]--[End]},
+]
+  [Paragraph text.]
+\end{CDossierEntry}
+
+% Optional: a section of publications listed by hand; deleting it changes
+% nothing else.
+\CDossierSection{[Section heading]}
+\begin{CDossierPublications}
+  \CDossierPublication{
+    % Required: without it, the build stops with "A manual publication is missing its required 'authors' field".
+    authors = {[Authors]},
+    % Required: without it, the build stops with "A manual publication is missing its required 'title' field".
+    title   = {[Title]},
+    % Optional: deleting it leaves no stray separator in the entry.
+    venue   = {[Venue]},
+    % Optional: deleting it leaves no stray separator in the entry.
+    date    = {[Year]},
+    % Optional: deleting it leaves no stray separator in the entry.
+    doi     = {[doi]},
+    % Optional: deleting it leaves no stray separator in the entry.
+    url     = {[url]},
+    % Optional: deleting it leaves no stray separator in the entry.
+    note    = {[Note]},
+  }
+\end{CDossierPublications}
+
+% The bibliography's two lines in the document; see the preamble.
+% \nocite{*}
+% \printbibliography[title={[Section heading]}]
+
+\end{document}

@@ -1,0 +1,78 @@
+% templates/letter.tex
+%
+% A structural template for careerdossier-letter.cls. Text in [brackets] is
+% placeholder text. Each block carries one comment:
+%
+%   Required:  deleting it stops the build with the error quoted.
+%   Optional:  deleting it leaves a document that builds, with no stray
+%              separator.
+%
+% A comment at the left margin covers the lines below it up to the next blank
+% line; an indented comment covers the one line of code below it.
+%
+% A placeholder after \\ is braced, because \\ reads a following [ as
+% an argument of its own.
+%
+% The file sets its own profile and reads no other file, so a copy of it
+% builds on its own:
+%   latexmk -lualatex letter.tex
+
+% `family' takes `industry', the default, or `academic'. It changes the
+% document type recorded in the PDF metadata, not which blocks the letter has.
+% \documentclass[family=academic]{careerdossier-letter}
+\documentclass{careerdossier-letter}
+
+\CDossierSetup{
+  % Required: without it, the build stops with "The required profile field 'name' is not set".
+  name     = {[Full name]},
+  % Optional: deleting it removes the line below the name.
+  headline = {[Headline]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  email    = {[email-address]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  phone    = {[Phone number]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  location = {[City, Region]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  website  = {[website]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  linkedin = {[linkedin-handle]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  github   = {[github-handle]},
+}
+
+\CDossierLetterSetup{
+  % Optional: deleting it sets today's date; an empty value omits the line.
+  date                   = {[Date]},
+  % Optional: deleting it removes this line of the recipient block.
+  recipient-name         = {[Recipient name]},
+  % Optional: deleting it removes this line of the recipient block.
+  recipient-title        = {[Recipient title]},
+  % Optional: deleting it removes this line of the recipient block.
+  recipient-organization = {[Organization]},
+  % Optional: deleting it removes this line of the recipient block.
+  recipient-address      = {{[Street address]}\\{[City, Region, Postal code]}},
+  % Optional: deleting it removes the subject line.
+  subject                = {[Subject]},
+  % Optional: deleting it sets the class's default salutation; an empty value omits the line.
+  salutation             = {[Salutation],},
+  % Optional: deleting it sets the class's default closing; an empty value omits the line.
+  closing                = {[Closing],},
+}
+
+\begin{document}
+
+% Optional: deleting it removes the sender block, date, recipient block,
+% subject, and salutation.
+\MakeCDossierLetterhead
+
+% Optional: the class sets this text as written; deleting it changes nothing else.
+[Paragraph text.]
+
+% Optional: the class sets this text as written; deleting it changes nothing else.
+[Paragraph text.]
+
+% Optional: deleting it removes the closing, the signature space, and the name.
+\MakeCDossierClosing
+
+\end{document}
