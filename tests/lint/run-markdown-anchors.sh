@@ -135,7 +135,7 @@ fence { next }
 {
   rest = $0
   # Inline code spans are examples, not pointers — the same reason fenced blocks
-  # are skipped above. Documenting this lint in `docs/TESTING.md` and
+  # are skipped above. Documenting this lint in `tests/README.md` and
   # `CHANGELOG.md` meant writing `](TARGET.md#anchor)` in prose, and without
   # this the lint failed on its own documentation. Link *text* may contain a
   # span; deleting it leaves the `](target)` half intact, which is all that is

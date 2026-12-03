@@ -332,7 +332,7 @@ fanout_replay() {
 #
 # The noun is plural and defaults to `targets`, which is what makes this
 # byte-identical to the text tests/check-parallel.sh printed before it delegated
-# here — that output is documented in docs/TESTING.md and pinned by --self-test,
+# here — that output is documented in tests/README.md and pinned by --self-test,
 # so the shared implementation has to reproduce it exactly rather than nearly.
 fanout_account() {
   local noun="${1:-targets}"
