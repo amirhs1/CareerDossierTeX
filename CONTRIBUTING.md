@@ -15,7 +15,7 @@ Read:
 - [`README.md`](README.md) for current support;
 - the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex), for the
   public interface — build it with `make manual`;
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module boundaries;
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) for module boundaries;
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) for release scope;
 - the manual's section "Upgrading from an earlier release" before renaming
   public features;
@@ -551,7 +551,7 @@ Do not use private commands in examples or documentation.
 
 ### Package responsibility
 
-Place code according to ownership. `docs/ARCHITECTURE.md`, "File
+Place code according to ownership. `ARCHITECTURE.md`, "File
 responsibilities", carries the concern-to-module map and the per-file detail,
 and `AGENTS.md`, "Layout", the dependency direction and the two
 standing rules about page geometry and the CV's independence from BibLaTeX.

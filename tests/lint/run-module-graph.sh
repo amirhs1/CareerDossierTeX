@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-module-graph.sh — module edges match each file's declarations (#731)
 #
-# `docs/ARCHITECTURE.md', "Module graph and data flow", sets the direction the
+# `ARCHITECTURE.md', "Module graph and data flow", sets the direction the
 # Work's files load each other in, and "Public and internal surfaces" says that
 # a private name crossing a module boundary is declared by the file that owns
 # it. This lint checks both against the code.
@@ -50,7 +50,7 @@
 #
 # THE RANKS
 #
-# From the module graph in `docs/ARCHITECTURE.md': base and tokens load no
+# From the module graph in `ARCHITECTURE.md': base and tokens load no
 # other module (0); typography, theme, links, and metadata load only those (1);
 # components loads all of them (2); the four classes, and the optional
 # BibLaTeX package a document loads beside a class, sit on top (3). A file may

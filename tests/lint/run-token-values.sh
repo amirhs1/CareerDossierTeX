@@ -7,7 +7,7 @@
 #   doc/careerdossier.tex      the `fontsize' size table, and 38 valued rows
 #                              across the three tables under "Calibrated
 #                              values" (#738 moved them there from
-#                              docs/ARCHITECTURE.md)
+#                              ARCHITECTURE.md)
 #
 # A fourth, tests/README.md, states no value but lists every public spacing
 # token with the fixture that renders it, under the rule "add a row when you

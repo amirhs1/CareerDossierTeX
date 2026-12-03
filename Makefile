@@ -11,7 +11,7 @@
 # text too — run-fixture-filter.sh drives the other runners in their
 # compile-nothing `--list` mode, run-manual-names.sh reads
 # doc/careerdossier.tex and README.md, run-token-values.sh reads
-# careerdossier-tokens.sty against the value tables in docs/ARCHITECTURE.md
+# careerdossier-tokens.sty against the value tables in ARCHITECTURE.md
 # and the manual and the token table in tests/README.md,
 # run-text-guards.sh drives tests/lib/text.sh over synthetic text,
 # run-list-remnant.sh drives tests/layout/list-remnant.awk over synthetic

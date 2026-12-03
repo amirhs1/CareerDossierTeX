@@ -68,8 +68,7 @@ Makefile                      local build and test entry points
 doc/careerdossier.tex         the user manual; `make manual' builds
                               careerdossier.pdf from it, and the release
                               archive ships both
-docs/                         architecture, roadmap, testing, release
-                              checklist, and design guidance
+docs/                         roadmap, release checklist, and design guidance
 examples/                     user-facing example documents
 templates/                    structural templates, one per class; the release
                               archive ships them
@@ -79,6 +78,7 @@ tests/                        lint, regression, smoke, layout, extraction,
 
 Repository only
 AI-POLICY.md                  the AI policy for contributors
+ARCHITECTURE.md               module ownership, boundaries, and internal design
 SECURITY.md                   how to report a vulnerability privately
 CLAUDE.md                     Claude Code's rules; it imports this file
 .agents/skills/               one SKILL.md per task; .claude/skills/ links each

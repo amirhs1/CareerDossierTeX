@@ -476,7 +476,7 @@ gate, not the stage where feature tests are first created. See
 
 - [`doc/careerdossier.tex`](doc/careerdossier.tex): the PDF manual — public classes, options, keys, commands, environments, tokens, and errors. Build it with `make manual`, or take `careerdossier.pdf` from a release
 - [`docs/API.md`](docs/API.md): where that manual is, and the interface stability policy
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): module boundaries and internal design
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): release phases and planned features
 - [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md): design guidance for ATS-safe output and text extraction (reference material, not shipped-behavior docs)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request workflow, and the names each takes

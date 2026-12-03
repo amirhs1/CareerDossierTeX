@@ -212,7 +212,7 @@ corrects PDFKit text extraction and is recorded at
 
 > **Status:** dropped on 2026-07-16. The milestone is closed and the release is
 > not planned. CareerDossierTeX is English-only, and no language-abstraction
-> module exists (see `docs/ARCHITECTURE.md`). This section is retained as a
+> module exists (see `ARCHITECTURE.md`). This section is retained as a
 > design record, not as committed scope — nothing here may be implemented or
 > documented as current.
 >
@@ -326,7 +326,7 @@ one shared, proportional design system, driven by two public inputs —
 
 Defaults are per class, not uniform: the resume is `11pt` at `margin=narrow`,
 the CV, letter, and statement classes `12pt` at `margin=normal`.
-[`ARCHITECTURE.md`](ARCHITECTURE.md#careerdossier-tokenssty) is canonical for
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#careerdossier-tokenssty) is canonical for
 the measured characters per line, why `12pt` is required for the prose classes,
 and why the resume's longer measure is an accepted limitation rather than an
 oversight.
