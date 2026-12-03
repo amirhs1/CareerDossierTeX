@@ -256,10 +256,12 @@ jobs:
   # Commit trailers (#782). The `commit-msg` hook runs only in a clone that
   # turned it on, and not for `git commit --no-verify` or the web editor, so
   # this job runs it over the message of every commit the pull request adds.
-  # It is the hook unchanged: a message with no trailers passes, and a
-  # malformed trailer block fails. The hook is read from the base commit, so
-  # a pull request cannot loosen the check that judges it. It runs on pull
-  # requests only; on a push to main it reports as skipped.
+  # The hook fails a malformed trailer block but passes a message with no
+  # trailers, so the job also fails a commit that has no `Assisted-by:`
+  # trailer as git parses it (AI-POLICY.md, "Disclosure"). Merge commits are
+  # exempt from both, as the hook exempts them. The hook is read from the
+  # base commit, so a pull request cannot loosen the check that judges it. It
+  # runs on pull requests only; on a push to main it reports as skipped.
   #
   # This is a new check: do not require it in `Protect Main` until it has
   # passed (CONTRIBUTING.md, "What actually gates a merge").
@@ -289,8 +291,19 @@ jobs:
           echo "Commits since the base: $(wc -l < "$RUNNER_TEMP/commits")"
           fail=0
           while read -r sha; do
+            # A merge commit has more than one parent; it is exempt.
+            if git rev-parse -q --verify "$sha^2" > /dev/null; then
+              echo "merge, exempt: $sha"
+              continue
+            fi
             git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message"
-            if "$hook" "$RUNNER_TEMP/message"; then
+            ok=1
+            "$hook" "$RUNNER_TEMP/message" || ok=0
+            if [ -z "$(git log -1 --format='%(trailers:key=Assisted-by,valueonly)' "$sha")" ]; then
+              echo "commit-msg: no Assisted-by: trailer in the final paragraph"
+              ok=0
+            fi
+            if [ "$ok" -eq 1 ]; then
               echo "passed: $sha"
             else
               echo "FAILED: $sha"
@@ -298,7 +311,7 @@ jobs:
             fi
           done < "$RUNNER_TEMP/commits"
           if [ "$fail" -ne 0 ]; then
-            echo "TRAILER CHECK FAILED: fix each FAILED commit's message; .githooks/commit-msg says why above it."
+            echo "TRAILER CHECK FAILED: fix each FAILED commit's message; the lines above it say why."
             exit 1
           fi
           echo "TRAILER CHECK PASSED"

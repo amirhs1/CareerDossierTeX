@@ -28,11 +28,12 @@ each part was checked, is described in the README.
 
 - Say in the pull request which AI tools you used and for what. If you don't
   know which model was used, write `not recorded`; don't guess.
-- Maintainers record substantial AI help in commits with an `Assisted-by:`
-  trailer. Add `Checks-run:` only for a check actually run, with its observed
-  result. Add `Ground-truth-source:` only when a commit adds or changes a
-  reference value, naming its independent source. Outside contributors may use
-  these trailers too, but their pull-request statement is enough.
+- Every commit in a pull request, other than a merge commit, ends with an
+  `Assisted-by:` trailer, from maintainers and outside contributors alike;
+  CI's `trailers` job fails a commit without one. Add `Checks-run:` only for
+  a check actually run, with its observed result. Add `Ground-truth-source:`
+  only when a commit adds or changes a reference value, naming its
+  independent source.
 
   ```text
   Assisted-by: <tool>, <model identifier or not recorded> (<role>)
