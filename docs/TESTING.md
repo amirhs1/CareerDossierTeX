@@ -388,7 +388,9 @@ a baseline from such a run.
 `tests/check-parallel.sh` dispatches `CHECK_TARGETS` across workers, captures
 each to `build/check-parallel/NN-<target>.log`, and replays them in `Makefile`
 order. It accounts for every dispatched target, warms the font cache, and gives
-each worker its own biber cache. On a docs-only change it narrows the dispatch
+each worker its own biber cache. Under its scope line it prints a `toolchain:`
+line naming the LuaLaTeX engine and the TeX Live release it ran, on a docs-only
+run too, so a local result can be compared with CI's `toolchain-record`. On a docs-only change it narrows the dispatch
 to `DOCS_ONLY_TARGETS` and skips the two cache proofs, which none of those
 targets needs. It dispatches every target with `TEST` and `FIXTURE` emptied, as
 `check-serial` empties them for its prerequisites, so a leftover filter never
