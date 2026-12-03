@@ -74,6 +74,8 @@ fi
 # an empty page.
 # shellcheck source=tests/lib/fanout.sh
 . "$root/tests/lib/fanout.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 fanout_warm_fonts "$root/build/glyph-guard/metadata" || exit 1
 
 record_failure() {
@@ -83,9 +85,8 @@ record_failure() {
 
 compile_fixture() {
   local source="$1" job="$2"
-  if ! lualatex -output-directory="$work" -jobname="$job" \
-      -halt-on-error -interaction=nonstopmode "$here/$source" \
-      >"$work/$job.stdout" 2>&1; then
+  if ! runner_lualatex 1 "$work/$job.stdout" -output-directory="$work" \
+      -jobname="$job" "$here/$source"; then
     # The work directory is temporary and is gone by the time anyone reads a CI
     # log, so the transcript has to be in the log itself.
     record_failure "$source did not compile"

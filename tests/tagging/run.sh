@@ -69,6 +69,8 @@ root="$(cd "$here/../.." && pwd)"
 # (#398).
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 
 work="${TMPDIR:-/tmp}/careerdossier-tagging-$$"
 trap 'rm -rf "$work"' EXIT
@@ -278,14 +280,7 @@ else
   skipped+=("tagged-BibLaTeX feasibility fixture (biber or latexmk missing)")
 fi
 
-normalize() {
-  tr -d '\f' | awk '{ line[NR] = $0 }
-                      END { last = NR
-                            while (last > 0 && line[last] ~ /^[[:space:]]*$/) last--
-                            for (i = 1; i <= last; i++) print line[i] }'
-}
-
-# MuPDF additionally drops blank lines.
+# MuPDF drops blank lines on top of runner_normalize.
 #
 # mutool's blank-line placement inside a two-column entry header is version and
 # platform dependent: 1.24.9 on macOS emits one between the dates and the
@@ -299,7 +294,7 @@ normalize() {
 # asserted; only empty lines are dropped. Poppler's baseline keeps its blank
 # lines and continues to pin exact spacing.
 normalize_mupdf() {
-  normalize | sed -E 's/[[:space:]]+$//' | grep -v '^[[:space:]]*$'
+  runner_normalize | sed -E 's/[[:space:]]+$//' | grep -v '^[[:space:]]*$'
 }
 
 record_failure() {
@@ -407,23 +402,28 @@ record_toolchain() {
 compile_fixture() {
   local source="$1" job="$2"
   local pass unexpected
-  for pass in 1 2; do
-    if ! lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$here/$source" \
-        >"$work/$job.stdout" 2>&1; then
-      record_failure "$source did not compile on pass $pass (see $work/$job.stdout)"
-      return 1
-    fi
-  done
-
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
-  if [ -n "$unexpected" ]; then
-    record_failure "$source produced unexpected log diagnostics"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
+  runner_lualatex 2 "$work/$job.stdout" -output-directory="$work" \
+    -jobname="$job" "$here/$source"
+  pass=$?
+  if [ "$pass" -ne 0 ]; then
+    record_failure "$source did not compile on pass $pass (see $work/$job.stdout)"
     return 1
   fi
+
+  unexpected="$(runner_log_scan "$work/$job.log" \
+    'Neither unicode-math nor lua-unicode-math' 'Undefined control sequence')"
+  case "$?" in
+    1) ;;
+    0)
+      record_failure "$source produced unexpected log diagnostics"
+      printf '%s\n' "$unexpected" | sed 's/^/    /'
+      return 1
+      ;;
+    *)
+      record_failure "$source left no log to scan (see $work/$job.stdout)"
+      return 1
+      ;;
+  esac
 }
 
 check_structure() {
@@ -1042,16 +1042,21 @@ check_one_extractor() {
     record_failure "$base missing $label baseline $(basename "$expected") (run with --update)"
     return
   fi
-  if ! diff -u "$expected" "$got" >"$got.diff"; then
-    record_failure "$base $label extraction differs from $(basename "$expected")"
-    sed 's/^/    /' "$got.diff"
-  fi
+  runner_compare "$expected" "$got" "$got.diff"
+  case "$?" in
+    0) ;;
+    1)
+      record_failure "$base $label extraction differs from $(basename "$expected")"
+      sed 's/^/    /' "$got.diff"
+      ;;
+    *) record_failure "$base $label baseline $(basename "$expected") is empty: nothing was compared" ;;
+  esac
 }
 
 check_extraction() {
   local base="$1"
 
-  pdftotext -enc UTF-8 "$work/$base.pdf" - | normalize >"$work/$base.poppler.got"
+  pdftotext -enc UTF-8 "$work/$base.pdf" - | runner_normalize >"$work/$base.poppler.got"
   check_one_extractor "$base" Poppler "$here/$base.expected.txt" \
     "$work/$base.poppler.got"
 
@@ -1064,7 +1069,7 @@ check_extraction() {
 
   if [ "$have_pdfkit" -eq 1 ]; then
     osascript -l JavaScript "$root/tests/extraction/pdfkit-extract.js" \
-      "$work/$base.pdf" | normalize >"$work/$base.pdfkit.got"
+      "$work/$base.pdf" | runner_normalize >"$work/$base.pdfkit.got"
     check_one_extractor "$base" PDFKit "$here/$base.pdfkit.txt" \
       "$work/$base.pdfkit.got"
   fi

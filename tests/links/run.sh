@@ -59,6 +59,8 @@ skipped=""
 # check that finds no broken URL in no text reads exactly like a pass.
 # shellcheck source=tests/lib/fanout.sh
 . "$root/tests/lib/fanout.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 fanout_warm_fonts "$root/build/glyph-guard/links" || exit 1
 
 have_biber=1
@@ -88,27 +90,21 @@ for tex in *.tex; do
         skipped="$skipped $base"
         continue
       fi
-      # -g forces a rebuild even when latexmk judges the PDF up to date. These
-      # two fixtures are the only ones latexmk builds, and without it a run in
-      # a directory holding an earlier PDF judges that PDF: the suite would
-      # report on the previous state of the package rather than the current one
-      # (#312).
-      if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-           -outdir="$out" "$tex" > "$out/$base.stdout" 2>&1; then
+      # These two fixtures are the only ones latexmk builds; runner_latexmk
+      # passes -g, so an earlier PDF in $out is never judged in their place.
+      if ! runner_latexmk "$out/$base.stdout" -outdir="$out" "$tex"; then
         echo "  BUILD FAILED (see $out/$base.log and $out/$base.blg)"; fail=1; continue
       fi
       ;;
     *)
       # Two passes: the letter families resolve their total-page footer from
       # the .aux, and a first-pass PDF can carry a stale line breaking.
-      if ! lualatex -halt-on-error -interaction=nonstopmode \
-           -output-directory="$out" "$tex" > "$out/$base.stdout" 2>&1; then
-        echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue
-      fi
-      if ! lualatex -halt-on-error -interaction=nonstopmode \
-           -output-directory="$out" "$tex" >> "$out/$base.stdout" 2>&1; then
-        echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue
-      fi
+      runner_lualatex 2 "$out/$base.stdout" -output-directory="$out" "$tex"
+      case "$?" in
+        0) ;;
+        1) echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue ;;
+        *) echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue ;;
+      esac
       ;;
   esac
 
@@ -119,12 +115,16 @@ for tex in *.tex; do
   expect="$(sed -n 's/^% LINKEXPECT:[[:space:]]*//p' "$tex" | head -1)"
   expect="${expect:-intact}"
   if [ "$expect" = "intact" ]; then
-    overfull="$(grep -cE 'Overfull \\hbox' "$out/$base.log" || true)"
-    if [ "$overfull" -ne 0 ]; then
-      echo "  OVERFULL BOXES: $overfull"
-      grep -E 'Overfull \\hbox' "$out/$base.log" | sed 's/^/    /' | head -5
-      fail=1
-    fi
+    overfull="$(runner_log_overfull "$out/$base.log")"
+    case "$?" in
+      1) ;;
+      0)
+        echo "  OVERFULL BOXES: $(printf '%s\n' "$overfull" | wc -l | tr -d ' ')"
+        printf '%s\n' "$overfull" | sed 's/^/    /' | head -5
+        fail=1
+        ;;
+      *) echo "  UNREADABLE LOG: $out/$base.log was not scanned for overfull boxes"; fail=1 ;;
+    esac
   fi
 
   # The declared tokens travel to the checker in a file rather than on the

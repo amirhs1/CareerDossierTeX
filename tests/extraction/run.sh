@@ -55,6 +55,8 @@ mkdir -p "$out" || exit 1
 # (#398).
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 
 # Fixture selection (#359). The pattern is a shell glob matched anywhere
 # in the basename, so `resume` behaves as a substring search and `statement-*`
@@ -145,36 +147,12 @@ else
   echo
 fi
 
-# Strip form-feed bytes without discarding text that follows one on the same
-# line, then trim trailing blank lines. `tr` handles the byte identically on
-# macOS and Linux; BSD and GNU sed disagree on whether `\f` is a form-feed
-# escape. The trailing-blank trim uses awk, not a sed label/branch loop, because
-# the BSD sed shipped on macOS parses `{$d;N;ba}` differently from GNU sed.
-normalize() {
-  tr -d '\014' | awk '{ line[NR] = $0 }
-                      END { last = NR
-                            while (last > 0 && line[last] ~ /^[[:space:]]*$/) last--
-                            for (i = 1; i <= last; i++) print line[i] }'
-}
-
 # Compare captured text against a committed baseline, writing the observed text
-# to <slot>.got and the difference to <slot>.diff. Returns diff's own status.
-#
-# The scratch file is load-bearing rather than tidy. This ran as
-# `diff -u "$exp" <(printf '%s\n' "$got")` until #392, which fails under a
-# restricted sandbox with
-#
-#   diff: /dev/fd/63: Operation not permitted
-#
-# because re-opening a pipe file descriptor is denied there. The denial lands on
-# diff's *input*, so diff exits nonzero having compared nothing and the runner
-# reported EXTRACTION MISMATCH above an empty .diff — infrastructure wearing a
-# fixture defect's clothes, on a suite whose fixtures had not changed.
-# tests/check-parallel.sh already avoids process substitution for this reason
-# and is the in-repo precedent.
+# to <slot>.got and the difference to <slot>.diff. Returns runner_compare's
+# three states: 0 same, 1 differs, 2 could not compare.
 compare_to_baseline() { # <baseline> <observed text> <slot>
   printf '%s\n' "$2" > "$3.got"
-  diff -u "$1" "$3.got" > "$3.diff"
+  runner_compare "$1" "$3.got" "$3.diff"
 }
 
 # Well-formedness of the extracted text, independent of any baseline (issue
@@ -246,17 +224,19 @@ for tex in "${fixtures[@]}"; do
   fi
 
   lua_input="\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 \\input{$tex}"
-  lualatex -halt-on-error -interaction=nonstopmode -jobname="$base" \
-    -output-directory="$out" "$lua_input" > "$out/$base.stdout" 2>&1 || {
-    echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue; }
-  # Resolve end-of-document labels such as the academic-letter total-page footer.
-  lualatex -halt-on-error -interaction=nonstopmode -jobname="$base" \
-    -output-directory="$out" "$lua_input" >> "$out/$base.stdout" 2>&1 || {
-    echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue; }
+  # The second pass resolves end-of-document labels such as the
+  # academic-letter total-page footer.
+  runner_lualatex 2 "$out/$base.stdout" -jobname="$base" \
+    -output-directory="$out" "$lua_input"
+  case "$?" in
+    0) ;;
+    1) echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue ;;
+    *) echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue ;;
+  esac
 
   # A failed extraction stops this fixture before `--update` can write its
   # output as a baseline (#695); under `pipefail` the status is pdftotext's.
-  if ! got="$(pdftotext -enc UTF-8 "$out/$base.pdf" - | normalize)"; then
+  if ! got="$(pdftotext -enc UTF-8 "$out/$base.pdf" - | runner_normalize)"; then
     echo "  PDFTOTEXT FAILED on $out/$base.pdf: nothing was compared or written"
     fail=1; continue
   fi
@@ -267,7 +247,7 @@ for tex in "${fixtures[@]}"; do
   check_wellformed "poppler, this run" "$got" || fail=1
 
   if [ "$base" = "resume-contact-wrap" ]; then
-    contact_text="$(text_extract "$out/$base.pdf" -layout | normalize)"
+    contact_text="$(text_extract "$out/$base.pdf" -layout | runner_normalize)"
     text_matches "$contact_text" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
     if [ "$state" -eq 0 ]; then
       echo "  ORPHAN CONTACT SEPARATOR in extracted visual line"; fail=1
@@ -353,7 +333,7 @@ EOF
     printf '%s\n' "$got" > "$exp"; echo "  baseline updated: $exp"
     if [ "$pdfkit" -eq 1 ]; then
       osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-        | normalize > "$kexp"
+        | runner_normalize > "$kexp"
       echo "  baseline updated: $kexp"
     fi
     continue
@@ -368,11 +348,12 @@ EOF
     check_wellformed "baseline $kexp" "$(cat "$kexp")" || fail=1
   fi
 
-  if ! compare_to_baseline "$exp" "$got" "$out/$base"; then
-    echo "  EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.diff"; fail=1
-  else
-    echo "  extraction OK (poppler)"
-  fi
+  compare_to_baseline "$exp" "$got" "$out/$base"
+  case "$?" in
+    0) echo "  extraction OK (poppler)" ;;
+    1) echo "  EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.diff"; fail=1 ;;
+    *) echo "  UNCOMPARABLE: $exp is empty, so nothing was compared"; fail=1 ;;
+  esac
 
   # Per-word /ActualText spans carry no interword space, so any
   # consumer that trusts them over glyph geometry merges adjacent words (#72). The
@@ -395,28 +376,32 @@ EOF
       echo "  MISSING baseline $kexp (run with --update on macOS to create)"; fail=1
     else
       kgot="$(osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-              | normalize)"
+              | runner_normalize)"
       check_wellformed "pdfkit, this run" "$kgot" || fail=1
-      if ! compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"; then
-        echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
-        fail=1
-      else
-        echo "  extraction OK (pdfkit)"
-      fi
+      compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"
+      case "$?" in
+        0) echo "  extraction OK (pdfkit)" ;;
+        1)
+          echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
+          fail=1
+          ;;
+        *) echo "  UNCOMPARABLE: $kexp is empty, so nothing was compared"; fail=1 ;;
+      esac
     fi
   fi
 
   # Warning triage: any Warning, Missing character, substitution, or Overfull
   # box not on the allowlist fails, as in tests/smoke/run.sh and
   # tests/bibliography/run.sh.
-  unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' "$out/$base.log" \
-                | grep -viE "$allow" || true)"
-  if [ -n "$unexpected" ]; then
-    echo "  UNEXPECTED LOG LINES:"; printf '%s\n' "$unexpected" | sed 's/^/    /'
-    fail=1
-  else
-    echo "  log clean (allowlisted warnings only)"
-  fi
+  unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+  case "$?" in
+    1) echo "  log clean (allowlisted warnings only)" ;;
+    0)
+      echo "  UNEXPECTED LOG LINES:"; printf '%s\n' "$unexpected" | sed 's/^/    /'
+      fail=1
+      ;;
+    *) echo "  UNREADABLE LOG: $out/$base.log was not scanned"; fail=1 ;;
+  esac
 
   # Named as a count so a fixture that scanned nothing is legible as such.
   # Expect 3 off macOS (poppler capture, both baselines) and 4 on it. The clean
@@ -477,14 +462,19 @@ for extractor in expected pdfkit; do
     fi
     continue
   fi
-  if diff -u "$a" "$b" > "$out/medium-pair.$extractor.diff"; then
-    echo "  print and screen extract identically ($extractor)"
-    rm -f "$out/medium-pair.$extractor.diff"
-  else
-    echo "  MEDIUM PAIR MISMATCH ($extractor): the screen decoration reached the text layer"
-    sed 's/^/    /' "$out/medium-pair.$extractor.diff"
-    fail=1
-  fi
+  runner_compare "$a" "$b" "$out/medium-pair.$extractor.diff"
+  case "$?" in
+    0)
+      echo "  print and screen extract identically ($extractor)"
+      rm -f "$out/medium-pair.$extractor.diff"
+      ;;
+    1)
+      echo "  MEDIUM PAIR MISMATCH ($extractor): the screen decoration reached the text layer"
+      sed 's/^/    /' "$out/medium-pair.$extractor.diff"
+      fail=1
+      ;;
+    *) echo "  UNCOMPARABLE MEDIUM PAIR ($extractor): a baseline is empty"; fail=1 ;;
+  esac
 done
 
 echo

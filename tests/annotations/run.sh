@@ -65,6 +65,8 @@ fi
 # annotations, so the action-type checks below need not notice an empty page.
 # shellcheck source=tests/lib/fanout.sh
 . "$root/tests/lib/fanout.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 fanout_warm_fonts "$root/build/glyph-guard/annotations" || exit 1
 
 record_failure() {
@@ -74,9 +76,8 @@ record_failure() {
 
 compile_fixture() {
   local source="$1" job="$2"
-  if ! lualatex -output-directory="$work" -jobname="$job" \
-      -halt-on-error -interaction=nonstopmode "$here/$source" \
-      >"$work/$job.stdout" 2>&1; then
+  if ! runner_lualatex 1 "$work/$job.stdout" -output-directory="$work" \
+      -jobname="$job" "$here/$source"; then
     # The work directory is temporary and is gone by the time anyone reads a CI
     # log, so the transcript has to be in the log itself.
     record_failure "$source did not compile"
@@ -125,13 +126,16 @@ check_actions() {
   fi
   uri_targets "$pdf" | LC_ALL=C sort > "$found"
 
-  if diff -u "$expected" "$found" > "$work/$job.diff"; then
-    echo "  $job: $(wc -l < "$found" | tr -d ' ') URI actions, all as declared"
-  else
-    record_failure "$job: emitted URI actions differ from the declared set"
-    sed -e '1,2d' -e 's/^/    /' "$work/$job.diff"
-    echo "    (-- expected but absent, ++ present but not declared)"
-  fi
+  runner_compare "$expected" "$found" "$work/$job.diff"
+  case "$?" in
+    0) echo "  $job: $(wc -l < "$found" | tr -d ' ') URI actions, all as declared" ;;
+    1)
+      record_failure "$job: emitted URI actions differ from the declared set"
+      sed -e '1,2d' -e 's/^/    /' "$work/$job.diff"
+      echo "    (-- expected but absent, ++ present but not declared)"
+      ;;
+    *) record_failure "$job: the URI actions could not be compared" ;;
+  esac
 }
 
 echo "== every link the toolkit emits is a URI action =="

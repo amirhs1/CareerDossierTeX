@@ -66,6 +66,8 @@ out="$root/build/example-test"
 
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 
 # The smoke runner's allowlist, unchanged, so an example is held to the same
 # log as a smoke fixture.
@@ -124,9 +126,8 @@ for tex in "${examples[@]}"; do
   bad=0
 
   # 1. It builds.
-  if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-       -usepretex="$pretex" -output-directory="$out" "$tex" \
-       > "$out/$base.stdout" 2>&1; then
+  if ! runner_latexmk "$out/$base.stdout" \
+       -usepretex="$pretex" -output-directory="$out" "$tex"; then
     echo "  BUILD FAILED (see $out/$base.log)"
     fail=1
     continue
@@ -139,15 +140,16 @@ for tex in "${examples[@]}"; do
   checked=$((checked + 1))
 
   # 2. The LuaLaTeX log.
-  unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' \
-                  "$out/$base.log" | grep -viE "$allow" || true)"
-  if [ -n "$unexpected" ]; then
-    echo "  UNEXPECTED LOG LINES:"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
-    bad=1
-  else
-    echo "  log clean (allowlisted warnings only)"
-  fi
+  unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+  case "$?" in
+    1) echo "  log clean (allowlisted warnings only)" ;;
+    0)
+      echo "  UNEXPECTED LOG LINES:"
+      printf '%s\n' "$unexpected" | sed 's/^/    /'
+      bad=1
+      ;;
+    *) echo "  UNREADABLE LOG: $out/$base.log was not scanned"; bad=1 ;;
+  esac
 
   # 3. The Biber log, for an example that has a bibliography.
   if [ -f "$out/$base.blg" ]; then
@@ -197,9 +199,8 @@ for tex in "${examples[@]}"; do
   fi
 
   # 6. A second build, into a directory of its own, is byte-identical.
-  if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-       -usepretex="$pretex" -output-directory="$again" "$tex" \
-       > "$again/$base.stdout" 2>&1; then
+  if ! runner_latexmk "$again/$base.stdout" \
+       -usepretex="$pretex" -output-directory="$again" "$tex"; then
     echo "  SECOND BUILD FAILED (see $again/$base.log)"
     bad=1
   elif cmp -s "$out/$base.pdf" "$again/$base.pdf"; then
