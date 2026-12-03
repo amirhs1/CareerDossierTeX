@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # run-token-values.sh — the documented calibrated values (#487)
 #
-# Three surfaces state the same calibrated numbers, and only the first ships:
+# Two surfaces state the same calibrated numbers, and only the first ships:
 #
 #   careerdossier-tokens.sty   the declarations that ship
-#   docs/ARCHITECTURE.md       38 valued rows across three tables
-#   doc/careerdossier.tex      the user-facing `fontsize' size table
+#   doc/careerdossier.tex      the `fontsize' size table, and 38 valued rows
+#                              across the three tables under "Calibrated
+#                              values" (#738 moved them there from
+#                              docs/ARCHITECTURE.md)
 #
 # A fourth, docs/TESTING.md, states no value but lists every public spacing
 # token with the fixture that renders it, under the rule "add a row when you
 # add a token". #590 found two tokens that had gone without a row since
 # they were added, because nothing read that table.
 #
-# A retune changes the first and nothing forces the other two to follow. That
+# A retune changes the first and nothing forces the other to follow. That
 # is the failure mode #185 already cost this project once: after the v0.7.0
 # retune, ten sentences were left stale across three documents, one of them
 # documenting a recipe that restored half the spacing it claimed to remove.
@@ -34,7 +36,7 @@
 #      for its `fontsize'.
 #   3. Every type-scale size/leading pair, and every derived-metric row, equals
 #      what the source declares.
-#   4. The manual's `fontsize' table states the sizes the source declares.
+#   4. The `fontsize' table states the sizes the source declares.
 #   5. The docs/TESTING.md token table and the source's \skip_new:N
 #      allocations name the same set of tokens. Membership only: whether the
 #      named fixture renders the token is a claim about TeX output.
@@ -46,7 +48,12 @@
 # rhythm's ratio column is the opposite: it is the literal argument to
 # \__cdossier_tokens_set_skip:Nn, so it is checked exactly.
 #
-# The manual's rows carry prose role labels rather than token names, so the
+# Every table is read from the manual by one extractor, manual_table(), keyed
+# on the exact \subsubsection title above it. Checks 1 to 3 then read its rows
+# through manual_rows(), which turns `a & b \\' into `| a | b |', so they
+# split cells the way they did when the tables were Markdown.
+#
+# The `fontsize' table's rows carry prose role labels rather than token names, so the
 # role-to-token map is declared explicitly below and a row label the map does
 # not know fails. That is the trap #468 hit from the other side: a match that
 # does not cover both sides passes by matching nothing.
@@ -68,7 +75,6 @@ root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures"
 
 source_file="$root/careerdossier-tokens.sty"
-architecture="$root/docs/ARCHITECTURE.md"
 manual="$root/doc/careerdossier.tex"
 testing="$root/docs/TESTING.md"
 
@@ -202,16 +208,47 @@ markdown_table() {
   ' "$file"
 }
 
-# The manual`s `fontsize' longtable body and header, one row per line, `&'
-# preserved. Same three-state contract as markdown_table().
+# The first longtable under `\subsubsection{<title>}' in the manual, header
+# row included, one row per line with `&' preserved. A row the source wraps
+# over several lines is joined up to its closing `\\'. The title is matched as
+# a literal string at the start of the line, and the search stops at the next
+# heading of any level. Empty output means the heading or its table was not
+# found, the same three-state contract as markdown_table().
 manual_table() {
-  awk '
-    /\\subsubsection[{]\\texttt[{]fontsize[}][}]/ { armed = 1; next }
-    armed && /\\subsubsection/ { exit }
+  want="\\subsubsection{$2}" awk '
+    BEGIN { want = ENVIRON["want"] }
+    !armed { line = $0; sub(/^[[:space:]]+/, "", line); if (index(line, want) == 1) armed = 1; next }
+    armed && !intable && /\\(sub)*section/ { exit }
     armed && /\\begin[{]longtable[}]/ { intable = 1; next }
-    armed && intable && /\\end[{]longtable[}]/ { exit }
-    intable && /&/ { print }
+    intable && /\\end[{]longtable[}]/ { exit }
+    # Rules, \endhead, and blank lines are not rows; anything else accumulates
+    # up to the closing double backslash, and is a row only if it holds a &.
+    intable && /^[[:space:]]*(\\(top|mid|bottom)rule|\\endhead)?[[:space:]]*$/ { next }
+    intable {
+      buf = (buf == "") ? $0 : buf " " $0
+      if (buf ~ /\\\\[[:space:]]*$/) { if (buf ~ /&/) print buf; buf = "" }
+    }
   ' "$1"
+}
+
+# The rows of manual_table() as `| a | b | c |', with the markup stripped:
+# \cmd{X} becomes \X, \opt{X}, \textbf{X} and \texttt{X} become X, math such
+# as $\times$ becomes x, and the closing `\\' goes. Checks 1 to 3 read cells
+# by `|' and strip a leading `\' from a token name, as they did when the tables
+# were Markdown.
+manual_rows() {
+  manual_table "$1" "$2" | awk '
+    {
+      s = $0
+      gsub(/\\cmd[{]/, "\\", s)
+      gsub(/\\(opt|textbf|texttt)[{]/, "", s)
+      gsub(/\$[^$]*\$/, "x", s)
+      sub(/[[:space:]]*\\\\[[:space:]]*$/, "", s)
+      gsub(/[{}]/, "", s)
+      gsub(/&/, "|", s)
+      print "| " s " |"
+    }
+  '
 }
 
 # ---------------------------------------------------------------------------
@@ -240,10 +277,10 @@ check_rhythm() {
 
   load_source "$src" "$label" || return 1
 
-  table="$(markdown_table "$doc" "Vertical rhythm")"
+  table="$(manual_rows "$doc" "Vertical rhythm")"
   if [ -z "$table" ]; then
     printf '  %-30s %s\n' "$label" "NO TABLE FOUND"
-    printf '    -> %s\n' "no table under '#### Vertical rhythm' in $label; the heading or the table shape has changed, so no ratio was compared"
+    printf '    -> %s\n' "no longtable under '\\subsubsection{Vertical rhythm}' in $label; the heading or the table shape has changed, so no ratio was compared"
     return 1
   fi
 
@@ -335,10 +372,10 @@ check_type_scale() {
 
   load_source "$src" "$label" || return 1
 
-  table="$(markdown_table "$doc" "Type scale")"
+  table="$(manual_rows "$doc" "Type scale")"
   if [ -z "$table" ]; then
     printf '  %-30s %s\n' "$label" "NO TABLE FOUND"
-    printf '    -> %s\n' "no table under '#### Type scale' in $label; the heading or the table shape has changed, so no size pair was compared"
+    printf '    -> %s\n' "no longtable under '\\subsubsection{Type scale}' in $label; the heading or the table shape has changed, so no size pair was compared"
     return 1
   fi
 
@@ -422,10 +459,10 @@ check_derived() {
 
   load_source "$src" "$label" || return 1
 
-  table="$(markdown_table "$doc" "Dimensions outside the vertical rhythm")"
+  table="$(manual_rows "$doc" "Dimensions outside the vertical rhythm")"
   if [ -z "$table" ]; then
     printf '  %-30s %s\n' "$label" "NO TABLE FOUND"
-    printf '    -> %s\n' "no table under '#### Dimensions outside the vertical rhythm' in $label; the heading or the table shape has changed, so no derivation was compared"
+    printf '    -> %s\n' "no longtable under '\\subsubsection{Dimensions outside the vertical rhythm}' in $label; the heading or the table shape has changed, so no derivation was compared"
     return 1
   fi
 
@@ -526,7 +563,7 @@ check_manual_sizes() {
 
   load_source "$src" "$label" || return 1
 
-  table="$(manual_table "$doc")"
+  table="$(manual_table "$doc" '\texttt{fontsize}')"
   if [ -z "$table" ]; then
     printf '  %-30s %s\n' "$label" "NO TABLE FOUND"
     printf '    -> %s\n' "no longtable under the 'fontsize' subsubsection in $label; the heading or the table shape has changed, so no size was compared"
@@ -705,26 +742,18 @@ check_rendered() {
 
 fail=0
 
-echo "== docs/ARCHITECTURE.md against careerdossier-tokens.sty =="
+echo "== the manual's token tables against careerdossier-tokens.sty =="
 if [ ! -f "$source_file" ]; then
   printf '  %-30s %s\n' "careerdossier-tokens.sty" "MISSING"
   fail=1
-elif [ ! -f "$architecture" ]; then
-  printf '  %-30s %s\n' "docs/ARCHITECTURE.md" "MISSING"
-  fail=1
-else
-  check_rhythm     "$source_file" "$architecture" || fail=1
-  check_type_scale "$source_file" "$architecture" || fail=1
-  check_derived    "$source_file" "$architecture" || fail=1
-fi
-
-echo
-echo "== the manual's fontsize table =="
-if [ ! -f "$manual" ]; then
+elif [ ! -f "$manual" ]; then
   printf '  %-30s %s\n' "doc/careerdossier.tex" "MISSING"
   printf '    -> %s\n' "the manual CTAN requires is absent; see issue #263"
   fail=1
 else
+  check_rhythm       "$source_file" "$manual" || fail=1
+  check_type_scale   "$source_file" "$manual" || fail=1
+  check_derived      "$source_file" "$manual" || fail=1
   check_manual_sizes "$source_file" "$manual" || fail=1
 fi
 
@@ -783,19 +812,19 @@ self_check() {
   esac
 }
 
-self_check tokenfixture-arch-ok.md       rhythm  "OK"
-self_check tokenfixture-arch-ok.md       scale   "OK"
-self_check tokenfixture-arch-ok.md       derived "OK"
-self_check tokenfixture-arch-ratio.md    rhythm  "RATIO MISMATCH"
-self_check tokenfixture-arch-value.md    rhythm  "VALUE MISMATCH"
-self_check tokenfixture-arch-dropped.md  rhythm  "MISSING ROW"
-self_check tokenfixture-arch-extra.md    rhythm  "UNKNOWN TOKEN"
-self_check tokenfixture-arch-scale.md    scale   "SCALE MISMATCH"
-self_check tokenfixture-arch-derived.md  derived "FACTOR MISMATCH"
-self_check tokenfixture-arch-notable.md  rhythm  "NO TABLE FOUND"
-self_check tokenfixture-arch-notable.md  scale   "NO TABLE FOUND"
-self_check tokenfixture-arch-notable.md  derived "NO TABLE FOUND"
-self_check tokenfixture-arch-ok.md       rhythm  "NO SOURCE VALUES" tokenfixture-nosource.sty
+self_check tokenfixture-tables-ok.tex      rhythm  "OK"
+self_check tokenfixture-tables-ok.tex      scale   "OK"
+self_check tokenfixture-tables-ok.tex      derived "OK"
+self_check tokenfixture-tables-ratio.tex   rhythm  "RATIO MISMATCH"
+self_check tokenfixture-tables-value.tex   rhythm  "VALUE MISMATCH"
+self_check tokenfixture-tables-dropped.tex rhythm  "MISSING ROW"
+self_check tokenfixture-tables-extra.tex   rhythm  "UNKNOWN TOKEN"
+self_check tokenfixture-tables-scale.tex   scale   "SCALE MISMATCH"
+self_check tokenfixture-tables-derived.tex derived "FACTOR MISMATCH"
+self_check tokenfixture-tables-notable.tex rhythm  "NO TABLE FOUND"
+self_check tokenfixture-tables-notable.tex scale   "NO TABLE FOUND"
+self_check tokenfixture-tables-notable.tex derived "NO TABLE FOUND"
+self_check tokenfixture-tables-ok.tex      rhythm  "NO SOURCE VALUES" tokenfixture-nosource.sty
 
 self_check tokenfixture-manual-ok.tex      manual "OK"
 self_check tokenfixture-manual-value.tex   manual "MANUAL VALUE MISMATCH"

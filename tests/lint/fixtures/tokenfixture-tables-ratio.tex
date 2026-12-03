@@ -1,0 +1,49 @@
+% tokenfixture-tables-ratio.tex — one ratio perturbed (0.75 -> 0.80).
+% Acceptance criterion: perturbing a ratio fails the lint, by name.
+
+\subsubsection{Type scale}
+\label{sec:type-scale}
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{0.22\textwidth}lrrrr@{}}
+\toprule
+\textbf{Role} & \textbf{Selector} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+Name & \cmd{CDossierSizeName} & 1.90 & 19 / 21 & 21 / 23 & 23 / 25 \\
+Running header, folio & \cmd{CDossierSizeFurniture} & 0.85 & 8 / 10 & 9 / 11 & 10 / 12 \\
+\bottomrule
+\end{longtable}}
+
+\subsubsection{Vertical rhythm}
+\label{sec:vertical-rhythm}
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrrr@{}}
+\toprule
+\textbf{Token} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+\cmd{CDossierFixtureAboveSkip} & 0.80 & 9.0 & 10.2 & 10.875 \\
+\cmd{CDossierFixtureBelowSkip}
+  & 0.375 & 4.5 & 5.1 & 5.4375 \\
+\bottomrule
+\end{longtable}}
+
+\subsubsection{Dimensions outside the vertical rhythm}
+\label{sec:dimension-values}
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lL{0.36\textwidth}rrr@{}}
+\toprule
+\textbf{Token} & \textbf{Derivation} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+\cmd{CDossierRuleThickness} & 0.04 $\times$ body size & 0.4 & 0.44 & 0.48 \\
+\cmd{CDossierFurnitureLeading} & leading of \cmd{CDossierSizeFurniture} & 10 & 11 & 12 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{Typography roles}
+
+Prose after the tables, so the parser has a heading to stop at.

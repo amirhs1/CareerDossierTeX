@@ -78,8 +78,8 @@ too, so naming it there would make it look documented and the
 ## Token-value fixtures
 
 `tokenfixture-*` pin the verdicts of `tests/lint/run-token-values.sh` (issue
-#487), which compares the calibrated numbers `docs/ARCHITECTURE.md` and the
-manual state against the ones `careerdossier-tokens.sty` declares, and the
+#487), which compares the calibrated numbers the manual states against the
+ones `careerdossier-tokens.sty` declares, and the
 token table in `docs/TESTING.md` against the spacing tokens it allocates (issue
 #590). Like the files above they are lint input and are never compiled.
 
@@ -94,14 +94,14 @@ than reading one. The source half is held fixed and the document half varies:
 
 | Fixture | Driven check | Expected verdict |
 | --- | --- | --- |
-| `tokenfixture-arch-ok.md` | all three tables | `OK` |
-| `tokenfixture-arch-ratio.md` | vertical rhythm | `RATIO MISMATCH` |
-| `tokenfixture-arch-value.md` | vertical rhythm | `VALUE MISMATCH` |
-| `tokenfixture-arch-dropped.md` | vertical rhythm | `MISSING ROW` |
-| `tokenfixture-arch-extra.md` | vertical rhythm | `UNKNOWN TOKEN` |
-| `tokenfixture-arch-scale.md` | type scale | `SCALE MISMATCH` |
-| `tokenfixture-arch-derived.md` | derived metrics | `FACTOR MISMATCH` |
-| `tokenfixture-arch-notable.md` | all three tables | `NO TABLE FOUND` |
+| `tokenfixture-tables-ok.tex` | all three calibrated-value tables, one row wrapped over two lines | `OK` |
+| `tokenfixture-tables-ratio.tex` | vertical rhythm | `RATIO MISMATCH` |
+| `tokenfixture-tables-value.tex` | vertical rhythm | `VALUE MISMATCH` |
+| `tokenfixture-tables-dropped.tex` | vertical rhythm | `MISSING ROW` |
+| `tokenfixture-tables-extra.tex` | vertical rhythm | `UNKNOWN TOKEN` |
+| `tokenfixture-tables-scale.tex` | type scale | `SCALE MISMATCH` |
+| `tokenfixture-tables-derived.tex` | derived metrics | `FACTOR MISMATCH` |
+| `tokenfixture-tables-notable.tex` | all three calibrated-value tables | `NO TABLE FOUND` |
 | `tokenfixture-manual-ok.tex` | the manual's `fontsize` table | `OK` |
 | `tokenfixture-manual-value.tex` | the manual's `fontsize` table | `MANUAL VALUE MISMATCH` |
 | `tokenfixture-manual-unknown.tex` | the manual's `fontsize` table | `UNKNOWN ROLE` |
