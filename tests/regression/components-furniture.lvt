@@ -6,7 +6,8 @@
 % styles exist, a class may register a live short-label token list, and the
 % default output medium resolves to `screen' (#327), in both of the halves it
 % decides, and selects the empty page styles. It also reads back the running
-% head's text, which shows no separator when `name' is absent (#741). An
+% head's text, which shows no separator when `name' is absent, and the folio's,
+% which reads `Page N' alone until the page total is known (#741). An
 % explicit `medium=screen' and the return to `print' live in
 % components-medium.lvt, because a package can only be loaded with one set of
 % options per document.
@@ -176,6 +177,20 @@
   \CDossierSetup { name = { Ada~Lovelace } }
   \__cdossier_components_runninglabel:n { Resume }
   \cdossiertestReportFurnitureText { head } { \__cdossier_components_runninghead: }
+}
+
+%% #741, CR15: on a first pass the kernel's \@abspage@last holds \maxdimen,
+%% its marker for an unknown total, and the folio then reads `Page N' alone.
+%% Expected values: the issue's "Expected behavior" for the first case, and
+%% the documented `Page N of M' folio for the second.
+\TEST{first-pass-folio-reads-page-n-alone}{
+  \cdossiertestSetLastPage { \number \maxdimen }
+  \cdossiertestReportFurnitureText { folio } { \__cdossier_components_folio: }
+}
+
+\TEST{known-total-folio-reads-page-n-of-m}{
+  \cdossiertestSetLastPage { 2 }
+  \cdossiertestReportFurnitureText { folio } { \__cdossier_components_folio: }
 }
 \ExplSyntaxOff
 
