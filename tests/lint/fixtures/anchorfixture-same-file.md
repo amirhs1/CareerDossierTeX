@@ -1,6 +1,6 @@
 # Same-file links
 
-The empty-target form, which `docs/API.md` uses to link within itself.
+The empty-target form, which a Markdown file uses to link within itself.
 
 - [down the page](#a-later-section)
 

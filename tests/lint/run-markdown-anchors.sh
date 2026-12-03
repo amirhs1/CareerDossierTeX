@@ -2,14 +2,14 @@
 # run-markdown-anchors.sh — every Markdown anchor link resolves (#407)
 #
 # The documentation set navigates by cross-document links, and #259 made that
-# load-bearing: `docs/API.md` and `docs/MIGRATION.md` now point at
+# load-bearing: the API and migration notes, then Markdown files, pointed at
 # `ARCHITECTURE.md` for mechanisms they used to restate. A pointer that
 # resolves to nothing is worse than the duplication it replaced — the reader
 # lands at the top of a 2,200-line file with no derivation in sight.
 #
 # That failure was already in the tree when this was written, and had been since
-# `v0.8.0` shipped. `CHANGELOG.md` linked three times to
-# `docs/MIGRATION.md#080---unreleased`; the heading had become
+# `v0.8.0` shipped. `CHANGELOG.md` linked three times to the
+# migration notes' anchor `#080---unreleased`; the heading had become
 # `## [0.8.0] - 2026-08-12`, whose anchor is `#080---2026-08-12`. The release
 # renamed the heading, as a release must, and left three links behind. Nothing
 # looked, so nothing said. Same shape as #400: a hand-maintained index of
@@ -90,7 +90,7 @@ function anchor(h,   s) {
   # One hyphen per space, NOT per run of spaces. Removing a `—` or a `→` leaves
   # the spaces that flanked it, and GitHub turns both into hyphens: `XeLaTeX →
   # LuaLaTeX` is `xelatex--lualatex`. A `gsub(/ +/, "-")` here collapsed those
-  # to one and reported two working links in docs/MIGRATION.md as broken — the
+  # to one and reported two working links in the migration notes as broken — the
   # #398 failure mode this lint's own header warns about, caught by running it
   # against the tree before trusting it.
   gsub(/ /, "-", s)

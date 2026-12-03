@@ -334,7 +334,7 @@ EOF
       fi
     done
     # An extra unit is allowed only when it is named for a listed fixture — an
-    # auxiliary check like smoke's docs/API.md drift comparison, which is not a
+    # auxiliary check like smoke's manual-to-fixture drift comparison, which is not a
     # fixture compile but belongs to one. A unit named for nothing is a unit no
     # reader of `--list' knows runs.
     for name in ${listed_units[@]+"${listed_units[@]}"}; do
