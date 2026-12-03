@@ -1619,6 +1619,23 @@
       }
   }
 
+%% Where CDossierItemize sets an item's label (#750), on the untagged path:
+%% enumitem's `align = cdossier-label'. A label no wider than the label box,
+%% which is sized from the bullet, is right-aligned in it, as enumitem's
+%% default `right' sets it. A wider label starts at the box's left edge, the
+%% text edge, and pushes the first line right by its excess, as the kernel's
+%% list sets it; enumitem's `right' would \llap it into the margin instead.
+%% enumitem sets a wide label without the box, so the \hss has its natural
+%% width, nothing. The tagged path is LaTeX Lab's list, which already places
+%% a label so, and takes no `align'.
+%%
+%% The classes load enumitem after this package, so the alignment is declared
+%% when enumitem arrives; that hook runs at once if enumitem came first.
+\cs_new_protected:Npn \__cdossier_components_label_align:
+  { \SetLabelAlign { cdossier-label } { \hss ##1 } }
+\AddToHook { package / enumitem / after }
+  { \__cdossier_components_label_align: }
+
 %% Choose this boundary's penalty from the item's position in its list. The
 %% kernel reads \@itempenalty inside \item, so the value must be assigned
 %% before the real \item runs rather than contributed as a separate penalty

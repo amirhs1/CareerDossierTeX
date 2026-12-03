@@ -1531,6 +1531,9 @@ Prefer it over globally redefining \env{itemize}.
 \texttt{\textbackslash item[<label>]} replaces the bullet with
 \texttt{<label>}, as it does in \env{itemize}: \verb|\item[--]| sets a dash,
 and \verb|\item[]| sets no label.
+A label no wider than the bullet ends where the bullet ends. A wider one, such
+as \verb|\item[(iii)]|, starts where the bullet starts, at the text edge, and
+pushes that item's first line right; it never sits in the margin.
 A \env{CDossierItemize} can be nested inside an item of another one, to any
 depth \env{itemize} itself allows; each nested list is indented one step further.
 

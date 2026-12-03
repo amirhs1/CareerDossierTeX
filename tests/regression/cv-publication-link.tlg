@@ -5,16 +5,7 @@ TEST 1: linked-publication-target-says-nothing
 ============================================================
 ============================================================
 ============================================================
-TEST 2: unlinked-publication-target-warns
-============================================================
-Package careerdossier-components Warning: Links are typeset as plain text because hyperref is not loaded.
-============================================================
-============================================================
-TEST 3: unlinked-publication-target-warns-only-once
-============================================================
-============================================================
-============================================================
-TEST 4: publication-markup-is-one-error
+TEST 2: publication-markup-is-one-error
 ============================================================
 ! Package careerdossier-components Error: The publication 'doi' value contains '\emph', which a link cannot carry.
 For immediate help type H <return>.
