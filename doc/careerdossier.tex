@@ -1816,6 +1816,18 @@ one preferred public identifier, in the order DOI, e-print, URL. The package
 uses monochrome link styling and does not redefine unrelated document lists or
 headings globally.
 
+Under a class that provides them, the two BibLaTeX headings take the class's
+heading levels. The default heading, \texttt{bibliography}, is set as
+\cmd{CDossierSection}. The heading \texttt{subbibliography} is set as
+\cmd{CDossierSubsection}. A publication list split by type then reads as a
+section with subsections:
+
+\begin{latexcode}
+\CDossierSection{Publications}
+\printbibliography[heading=subbibliography, type=article,
+  title={Journal articles}]
+\end{latexcode}
+
 The gap between bibliography entries follows the same calibrated list token as
 every other list in the CV, \cmd{CDossierRecordItemSepSkip}, so a
 \textsf{biblatex} list and a manual publication list share one rhythm at every
