@@ -1,2 +1,2 @@
-docs/TESTING.md
+tests/README.md
 tests/lib/docs-only.sh

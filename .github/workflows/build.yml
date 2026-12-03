@@ -90,8 +90,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # --no-renames lists both sides of a rename, so moving a source file into
-      # docs/ still counts as touching the source file it removes.
+      # --no-renames lists both sides of a rename, so renaming a source file to
+      # a docs-only path still counts as touching the source file it removes.
       - name: Classify the pull request diff
         id: classify
         env:

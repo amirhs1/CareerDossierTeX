@@ -1,2 +1,2 @@
 careerdossier-theme.sty
-docs/careerdossier-theme.sty
+.agents/careerdossier-theme.sty

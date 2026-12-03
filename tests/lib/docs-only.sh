@@ -53,8 +53,8 @@
 # file the archive lists exists, and a docs-only change would skip it (#691).
 # `shipped` below repeats `textfiles`; change both together.
 #
-# Renames are listed as both sides (--no-renames), so moving a source file into
-# docs/ still counts as touching the file it removes. A path git prints quoted,
+# Renames are listed as both sides (--no-renames), so renaming a source file to
+# a docs-only path still counts as touching the file it removes. A path git prints quoted,
 # because it holds an unusual character, matches nothing here and so counts as
 # not docs-only, which is the safe direction.
 #
@@ -62,7 +62,7 @@
 
 set -uo pipefail
 
-docs='^(docs/|\.agents/|\.github/ISSUE_TEMPLATE/|\.claude/|\.codex/|\.githooks/|\.gitmessage$|.*\.md$)'
+docs='^(\.agents/|\.github/ISSUE_TEMPLATE/|\.claude/|\.codex/|\.githooks/|\.gitmessage$|.*\.md$)'
 shipped='^(README\.md|LICENSE|CHANGELOG\.md|manifest\.txt)$'
 
 unclassified() {

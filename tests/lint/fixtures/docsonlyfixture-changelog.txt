@@ -1,2 +1,2 @@
-docs/TESTING.md
+tests/README.md
 CHANGELOG.md

@@ -235,7 +235,7 @@ verdicts follow the path list `CONTRIBUTING.md`, "CI expectations", documents.
 | `docsonlyfixture-manual.txt` | full: `doc/careerdossier.tex`, which the `manual` job builds |
 | `docsonlyfixture-makefile.txt` | full: `Makefile` |
 | `docsonlyfixture-workflow.txt` | full: `.github/workflows/build.yml`, beside `.github/ISSUE_TEMPLATE/` |
-| `docsonlyfixture-rename.txt` | full: a `.sty` renamed into `docs/`, listed as both sides |
+| `docsonlyfixture-rename.txt` | full: a `.sty` renamed into `.agents/`, listed as both sides |
 | `docsonlyfixture-classifier.txt` | full: `tests/lib/docs-only.sh` itself |
 | `docsonlyfixture-readme.txt` | full: `README.md`, which `build.lua` ships (#691) |
 | `docsonlyfixture-changelog.txt` | full: `CHANGELOG.md`, which `build.lua` ships (#691) |

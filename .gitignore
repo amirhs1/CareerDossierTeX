@@ -48,10 +48,6 @@
 *.png
 *.webp
 
-# CONTRIBUTING.md permits reviewed preview PNGs under docs/assets/.
-!docs/assets/
-!docs/assets/**/*.png
-
 # --- Third-party font binaries ---
 *.otf
 *.ttf
