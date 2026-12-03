@@ -4,11 +4,7 @@
 % reaches the page is asserted by tests/extraction, what the option resolves to
 % by tests/regression/components-entrymeta, and how it looks is a visual check.
 \documentclass[fontsize=10pt, margin=normal, entrymeta=inline]{careerdossier-cv}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Data Scientist},
-  email    = {ada@example.com},
-}
+\input{profile-data-scientist.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection{Research Experience}

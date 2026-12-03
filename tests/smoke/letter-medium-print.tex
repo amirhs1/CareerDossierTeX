@@ -4,11 +4,7 @@
 % running header is asserted on rendered pages by
 % tests/layout/letter-two-page.
 \documentclass[fontsize=10pt, margin=narrow, medium=print]{careerdossier-letter}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Data Scientist},
-  email    = {ada@example.com},
-}
+\input{profile-data-scientist.inc}
 \CDossierLetterSetup{
   date           = {14 July 2026},
   recipient-name = {Hiring Committee},
