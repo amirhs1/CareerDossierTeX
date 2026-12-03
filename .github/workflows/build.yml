@@ -10,7 +10,8 @@ name: build
 # To bump the TeX Live image, see CONTRIBUTING.md ("Bumping the pinned TeX Live
 # image"). The `toolchain` job records the exact versions a run used, and its
 # "Record toolchain versions" step lists them; read its artifact to learn which
-# TeX Live release a digest resolves to.
+# TeX Live release a digest resolves to. `make lint` fails while any two
+# workflows, or any two jobs, name different TeX Live digests.
 #
 #   texlive/texlive        digest below == :latest as published 2026-07-12
 #   actions/checkout       v7.0.1

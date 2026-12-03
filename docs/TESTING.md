@@ -957,6 +957,19 @@ bytes rather than writing the character. Control 1 plants an occurrence in a
 scratch file and asserts the same search still finds it, so a clean run is
 distinguishable from a search that stopped working.
 
+### TeX Live digest lint
+
+`tests/lint/run-texlive-digest.sh` — every `texlive/texlive@sha256:` reference
+in the workflow files under `.github/workflows` names the same digest, and
+there is at least one (#736). A bump that missed a copy would leave two TeX Live
+releases testing one commit; the copies are one per TeX job, across two files.
+It reads the files `git ls-files --cached --others --exclude-standard` lists,
+so an unstaged workflow is checked too. Four controls run the same function
+over `tests/lint/fixtures/digestfixture-*.yml`: two files that agree must pass;
+two digests in one file, and one digest in each of two files, must fail; a file
+with no digest must fail, so a search that stopped matching cannot report
+agreement.
+
 ### Testphase key lint
 
 `tests/lint/run-testphase-keys.sh` — no Work file but
