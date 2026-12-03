@@ -15,6 +15,17 @@ A profile is not a document: an example reads it with `\input`, and several
 examples read the same one. That is the pattern to copy for your own
 application.
 
+## Templates
+
+[`templates/`](../templates/) holds one structural template per class:
+`resume.tex`, `letter.tex`, `cv.tex`, and `statement.tex`. An example shows
+what a class can do; a template is a skeleton with placeholder text in
+brackets, and each block is marked `Required:` or `Optional:` by what the class
+does when the block is deleted. A template sets its own profile and reads no
+other file, so a copy of it builds on its own wherever the classes are
+installed. The release archive ships `templates/`; it does not ship
+`examples/`.
+
 ## Building in the repository
 
 From the repository root, `make` builds every example into `build/examples/`,

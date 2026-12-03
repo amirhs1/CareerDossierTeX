@@ -1,0 +1,69 @@
+% templates/statement.tex
+%
+% A structural template for careerdossier-statement.cls. Text in [brackets] is
+% placeholder text. Each block carries one comment:
+%
+%   Required:  deleting it stops the build with the error quoted.
+%   Optional:  deleting it leaves a document that builds, with no stray
+%              separator.
+%
+% A comment at the left margin covers the lines below it up to the next blank
+% line; an indented comment covers the one line of code below it.
+%
+% The file sets its own profile and reads no other file, so a copy of it
+% builds on its own:
+%   latexmk -lualatex statement.tex
+
+% `type' takes `interest', the default, `research', `teaching',
+% `teaching-philosophy', `diversity', `artist', or `purpose'. It sets the
+% default title and which contact fields the header shows; every type has the
+% blocks below. `artist' also requires `website', and `research' also shows
+% `scholar' and `orcid'.
+% \documentclass[type=research]{careerdossier-statement}
+\documentclass{careerdossier-statement}
+
+\CDossierSetup{
+  % Required: without it, the build stops with "The required profile field 'name' is not set".
+  name        = {[Full name]},
+  % Required: without it, the build stops with "The required profile field 'email' is not set".
+  email       = {[email-address]},
+  % Optional: deleting it closes up the contact line with no stray separator.
+  phone       = {[Phone number]},
+  % Optional: deleting it closes up the contact line with no stray separator,
+  % except with type=artist, which stops the build without it.
+  website     = {[website]},
+  % Optional: deleting it removes the affiliation line.
+  affiliation = {[Affiliation]},
+}
+
+\CDossierStatementSetup{
+  % Optional: deleting it sets the type's default title.
+  title               = {[Title]},
+  % Optional: deleting it sets the type's default running title on later pages.
+  running-title       = {[Short title]},
+  % Optional: deleting it removes the subtitle line.
+  subtitle            = {[Subtitle]},
+  % Optional: deleting it leaves no stray separator in the application line.
+  application-context = {[Application context]},
+  % Optional: deleting it leaves no stray separator in the application line.
+  application-id      = {[Application ID]},
+}
+
+\begin{document}
+
+% Optional: deleting it removes the name, title, and contact block.
+\MakeCDossierStatementHeader
+
+% Optional: a section; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+[Paragraph text.]
+
+% Optional: a section with a subsection; deleting it changes nothing else.
+\CDossierSection{[Section heading]}
+\CDossierSubsection{[Subsection heading]}
+[Paragraph text.]
+
+% Optional: the class sets this text as written; deleting it changes nothing else.
+[Paragraph text.]
+
+\end{document}
