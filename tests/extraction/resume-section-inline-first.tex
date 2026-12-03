@@ -31,13 +31,7 @@
 % Compile: lualatex -halt-on-error -interaction=nonstopmode resume-section-inline-first.tex
 % (run from the repository root, or with the root on TEXINPUTS as run.sh does)
 \documentclass{careerdossier-resume}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Accessibility Engineer},
-  email    = {ada@example.com},
-  phone    = {+1 416 555 0142},
-  website  = {example.com/ada},
-}
+\input{profile-accessibility-engineer.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection[entrymeta = inline]{Education}

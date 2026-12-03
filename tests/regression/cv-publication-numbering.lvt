@@ -27,10 +27,7 @@
 % claim to account on the untagged one.
 \input{regression-test}
 \documentclass{careerdossier-cv}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \makeatletter
 \newcommand\cdossiertestNumber[1]{\TYPE{#1 number = \arabic{enumi}}}

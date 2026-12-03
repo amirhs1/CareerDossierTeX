@@ -26,10 +26,7 @@
 % leaves the glue itself a legal breakpoint and forbids nothing.
 \input{regression-test}
 \documentclass{careerdossier-letter}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 \CDossierLetterSetup{closing = {Sincerely,}}
 
 \makeatletter

@@ -30,10 +30,7 @@
 % surrounds it.
 \input{regression-test}
 \documentclass{careerdossier-cv}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \makeatletter
 \newcommand\cdossiertestNodes[1]{%

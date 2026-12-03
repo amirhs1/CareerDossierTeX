@@ -23,10 +23,7 @@
 % with every glue node's width and subtype, and the guard's own verdict.
 \input{regression-test}
 \documentclass{careerdossier-cv}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_guard:n #1

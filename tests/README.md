@@ -56,7 +56,7 @@ under `tests/`:
 | `tests/examples/` | the property runner over the shipped examples; no fixtures and no baselines |
 | `tests/tagging/` | tagged, untagged, and `-ua2` fixtures with `*.structure.txt` and `*.mupdf.txt` baselines; `reports/` is generated |
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
-| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards) |
+| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison) |
 | `tests/check-parallel.sh` | the `make check` driver |
 
 Fixture names are load-bearing: `*two-page*` selects the multi-page assertions,
@@ -1027,9 +1027,11 @@ fails when one is missing, orphaned, or has drifted from the published text.
 
 `make lint` — `tests/lint/run.sh` and its sibling scripts, all in one
 sub-second slot. Every one reads text and needs no TeX, which is why CI runs
-them on a bare runner. `tests/lint/fixtures/` holds each lint's own self-test
-fixtures and is canonical for that set; they are lint input, never compiled, and
-not part of the Work.
+them on a bare runner. `LINTS` in the `Makefile` lists them in the order they
+run. A red lint does not stop the run: every lint runs, then `make lint` names
+each red one under `Red lints:` and fails (#781). `tests/lint/fixtures/` holds
+each lint's own self-test fixtures and is canonical for that set; they are lint
+input, never compiled, and not part of the Work.
 
 ### Option lint
 
@@ -1228,6 +1230,17 @@ costs the archive a file and costs `l3build ctan` no error. It is its own
 answer three states, not two, so an unperformable check reports as unperformable
 rather than as absent text.
 
+### Runner-helper lint
+
+`tests/lint/run-runner-helpers.sh` — drives the helpers in `tests/lib/runner.sh`
+with stub `lualatex` and `latexmk` commands, so it needs no TeX. A compile whose
+first pass fails reports that pass; every latexmk build passes `-g`; a missing
+or empty log is "could not scan", not a clean log; normalization drops the
+form-feed byte and keeps its line; and a missing or empty baseline is "could not
+compare", not a match. A runner's own compile, scan, or comparison goes through
+these helpers, apart from the builds whose flags differ on purpose, which
+`tests/lib/runner.sh` lists (#781).
+
 ### List-remnant lint
 
 `tests/lint/run-list-remnant.sh` — drives `tests/layout/list-remnant.awk` over
@@ -1268,6 +1281,19 @@ checkout are unclassified. An exit status other than 0, 1, or 2 fails the lint.
 and helper in `tests/`, and over `.githooks/commit-msg`, which it names because
 the hook has no `.sh` suffix. CI runs it with a pinned shellcheck
 (`CONTRIBUTING.md`, "Pinned dependencies"); locally it runs the one installed.
+
+### Runner-listing lint
+
+`tests/lint/run-runner-listing.sh` — every `tests/lint/run-*.sh` on disk is run
+by some target that `make check` runs: its path is a whole word of what
+`make -n check-serial` prints (#781). A runner named only in a comment, or only
+in a target outside `CHECK_TARGETS`, counts as not run. It reads the runners
+from the directory rather than from git, so a new runner fails before its first
+commit. Four controls run the same check: a planted runner beside copies of the
+listed ones must be reported; so must a listed runner whose path is deleted
+from the dry run, and one named only as the prefix of a longer word; and an
+empty runner directory must count zero runners, which the assertion treats as a
+failure.
 
 ## Visual review targets
 

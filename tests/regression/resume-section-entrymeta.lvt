@@ -25,10 +25,7 @@
 % when each entry heading is built, which is inside the box.
 \input{regression-test}
 \documentclass[entrymeta=inline]{careerdossier-resume}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \cs_set_protected:Npn \__cdossier_typography_division_begin:n #1 { }

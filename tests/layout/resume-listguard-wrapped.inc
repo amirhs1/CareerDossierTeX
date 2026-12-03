@@ -3,13 +3,7 @@
 % Shared so that the tagged and untagged arms cannot drift: the parity they
 % assert is only meaningful while both compile the same document. See
 % resume-keeptogether-listguard-wrapped.tex for what the pair measures.
-\CDossierSetup{
-  name     = {Grace Hopper},
-  headline = {Systems Engineer},
-  email    = {grace.hopper@example.com},
-  phone    = {+1 416 555 0198},
-  location = {Toronto, Ontario, Canada},
-}
+\input{profile-grace-hopper.inc}
 \begin{document}
 \MakeCDossierHeader
 
