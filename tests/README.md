@@ -1050,6 +1050,15 @@ of a key it declares. Last, for each generated key, the lint compares the
 generator's accepted values with those of the package that owns the behaviour,
 in order; `paper` has no owning package.
 
+An option's help text is written more than once too (#780): in its
+`unknown-<key>` message, and as a `'<key>' (<values>)` summary in each
+`unknown-option` message that offers it. The lint compares those copies: a
+generated key's `unknown-<key>` body with the owning package's, word for word;
+each `unknown-<key>` body with the key's accepted values; and each
+`unknown-option` summary with the `.choices:nn` list, in order, and with the
+options the file processes. Where the message's first line lists the options'
+names, it must name the same ones in the same order.
+
 ### Version-declaration lint
 
 `tests/lint/run-version-declarations.sh` — every file of the Work declares
