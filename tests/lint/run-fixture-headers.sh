@@ -105,7 +105,10 @@ check_headers() {
 # The fixtures, repository-relative, so the backlog can name them that way.
 cd "$root" || exit 1
 fixtures=()
-for f in $(git ls-files -- 'tests/*.tex' 'tests/*.inc' 'tests/*.lvt' \
+# --cached keeps the tracked files and --others adds the untracked ones, so a
+# new file is checked before `git add`; without --cached the list would hold
+# untracked files only (#745).
+for f in $(git ls-files --cached --others --exclude-standard -- 'tests/*.tex' 'tests/*.inc' 'tests/*.lvt' \
              ':!tests/lib/' ':!tests/lint/fixtures/'); do
   fixtures+=("$f")
 done

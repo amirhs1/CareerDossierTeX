@@ -344,6 +344,23 @@ report_scope() {
   esac
 }
 
+# One line naming the LuaLaTeX engine and the TeX Live it came from, so that a
+# local result can be set beside a CI one, whose `toolchain` job records the
+# same banner (#745). Printed on every run, docs-only ones included: the
+# tagging suite's fuller record appears only when that suite runs. The banner
+# is assigned before it is printed, so a missing lualatex is reported as such
+# rather than as an empty line, and `sed -n` reads to the end instead of
+# closing the pipe early.
+report_toolchain() {
+  local banner first
+  if banner="$(lualatex --version 2>/dev/null)"; then
+    first="$(printf '%s\n' "$banner" | sed -n '1p')"
+    printf 'toolchain: %s\n' "${first#This is }"
+  else
+    printf 'toolchain: lualatex NOT FOUND on PATH\n'
+  fi
+}
+
 closing_line() {
   if [ "$scope" = docs-only ]; then
     printf '\nDocs-only targets passed: %d of %d (%s), NOT a full run;\n' \
@@ -1070,6 +1087,7 @@ else
 fi
 scope_targets
 report_scope
+report_toolchain
 printf '\n'
 
 if [ "$jobs" -gt "${#targets[@]}" ]; then
