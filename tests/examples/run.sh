@@ -35,7 +35,8 @@
 # Every .tex file under examples/, found on disk rather than from the Makefile's
 # lists, so a new example is checked without being registered anywhere. The
 # two profiles under examples/profiles/ are inputs, not documents, and are left
-# out. templates/, once #280 adds it, joins the same search.
+# out. Every .tex file under templates/ joins the same search (#280);
+# tests/examples/blocks.sh checks what each template's comments claim.
 #
 # Each example builds from the repository root, as `make <example>` builds it,
 # because the examples' \input and \addbibresource paths are root-relative.

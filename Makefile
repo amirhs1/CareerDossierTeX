@@ -385,11 +385,14 @@ review-spacing: ## Report the structural and visible gap at every boundary (#417
 extract-test: ## Extraction round-trip vs baselines; FIXTURE=<pattern> scopes it
 	tests/extraction/run.sh "$(FIXTURE)"
 
-# Builds every example under examples/ but the two profiles, and checks
-# properties that hold for any content, never a baseline taken from one
-# (#780). It is in CHECK_TARGETS in place of `examples`, which only builds.
-example-test: ## Build every example and check its log, text layer, and PDF by property
+# Builds every example under examples/ but the two profiles, and every
+# template under templates/, and checks properties that hold for any content,
+# never a baseline taken from one (#780). It is in CHECK_TARGETS in place of
+# `examples`, which only builds. blocks.sh then deletes each block a template
+# marks Required or Optional and checks what the comment says (#280).
+example-test: ## Build every example and template by property, and delete each template block
 	tests/examples/run.sh
+	tests/examples/blocks.sh
 
 bibliography-test: ## Biber sorting and identifier-precedence fixture
 	tests/bibliography/run.sh

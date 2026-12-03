@@ -153,8 +153,8 @@ suites, so a release still needs the full local run, `make check FULL=1`.
 
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
 every package and class `manifest.txt` lists, `README.md`, `LICENSE`,
-`CHANGELOG.md`, `manifest.txt`, and `doc/` with the manual's source and the PDF
-typeset from it. Two artifacts land outside `build/` because l3build puts them
+`CHANGELOG.md`, `manifest.txt`, `templates/` with one template per class
+(#280), and `doc/` with the manual's source and the PDF typeset from it. Two artifacts land outside `build/` because l3build puts them
 there — `careerdossier-ctan.zip` at the repository root and
 `doc/careerdossier.pdf` beside its source. Both are ignored by `.gitignore`, and
 `make clean` removes both.

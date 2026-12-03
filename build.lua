@@ -134,7 +134,14 @@ typesetruns = 3
 -- of it; LICENSE is the LPPL text; manifest.txt is what defines the Work, and
 -- every source file's licence notice points at it, so the archive is incomplete
 -- without it.
-textfiles = { "README.md", "LICENSE", "CHANGELOG.md", "manifest.txt" }
+--
+-- `templates' is a directory, not a file (#280). l3build copies each entry
+-- with a recursive copy, so the folder arrives whole as templates/ beside the
+-- README, in the archive and in the TDS doc tree. A glob such as
+-- `templates/*.tex' would instead flatten its files into the top level. The
+-- templates are what a user copies to start a document, so they ship where an
+-- archive user finds them; examples/ does not ship.
+textfiles = { "README.md", "LICENSE", "CHANGELOG.md", "manifest.txt", "templates" }
 
 -- Keep the archive's directory layout the same as the repository's, so
 -- doc/careerdossier.tex and doc/careerdossier.pdf sit together in doc/ and the
