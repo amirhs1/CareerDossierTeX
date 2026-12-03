@@ -50,6 +50,17 @@
 %% no page geometry; and the no-op \pdffakespace fallback every class relies on
 %% when untagged.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: \__cdossier_components_apply_page_furniture:
+%% Offers: \__cdossier_components_contactparagraph:N
+%% Offers: \__cdossier_components_declare_record_structure:nnn
+%% Offers: \__cdossier_components_headerbelow:N
+%% Offers: \__cdossier_components_listedge_after:
+%% Offers: \__cdossier_components_runninglabel:n \__cdossier_components_sep:
+%% Reads: \@abspage@last \@auxout \@evenfoot \@evenhead \@gobbletwo
+%% Reads: \@itempenalty \@mkboth \@oddfoot \@oddhead \@topsepadd
+%% Reads: \protected@write
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplPackage {careerdossier-components} {2026-11-20} {0.12.0}
   {CareerDossierTeX shared document parts}
@@ -61,8 +72,12 @@
 
 %% The link layer (#465). Loaded here, before the package options are
 %% processed, because the `medium' handler below hands it the link half of that
-%% decision; loaded after theme, so its hyperref hook still runs after theme's,
-%% as it did when the layer was part of this file.
+%% decision. It is loaded after theme, but that sets no order between their
+%% two `package/hyperref/after' chunks that anything needs (#731). The hook
+%% runs its chunks in reverse, so links' runs before theme's, and the two
+%% touch different things: theme's sets `colorlinks', `allcolors', and
+%% \urlstyle; links' copies \href and \hyper@link@ and wraps them. Neither
+%% reads what the other sets, so no hook rule pins them.
 \RequirePackage { careerdossier-links }
 
 %% ---------------------------------------------------------------------------
@@ -2091,7 +2106,10 @@
 %% Owned by careerdossier-metadata, which this package loads so that every class
 %% still reaches it through its existing \RequirePackage list. It is loaded here,
 %% last, rather than with the other shared packages at the top, because that is
-%% where the block sat before it moved: its `begindocument' chunk still runs
-%% after this package's own, as it did when both were one chunk.
+%% where the block sat before it moved. Its `begindocument' chunk therefore
+%% runs after this package's, which needs nothing (#731): this package's chunk
+%% only provides the \pdffakespace fallback, which metadata never uses. The
+%% order that metadata does need, its chunk before hyperref's, is declared by
+%% the hook rule in careerdossier-metadata.sty, not left to load position.
 %% ---------------------------------------------------------------------------
 \RequirePackage { careerdossier-metadata }

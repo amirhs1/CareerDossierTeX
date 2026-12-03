@@ -1014,6 +1014,23 @@ owner with its exemption lifted, which must hit, and over three fixtures
 comment, which must hit, and a class calling only the tagpdf API, which must
 not.
 
+### Module-graph lint
+
+`tests/lint/run-module-graph.sh` — the Work's module edges match the
+declarations in each file's header (#731). Every Work file names, before its
+`\Provides…` line, the private names of its module that other Work files use
+(`%% Offers:`) and the internals of other packages or the kernel it reads
+(`%% Reads:`), with `none` for an empty list. The lint has three rules: a
+call to another module's private name that its owner does not offer, an
+outside internal (a name with `@`) read where it is not declared, and a
+`\RequirePackage` edge against the direction `docs/ARCHITECTURE.md`, "Module
+graph and data flow", sets, which includes any Work file loading `biblatex` or
+`careerdossier-biblatex.sty`. It also fails a declaration that no longer
+matches the code: an offer that is not defined or that no other file uses, and
+a read the file does not make. The scan is lexical and ignores comments. One
+control per verdict runs the same scan over a miniature Work under
+`tests/lint/fixtures/modulegraph/`; its `README.md` lists the trees.
+
 ### Manual-name lint
 
 `tests/lint/run-manual-names.sh` — every public name the Work declares is

@@ -47,7 +47,9 @@ careerdossier-biblatex.sty  ──optional──▶  biblatex / Biber
 ```
 
 Loading order may differ where an implementation requires it; the direction may
-not. No shared package depends on a class. `careerdossier-biblatex.sty` is the
+not. `make lint` checks it (`docs/TESTING.md`, "Module-graph lint"): a module
+loads only modules above it in this tree, and no Work file loads
+`careerdossier-biblatex.sty` or `biblatex`. No shared package depends on a class. `careerdossier-biblatex.sty` is the
 one optional edge, and `careerdossier-cv.cls` must not load it or `biblatex` —
 that separation is what makes the no-BibLaTeX CV path supportable. A CV document
 may load the integration package itself, but neither it nor the external

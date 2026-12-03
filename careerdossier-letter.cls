@@ -33,6 +33,10 @@
 %% identity; and process family=industry|academic as a label- and metadata-only
 %% choice with industry as the default.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: none
+%% Reads: none
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplClass {careerdossier-letter} {2026-11-20} {0.12.0}
   {CareerDossierTeX English cover-letter class}

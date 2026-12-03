@@ -43,6 +43,10 @@
 %% formatting, or font selection. A kernel page style is preferred to reviving
 %% the prototypes' fancyhdr/lastpage dependency solely for `Page n of m'.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: none
+%% Reads: \@auxout \@filesw \c@enumi
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplClass {careerdossier-cv} {2026-11-20} {0.12.0}
   {CareerDossierTeX English academic CV class}
