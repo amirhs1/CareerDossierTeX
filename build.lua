@@ -3,7 +3,7 @@
 -- This harness runs the module-level regression suite: each `.lvt` source in
 -- tests/regression/ is compiled and its filtered log compared against the saved
 -- `.tlg` baseline. The baseline is the assertion, so regenerate one only for an
--- intended, reviewed output change (see docs/TESTING.md, "Baselines are
+-- intended, reviewed output change (see tests/README.md, "Baselines are
 -- load-bearing").
 --
 --   l3build check              run the whole regression suite

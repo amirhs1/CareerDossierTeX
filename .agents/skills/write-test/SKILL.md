@@ -7,9 +7,9 @@ description: Write or change a test under tests/: an l3build regression test, a 
 
 ## Before you write
 
-1. Pick the suite from what the module owns: `docs/TESTING.md`, "Match the
+1. Pick the suite from what the module owns: `tests/README.md`, "Match the
    test to the module". Extend the module's existing `.lvt` before adding
-   one, and cover what `docs/TESTING.md`, "Coverage expectations", asks of
+   one, and cover what `tests/README.md`, "Coverage expectations", asks of
    the change.
 2. Start from the test-case list in the approved acceptance criteria: for
    each case, the behaviour, the input, and the source of the expected value.
@@ -17,7 +17,7 @@ description: Write or change a test under tests/: an l3build regression test, a 
 3. Leave other files' tests as they are; when rewriting a file, carry forward
    every test that still states a valid contract.
 4. Show the red run before the fix, even for a defect that does not crash:
-   `docs/TESTING.md`, "Test-driven where practical; test-as-you-go always".
+   `tests/README.md`, "Test-driven where practical; test-as-you-go always".
    Run the `Makefile` target: `make regression TEST=<name>`, or
    `make smoke FIXTURE=<pattern>` and the same for `layout`, `extract-test`,
    and `tagging`. Once the fix is in your tree, run the new test against
@@ -49,10 +49,10 @@ description: Write or change a test under tests/: an l3build regression test, a 
    "l3build: A modern Lua test suite for TeX programming", TUGboat 35:3
    (2014), "3.1 Modes of testing" and "4.3 The structure of test files"; and
    `latex3/latex2e` `base/testfiles/` as a worked corpus.
-7. `\TYPE` the measured value, not the token's definition: `docs/TESTING.md`,
+7. `\TYPE` the measured value, not the token's definition: `tests/README.md`,
    "Spacing tokens: reporting a value is not rendering a gap".
 8. Name a fixture for the assertions it should get: `*two-page*`, `*-valid`,
-   `*-bad-*`, and `-ua2` select them (`docs/TESTING.md`, "The suites"). A
+   `*-bad-*`, and `-ua2` select them (`tests/README.md`, "The suites"). A
    misnamed fixture asserts less than it appears to.
 9. Take each expected value from documented behaviour, a page a person
    inspected, an independent implementation, or a reproducible computation,
@@ -62,18 +62,18 @@ description: Write or change a test under tests/: an l3build regression test, a 
    output or a missing field leaving no stray separator; say so in the header
    comment, and omit the trailer.
 10. A new lint carries a fixture with a planted violation it must reject:
-    `docs/TESTING.md`, "Section-sign lint".
+    `tests/README.md`, "Section-sign lint".
 
 ## After you write
 
 11. Read the whole new baseline or its diff before committing it, and
-    regenerate every line that echoes a changed value: `docs/TESTING.md`,
+    regenerate every line that echoes a changed value: `tests/README.md`,
     "Baselines are load-bearing". Never regenerate a baseline or weaken a
     test to turn a suite green (`AGENTS.md`, "Do not").
 12. Regenerate extraction and tagging baselines only with the runner's
     `--update`; each extractor keeps its own, and PDFKit's regenerate only on
     macOS. Report every gate the runner's summary says it skipped, such as
-    veraPDF for `-ua2`: `docs/TESTING.md`, "Tagged-PDF suite".
+    veraPDF for `-ua2`: `tests/README.md`, "Tagged-PDF suite".
 13. Run the focused target, then the affected suites, then the rest of the
     pull request gate in AGENTS.md, "Commands". Report what each printed under
     `.github/pull_request_template.md`, "Checks run".

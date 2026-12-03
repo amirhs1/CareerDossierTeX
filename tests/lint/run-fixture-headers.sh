@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-fixture-headers.sh — every fixture's first line names the file (#534)
 #
-# `docs/TESTING.md' says each file under tests/ opens with a header comment
+# `tests/README.md' says each file under tests/ opens with a header comment
 # stating what it asserts and why, at the code that does it, and defers each
 # suite's description to its files on the strength of that. The deferral only
 # works if the headers are there. This lint makes the first half checkable.
@@ -127,7 +127,7 @@ else
   printf '%s\n' "$out"
   echo
   echo "  Name the file on its first line, as \`% <file> — <what it asserts>'."
-  echo "  See docs/TESTING.md, \"Fixture-header lint\"."
+  echo "  See tests/README.md, \"Fixture-header lint\"."
   fail=1
 fi
 

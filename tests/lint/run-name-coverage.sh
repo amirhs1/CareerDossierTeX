@@ -209,7 +209,7 @@ else
   printf '%s\n' "$out"
   echo
   echo "  Assert each untested name in a tests/regression/*.lvt. A backlog entry"
-  echo "  only ever leaves: see $(basename "$backlog") and docs/TESTING.md,"
+  echo "  only ever leaves: see $(basename "$backlog") and tests/README.md,"
   echo "  \"Name-coverage lint\"."
   fail=1
 fi
