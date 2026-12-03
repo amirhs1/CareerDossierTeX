@@ -632,8 +632,8 @@ every file is reviewed before the interface is declared stable.
   (#274, done in `v0.12.0`). The NVDA pass on Windows (#96) is not a
   release criterion: it has no milestone until someone on Windows can run it;
 - the uploaded archive satisfies the CTAN packaging requirements, which
-  [`RELEASE-CHECKLIST.md`](RELEASE-CHECKLIST.md#ctan-readiness-planned--v100)
-  states in full and this file does not restate (#448).
+  `MAINTAINING.md`, "CTAN readiness", states in full and this file does not
+  restate (#448).
 
 After this release, public commands, keys, options, and documented behaviour
 should be treated as stable. This is the freeze.

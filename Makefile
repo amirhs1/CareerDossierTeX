@@ -237,9 +237,9 @@ manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into $(MANUAL_BUILD_DIR)/
 # It is not part of `check'. `l3build ctan' runs the regression suite itself and
 # then typesets the whole manual three times, so putting it in `check' would
 # pay for both again on every run to assert something that only matters at
-# release time. docs/RELEASE-CHECKLIST.md is where it is called for; what
-# `check' carries instead is tests/lint/run-ctan-config.sh, which checks the
-# configuration without building anything.
+# release time. MAINTAINING.md, "Building the archive", is where it is called
+# for; what `check' carries instead is tests/lint/run-ctan-config.sh, which
+# checks the configuration without building anything.
 #
 # Two artifacts land outside $(BUILD_DIR) because l3build puts them there:
 # careerdossier-ctan.zip at the repository root, and the typeset manual at
