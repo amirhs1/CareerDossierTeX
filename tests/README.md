@@ -1193,6 +1193,9 @@ control per verdict runs the same scan over a miniature Work under
 documented in the manual, and every name the manual documents exists. Private
 `\__cdossier_` names must not appear. It allows no exception: the declared
 backlog of undocumented names it began with emptied in #243, and was deleted.
+A name a release removed may appear only in the manual's section "Upgrading
+from an earlier release", and only when `tests/lint/manual-retired-names.txt`
+declares it with that release.
 
 ### Token-value lint
 

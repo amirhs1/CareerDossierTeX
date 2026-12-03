@@ -28,12 +28,12 @@ code.
 > `mailto:` and `tel:` link values; and, in tagged output, the separators
 > VoiceOver read on a statement's application line and in an
 > `entrymeta=inline` entry heading. The minimum LaTeX kernel is now
-> `2024-11-01`. See [`docs/MIGRATION.md`](docs/MIGRATION.md) for the upgrade
-> path.
+> `2024-11-01`. The manual's section "Upgrading from an earlier release" gives
+> the upgrade path.
 >
 > Before `v1.0.0` the public interface may still change between minor versions;
-> such changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) and
-> [`docs/MIGRATION.md`](docs/MIGRATION.md).
+> such changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) and in the
+> manual's section "Upgrading from an earlier release".
 
 ## What it provides
 
@@ -82,7 +82,7 @@ bibliography do not require them.
 
 CareerDossierTeX does not support XeLaTeX or pdfLaTeX. Compiling with either
 stops with an actionable error naming LuaLaTeX. Users upgrading from `v0.2.x`
-should read [`docs/MIGRATION.md`](docs/MIGRATION.md).
+should read the manual's section "Upgrading from an earlier release".
 
 ### Supported releases
 
@@ -484,7 +484,6 @@ gate, not the stage where feature tests are first created. See
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never in a public issue
 - [`AI-POLICY.md`](AI-POLICY.md): AI-assisted contribution policy: verification, disclosure, and accountability
 - [`AGENTS.md`](AGENTS.md): the operating contract for coding agents
-- [`docs/MIGRATION.md`](docs/MIGRATION.md): migration from earlier class files
 - `MAINTAINING.md`, "Release procedure": how a release is cut, the per-release gate, and the CTAN packaging requirements
 - [`CHANGELOG.md`](CHANGELOG.md): release history and user-visible changes
 

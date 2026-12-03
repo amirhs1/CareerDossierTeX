@@ -50,7 +50,7 @@ Makefile                      local build and test entry points
 doc/careerdossier.tex         the user manual; `make manual' builds
                               careerdossier.pdf from it, and the release
                               archive ships both
-docs/                         roadmap, migration, and design guidance
+docs/                         roadmap and design guidance
 examples/                     user-facing example documents
 templates/                    structural templates, one per class; the release
                               archive ships them

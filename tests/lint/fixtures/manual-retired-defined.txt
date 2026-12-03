@@ -1,0 +1,2 @@
+# Lists a name the real Work defines: \CDossierSetup.
+CDossierSetup                v0.1.0

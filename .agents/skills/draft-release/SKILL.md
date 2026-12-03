@@ -22,9 +22,9 @@ disable-model-invocation: true
    - Keep only what a user of the classes and packages would notice: rendered
      output, a public name, or documented behaviour. Agent instructions, CI,
      tests, and maintainer-only scripts get no line.
-   - Open a breaking change with `**Breaking:**`. When `docs/MIGRATION.md`
-     gains an entry, put the line
-     `_If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._`
+   - Open a breaking change with `**Breaking:**`. When the manual's section
+     "Upgrading from an earlier release" gains an entry, put the line
+     `_If you are upgrading: please see the manual's section "Upgrading from an earlier release"._`
      under the version heading.
 5. `CHANGELOG.md`: add them at the top under a version heading whose version
    links to the release,
@@ -39,8 +39,8 @@ disable-model-invocation: true
      release date and version; `make lint` checks only that these lines agree
      with each other;
    - every added, renamed, or removed public command, environment, class
-     option, or key has its line, and a rename has its `docs/MIGRATION.md`
-     entry;
+     option, or key has its line, and a rename has its entry in the
+     manual's section "Upgrading from an earlier release";
    - every output-affecting change (spacing, fonts, page layout, folio or
      running-header text, links, PDF metadata, or tagging defaults) has its
      line, even when compilation still succeeds;
