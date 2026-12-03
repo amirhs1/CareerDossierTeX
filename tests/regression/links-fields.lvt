@@ -209,9 +209,9 @@
     {example.com/\textasciitilde a\_b\#c\&d\textasciicircum e\$f}
 }
 
-%% The same through the ORCID branch, which builds its own link and so has its
-%% own inert branch. No `#' here: that branch already rewrites it to \# (#353),
-%% and the orcid-shape warning this value draws would echo it doubled.
+%% The same through the ORCID field, which reaches the same inert branch of
+%% the one link builder with its `ORCID:' label in front (#732). No `#' here:
+%% the orcid-shape warning this value draws would echo it doubled.
 \TEST{inert-orcid-link-typesets-special-characters-as-written}{
   \cdossiertestInertOrcid{https://orcid.org/~a_b&c^d}
     {ORCID:\nobreakspace https://orcid.org/\textasciitilde a\_b\&c\textasciicircum d}
