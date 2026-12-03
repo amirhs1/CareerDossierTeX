@@ -4,7 +4,7 @@ For people changing the code: which module owns which concern, why the
 boundaries fall where they do, and how the pieces load. It is the reference for
 deciding *where* a change belongs. What each public name does belongs in
 the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex); which
-release a change belongs to, in [`docs/ROADMAP.md`](docs/ROADMAP.md); and what
+release a change belongs to, in its issue's milestone; and what
 a release has to satisfy before it ships, in `MAINTAINING.md`, "Release
 checklist". This file restates none of them.
 
@@ -432,8 +432,9 @@ error message the regression baselines pin.
 
 CareerDossierTeX is English-only and has no language-abstraction module and no
 `\CDossierLabel` command. This is a settled design decision, not a gap: Farsi,
-bilingual, and RTL support is dropped (see `docs/ROADMAP.md`), and a label
-indirection layer earns its keep only once a second language exists.
+bilingual, and RTL support is dropped (see `README.md`, "Standing non-goals"),
+and a label indirection layer earns its keep only once a second language
+exists.
 
 The letter's English defaults (`Dear Hiring Manager,` and `Sincerely,`) are
 therefore defined inline in `careerdossier-letter.cls`, which owns letter
