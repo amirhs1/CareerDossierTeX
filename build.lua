@@ -21,7 +21,7 @@
 -- `l3build ctan' runs `check' first and skips the zip stage when it fails, so
 -- an archive only exists for a tree that passed the regression suite. It does
 -- not run the shell-driven suites; `make check' runs them, and
--- docs/RELEASE-CHECKLIST.md requires it before a release.
+-- MAINTAINING.md ("Release procedure") requires it before a release.
 --
 -- Nothing here uploads. `AGENTS.md' ("Git") reserves release publication to the
 -- maintainer, and `uploadconfig' below deliberately omits the one mandatory
@@ -101,7 +101,7 @@ local release_version = work_release()
 -- One top-level directory named for the package, which is what CTAN requires of
 -- the archive. `module' already carries the name; stated again because this is
 -- the value the requirement is about, and `careerdossier' was confirmed free on
--- CTAN (see docs/RELEASE-CHECKLIST.md, "Name and filename availability").
+-- CTAN (see MAINTAINING.md, "Name and filename availability").
 ctanpkg    = "careerdossier"
 ctanreadme = "README.md"
 
@@ -154,7 +154,7 @@ flatten = false
 -- package and class files into tex/latex/careerdossier/ with no scripts,
 -- fonts, or generated assets to place — CTAN's own installers derive that tree
 -- from the archive without help. Set rather than left to l3build's default so
--- that the decision is recorded where the value is (docs/RELEASE-CHECKLIST.md,
+-- that the decision is recorded where the value is (MAINTAINING.md,
 -- "TDS packaging").
 packtdszip = false
 

@@ -494,8 +494,8 @@ rather than a job of its own: it loads `build.lua` under `texlua`, so it cannot
 run in the TeX-free `lint` job, and the `regression` job already loads that file.
 And `ctan` builds the release archive — a release-time action rather than a
 per-pull-request one, which is why `ctan-lint` checks the configuration on every
-run while the target itself is called for by
-[`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md#building-the-archive).
+run while the target itself is called for by `MAINTAINING.md`, "Building the
+archive".
 
 The underlying invocation, if you prefer to run it directly or need to build a
 single document:
@@ -714,7 +714,10 @@ Update it when:
   changes; or
 - a manual procedure, such as the screen-reader or portal pass, changes.
 
-### Update `RELEASE-CHECKLIST.md` when:
+### Update the release checklist when:
+
+The checklist and the procedure around it are `MAINTAINING.md`, "Release
+procedure" and "Release checklist". Update them when:
 
 - a per-release gate is added, removed, or reworded;
 - the CTAN packaging or licence-audit requirements change;
@@ -1048,15 +1051,7 @@ silently building an unpinned `HEAD` if a fetch ever resolved differently.
 
 ## Release contributions
 
-The ordered procedure that cuts a release, from scope to the steps after the
-tag, is [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md#release-procedure),
-"Release procedure". It names the files that carry the version, the checks to
-run, the commit the tag goes on, and attaching `careerdossier.pdf` to the
-GitHub Release. Its "Release checklist" is the gate a release has to satisfy.
-
+How a release is cut, and the gate it has to satisfy, are `MAINTAINING.md`,
+"Release procedure" and "Release checklist".
 `.agents/skills/draft-release/SKILL.md` says how the `CHANGELOG.md` section and
-the notes are written and which LaTeX-package details a release states; an
-agent runs the procedure's drafting steps through it.
-
-Tagging and publishing a release occur only after the release-preparation pull
-request is merged.
+the release notes are written.

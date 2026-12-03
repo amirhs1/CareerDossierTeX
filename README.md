@@ -484,7 +484,7 @@ gate, not the stage where feature tests are first created. See
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never in a public issue
 - [`AI-POLICY.md`](AI-POLICY.md): AI-assisted contribution policy: verification, disclosure, and accountability
 - [`AGENTS.md`](AGENTS.md): the operating contract for coding agents
-- [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md): the per-release gate and the CTAN packaging requirements
+- `MAINTAINING.md`, "Release procedure": how a release is cut, the per-release gate, and the CTAN packaging requirements
 - [`CHANGELOG.md`](CHANGELOG.md): release history and user-visible changes
 
 Only behavior documented in the manual and covered by the relevant tests and

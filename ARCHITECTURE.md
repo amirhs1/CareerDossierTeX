@@ -5,10 +5,8 @@ boundaries fall where they do, and how the pieces load. It is the reference for
 deciding *where* a change belongs. What each public name does belongs in
 the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex); which
 release a change belongs to, in [`docs/ROADMAP.md`](docs/ROADMAP.md); and what
-a release has to satisfy before it ships, in
-[`CONTRIBUTING.md`](CONTRIBUTING.md#release-contributions) and
-[`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md#release-checklist).
-This file restates none of them.
+a release has to satisfy before it ships, in `MAINTAINING.md`, "Release
+checklist". This file restates none of them.
 
 ## What this file enforces
 
