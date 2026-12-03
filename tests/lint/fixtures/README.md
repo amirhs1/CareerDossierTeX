@@ -4,7 +4,9 @@ These files pin the verdicts of `tests/lint/run.sh` (issue #233). One holds a
 complete choice-valued option; four each omit or misdirect exactly one half of
 the pairing the lint exists to enforce. The rest pin the checks issue #266 added
 for the shared-option generators: a generator template, calls to it, and
-owning packages to compare it with.
+owning packages to compare it with. The `help-` and `summary-` fixtures pin the
+help-text checks issue #780 added: that the copies of an option's help text in
+its `unknown-<key>` message and in an `unknown-option` summary agree.
 
 They are lint input, not LaTeX: they are never compiled, are not part of the
 Work, and are named `lintfixture-*` rather than `careerdossier-*` so that
@@ -26,6 +28,14 @@ Work, and are named `lintfixture-*` rather than `careerdossier-*` so that
 | `lintfixture-call-duplicate.sty` | `DUPLICATE` |
 | `lintfixture-parity-ok.sty` | `PARITY OK` |
 | `lintfixture-parity-drift.sty` | `VALUE LISTS DIFFER` |
+| `lintfixture-help-ok.sty` | `OK` under all three help-text checks |
+| `lintfixture-help-drift.sty` | `HELP TEXTS DIFFER` |
+| `lintfixture-help-unnamed.sty` | `VALUE NOT NAMED` |
+| `lintfixture-summary-ok.sty` | `OK` |
+| `lintfixture-summary-drift.sty` | `SUMMARY DIFFERS` |
+| `lintfixture-summary-missing.sty` | `NOT LISTED` |
+| `lintfixture-summary-unknown.sty` | `UNKNOWN OPTION NAMED` |
+| `lintfixture-summary-names.sty` | `NAME LIST DIFFERS` |
 
 Each of the four defective option fixtures keeps a second, complete option
 alongside the defective one, so the lint has to single out the right key rather

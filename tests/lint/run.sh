@@ -45,8 +45,13 @@
 #
 # A generated option still has a second declaration in the package that owns
 # its behaviour, by design (#266, "Non-goals"), so the two value lists can
-# drift. The last check compares them: for each generated key, the generator's
+# drift. The next check compares them: for each generated key, the generator's
 # accepted values must equal the owning package's, in the same order.
+#
+# Each option's help text is written more than once too, in its
+# `unknown-<key>' message and in each `unknown-option' message that
+# summarises it, so the last checks compare those copies (#780, TD24); their
+# own comment, above their section, lists the verdicts.
 #
 # Every public choice-valued option is in scope. careerdossier-statement's
 # `type' was the one exception when this lint landed, because it was hand-rolled
@@ -375,6 +380,221 @@ done <<EOF
 $owners
 EOF
 
+# Help text (#780, TD24). An option's help text is written more than once: the
+# body of its `unknown-<key>' message in the generator and again in the
+# owning package, and a `'<key>' (<values>)' summary in the `unknown-option'
+# message of every class or package that offers it. Nothing generates one
+# copy from another, so this section asserts that the copies agree:
+#
+#   HELP TEXTS DIFFER    a generated key's `unknown-<key>' body in the
+#                        generator is not the owning package's, word for word.
+#   VALUE NOT NAMED      an `unknown-<key>' body omits one of the key's
+#                        accepted values.
+#   SUMMARY DIFFERS      a `'<key>' (<values>)' summary lists other values, or
+#                        another order, than the key's `.choices:nn' list.
+#   NOT LISTED           the `unknown-option' message leaves out an option the
+#                        file processes; UNKNOWN OPTION NAMED, the reverse.
+#   NAME LIST DIFFERS    the message's first line names the options, and the
+#                        names or their order differ from the summaries'.
+#
+# The comparison is of the source text with `~' read as a space, spaces
+# collapsed, and `##' read as `#', since a generator body doubles the
+# parameter character; a difference in anything else is a difference a user
+# would read.
+
+# A message's text in a file, normalized as above: argument 3 (the first line)
+# or 4 (the help) of `\msg_new:nnnn { <module> } { <name> }'. The module
+# argument may be any one brace group, since a generator's is { #1 }. Empty if
+# the file defines no such message.
+msg_text() {
+  local file="$1" name="$2" arg="$3"
+  grep -v '^[[:space:]]*%' "$file" | tr '\n' ' ' \
+    | grep -oE '\\msg_new:nnnn[[:space:]]*[{][^{}]*[}][[:space:]]*[{][[:space:]]*'"$name"'[[:space:]]*[}][[:space:]]*[{][^{}]*[}][[:space:]]*[{][^{}]*[}]' \
+    | head -1 \
+    | awk -v n="$arg" -F'[{}]' '{ print $(2 * n) }' \
+    | sed -E 's/~/ /g; s/##/#/g; s/[[:space:]]+/ /g; s/^ //; s/ $//'
+}
+
+# Compares one generated key's help body against its owning package's.
+help_parity() {
+  local key="$1" owner="$2" mine theirs
+  mine="$(msg_text "$gen_home" "unknown-$key" 4)"
+  theirs="$(msg_text "$owner" "unknown-$key" 4)"
+  if [ -z "$mine" ] || [ -z "$theirs" ]; then
+    printf '  %-10s %-30s %s\n' "$key" "$(basename "$owner")" "HELP NOT FOUND"
+    printf '    -> %s: "%s"; %s: "%s"\n' \
+      "$(basename "$gen_home")" "${mine:-absent}" "$(basename "$owner")" "${theirs:-absent}"
+    return 1
+  elif [ "$mine" != "$theirs" ]; then
+    printf '  %-10s %-30s %s\n' "$key" "$(basename "$owner")" "HELP TEXTS DIFFER"
+    printf '    -> %s: "%s"\n' "$(basename "$gen_home")" "$mine"
+    printf '    -> %s: "%s"\n' "$(basename "$owner")" "$theirs"
+    return 1
+  fi
+  printf '  %-10s %-30s %s\n' "$key" "$(basename "$owner")" "HELP OK"
+}
+
+# A key's accepted values for a file: its own `.choices:nn' list, or else the
+# generator's.
+canonical_values() {
+  local v
+  v="$(value_list "$1" "$2")"
+  [ -n "$v" ] || v="$(value_list "$gen_home" "$2")"
+  printf '%s' "$v"
+}
+
+# Every `unknown-<key>' body in a file names each of the key's accepted values
+# as a whole word. A file that declares no choice-valued key passes.
+values_named() {
+  local file="$1" key values body v bad=0 missing unchecked
+  for key in $(awk "$awk_scan" "$file" | awk -F'\t' '$1 == "CHOICE" { print $3 }' | sort -u); do
+    body="$(msg_text "$file" "unknown-$key" 4)"
+    [ -n "$body" ] || continue
+    values="$(value_list "$file" "$key")"
+    missing=""
+    unchecked=""
+    for v in $(printf '%s' "$values" | tr ',' ' '); do
+      text_matches "$body" "(^|[^A-Za-z0-9-])$v([^A-Za-z0-9-]|\$)"
+      case "$?" in
+        0) ;;
+        1) missing="$missing $v" ;;
+        *) unchecked="$unchecked $v" ;;
+      esac
+    done
+    if [ -n "$unchecked" ]; then
+      printf '  %-28s %-10s %s\n' "$(basename "$file")" "$key" "COULD NOT CHECK"
+      printf '    -> the unknown-%s message could not be searched for:%s\n' "$key" "$unchecked"
+      bad=1
+    elif [ -n "$missing" ]; then
+      printf '  %-28s %-10s %s\n' "$(basename "$file")" "$key" "VALUE NOT NAMED"
+      printf '    -> the unknown-%s message does not name:%s\n' "$key" "$missing"
+      bad=1
+    else
+      printf '  %-28s %-10s %s\n' "$(basename "$file")" "$key" "VALUES NAMED { $values }"
+    fi
+  done
+  return "$bad"
+}
+
+# The options a file processes: its hand-written choice keys in the key path
+# its \ProcessKeys(Package)Options reads, then the keys of each generator it
+# calls, one per line.
+processed_keys() {
+  local file="$1" flat ppath call
+  flat="$(grep -v '^[[:space:]]*%' "$file" | tr '\n' ' ' | tr -s ' ')"
+  ppath="$(printf '%s' "$flat" \
+    | grep -oE '\\ProcessKeys(Package)?Options[[:space:]]*[{][^{}]*[}]' | head -1 \
+    | sed -E 's/^[^{]*[{]//; s/[}]$//' | tr -d ' ')"
+  grep -v '^[[:space:]]*%' "$file" | awk -v p="$ppath" '
+    match($0, /\\keys_define:nn[ \t]*[{][^{}]*[}]/) {
+      path = substr($0, RSTART, RLENGTH); sub(/^[^{]*[{]/, "", path)
+      sub(/[}]$/, "", path); gsub(/[ \t]/, "", path)
+    }
+    match($0, /^[ \t]*[A-Za-z][A-Za-z0-9]*[ \t]+\.choices:nn/) {
+      key = $0; sub(/^[ \t]*/, "", key); sub(/[ \t]+\.choices:nn.*$/, "", key)
+      if (path == p) print key
+    }'
+  printf '%s' "$flat" \
+    | grep -oE '\\__cdossier_base_declare_[a-z]+_options:nn[[:space:]]*[{]' \
+    | sed -E 's/^.*_declare_([a-z]+)_options.*$/\1/' \
+    | while IFS= read -r call; do generator_keys "$call"; done
+}
+
+# The `unknown-option' message's summaries agree with the accepted values, name
+# every processed option, and match the first line's list of names if it has
+# one. A file with no `unknown-option' message passes.
+summaries_agree() {
+  local file="$1" help first pairs key values want named listed bad=0
+  local name
+  name="$(basename "$file")"
+  help="$(msg_text "$file" unknown-option 4)"
+  [ -n "$help" ] || return 0
+  pairs="$(printf '%s\n' "$help" | grep -oE "'[A-Za-z]+' [(][^()]*[)]" || true)"
+  named=""
+  while IFS= read -r pair; do
+    [ -n "$pair" ] || continue
+    key="$(printf '%s' "$pair" | sed -E "s/^'([A-Za-z]+)'.*$/\1/")"
+    values="$(printf '%s' "$pair" | sed -E 's/^[^(]*[(]//; s/[)]$//' | tr -d ' ')"
+    named="$named $key"
+    want="$(canonical_values "$file" "$key")"
+    if [ -z "$want" ]; then
+      printf '  %-28s %-10s %s\n' "$name" "$key" "UNKNOWN OPTION NAMED"
+      printf '    -> the unknown-option message summarises an option this file does not declare\n'
+      bad=1
+    elif [ "$values" != "$want" ]; then
+      printf '  %-28s %-10s %s\n' "$name" "$key" "SUMMARY DIFFERS"
+      printf '    -> the unknown-option message lists { %s }; the option accepts { %s }\n' "$values" "$want"
+      bad=1
+    else
+      printf '  %-28s %-10s %s\n' "$name" "$key" "SUMMARY OK { $values }"
+    fi
+  done <<EOF
+$pairs
+EOF
+
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    case " $named " in
+      *" $key "*) ;;
+      *)
+        printf '  %-28s %-10s %s\n' "$name" "$key" "NOT LISTED"
+        printf '    -> the unknown-option message does not summarise this option\n'
+        bad=1
+        ;;
+    esac
+  done <<EOF
+$(processed_keys "$file")
+EOF
+
+  # The first line, where it lists the names: the text after
+  # `Supported options are', so the rejected `'#1'' is not read as a name.
+  first="$(msg_text "$file" unknown-option 3)"
+  case "$first" in
+    *"Supported options are"*)
+      listed="$(printf '%s' "${first#*Supported options are}" \
+        | grep -oE "'[A-Za-z]+'" | tr -d "'" | tr '\n' ' ' | sed 's/ $//')"
+      if [ "$listed" != "${named# }" ]; then
+        printf '  %-28s %-10s %s\n' "$name" "-" "NAME LIST DIFFERS"
+        printf '    -> first line: %s; summaries: %s\n' "$listed" "${named# }"
+        bad=1
+      else
+        printf '  %-28s %-10s %s\n' "$name" "-" "NAME LIST OK"
+      fi
+      ;;
+  esac
+  return "$bad"
+}
+
+echo
+echo "== help text: generator bodies against the owning packages =="
+while read -r key owner; do
+  [ "$owner" = "-" ] && continue
+  help_parity "$key" "$root/$owner" || fail=1
+done <<EOF
+$owners
+EOF
+
+echo
+echo "== help text: each unknown-<key> message names the accepted values =="
+for file in "$root"/*.cls "$root"/*.sty; do
+  [ -f "$file" ] || continue
+  values_named "$file" || fail=1
+done
+
+echo
+echo "== help text: unknown-option summaries =="
+summarised=0
+for file in "$root"/*.cls "$root"/*.sty; do
+  [ -f "$file" ] || continue
+  [ -n "$(msg_text "$file" unknown-option 4)" ] || continue
+  summarised=$((summarised + 1))
+  summaries_agree "$file" || fail=1
+done
+if [ "$summarised" -eq 0 ]; then
+  echo "  NO unknown-option MESSAGES FOUND — the lint is not matching anything"
+  fail=1
+fi
+
 # Self-check. Each fixture pins one verdict, so a lint that stopped detecting a
 # missing half -- or started rejecting a complete option -- fails here.
 echo
@@ -384,6 +604,15 @@ self_check() {
   if [ "${3:-}" = "parity" ]; then
     out="$(gen_home="$fixtures/lintfixture-generator.sty"
       parity_check size "$fixtures/$fixture")"
+  elif [ "${3:-}" = "help" ]; then
+    out="$(gen_home="$fixtures/lintfixture-generator.sty"
+      help_parity size "$fixtures/$fixture")"
+  elif [ "${3:-}" = "named" ]; then
+    out="$(gen_home="$fixtures/lintfixture-generator.sty"
+      values_named "$fixtures/$fixture")"
+  elif [ "${3:-}" = "summary" ]; then
+    out="$(gen_home="$fixtures/lintfixture-generator.sty"
+      summaries_agree "$fixtures/$fixture")"
   else
     out="$(checked=0; gen_home="$fixtures/lintfixture-generator.sty"
       lint_file "$fixtures/$fixture")"
@@ -437,6 +666,16 @@ self_check lintfixture-call-unknown.sty            "UNKNOWN GENERATOR"
 self_check lintfixture-call-duplicate.sty          "DUPLICATE"
 self_check lintfixture-parity-ok.sty               "OK"                 parity
 self_check lintfixture-parity-drift.sty            "VALUE LISTS DIFFER" parity
+self_check lintfixture-help-ok.sty                 "OK"                 help
+self_check lintfixture-help-ok.sty                 "OK"                 named
+self_check lintfixture-help-ok.sty                 "OK"                 summary
+self_check lintfixture-help-drift.sty              "HELP TEXTS DIFFER"  help
+self_check lintfixture-help-unnamed.sty            "VALUE NOT NAMED"    named
+self_check lintfixture-summary-ok.sty              "OK"                 summary
+self_check lintfixture-summary-drift.sty           "SUMMARY DIFFERS"    summary
+self_check lintfixture-summary-missing.sty         "NOT LISTED"         summary
+self_check lintfixture-summary-unknown.sty         "UNKNOWN OPTION NAMED" summary
+self_check lintfixture-summary-names.sty           "NAME LIST DIFFERS"  summary
 
 echo
 if [ "$fail" -eq 0 ]; then
