@@ -25,6 +25,14 @@ means, and "Phase numbering convention" pairs phases with milestones. Never set
 a higher priority than the focused issue's. Where an inherited field's source
 has none, leave it unset and report it.
 
+A pull request that closes several issues, as one change (`AGENTS.md`, "Git"),
+reads "the focused issue" in this file as every issue it closes. It inherits
+the milestone and `Phase` they share and the highest of their `Priority`
+values; if their milestones or their Phases differ, stop and ask the maintainer
+before opening it. Step 1 reads each issue, step 4 moves each to the
+in-progress option with one `issueStatus` alias per issue, and "Verification"
+asserts each. None takes a `Size` from it ("Size guide").
+
 A pull request that closes the focused issue and no other also writes that
 issue's `Size`, as "Size guide" scores it.
 

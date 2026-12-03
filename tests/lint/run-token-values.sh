@@ -9,7 +9,7 @@
 #                              values" (#738 moved them there from
 #                              docs/ARCHITECTURE.md)
 #
-# A fourth, docs/TESTING.md, states no value but lists every public spacing
+# A fourth, tests/README.md, states no value but lists every public spacing
 # token with the fixture that renders it, under the rule "add a row when you
 # add a token". #590 found two tokens that had gone without a row since
 # they were added, because nothing read that table.
@@ -37,7 +37,7 @@
 #   3. Every type-scale size/leading pair, and every derived-metric row, equals
 #      what the source declares.
 #   4. The `fontsize' table states the sizes the source declares.
-#   5. The docs/TESTING.md token table and the source's \skip_new:N
+#   5. The tests/README.md token table and the source's \skip_new:N
 #      allocations name the same set of tokens. Membership only: whether the
 #      named fixture renders the token is a claim about TeX output.
 #
@@ -76,7 +76,7 @@ fixtures="$here/fixtures"
 
 source_file="$root/careerdossier-tokens.sty"
 manual="$root/doc/careerdossier.tex"
-testing="$root/docs/TESTING.md"
+testing="$root/tests/README.md"
 
 # Comparisons are decimal arithmetic on values TeX resolves in scaled points
 # (1/65536 pt), and the tables round for display. Half a thousandth of a point
@@ -171,7 +171,7 @@ source_values() {
     }
     # The public spacing tokens are allocated one per line, before any value
     # is set. The allocation, not the ratio, is what makes a name public, so
-    # it is the set the rendering table in docs/TESTING.md is held to.
+    # it is the set the rendering table in tests/README.md is held to.
     match($0, /^[[:space:]]*\\skip_new:N[[:space:]]+\\CDossier[A-Za-z]+/) {
       line = substr($0, RSTART, RLENGTH)
       match(line, /CDossier[A-Za-z]+$/)
@@ -197,7 +197,7 @@ source_values() {
 # argument names another level, header row included, with the alignment row
 # dropped. Empty output means the heading or its table was not found, which
 # every caller treats as a failure rather than as "no mismatches"
-# (docs/TESTING.md, "A guard answers three states, not two").
+# (tests/README.md, "A guard answers three states, not two").
 markdown_table() {
   local file="$1" heading="$2" level="${3:-####}"
   awk -v want="$level $heading" '
@@ -660,7 +660,7 @@ check_manual_sizes() {
   '
 }
 
-# 5. The rendering table in docs/TESTING.md: one row per public spacing token,
+# 5. The rendering table in tests/README.md: one row per public spacing token,
 # naming the fixture that renders it. The rule there -- "add a row when you add
 # a token" -- is checked as set membership only. Whether the named fixture
 # really renders the token is a claim about TeX output, which this lint does
@@ -758,9 +758,9 @@ else
 fi
 
 echo
-echo "== docs/TESTING.md's rendering table against careerdossier-tokens.sty =="
+echo "== tests/README.md's rendering table against careerdossier-tokens.sty =="
 if [ ! -f "$testing" ]; then
-  printf '  %-30s %s\n' "docs/TESTING.md" "MISSING"
+  printf '  %-30s %s\n' "tests/README.md" "MISSING"
   fail=1
 else
   check_rendered "$source_file" "$testing" || fail=1

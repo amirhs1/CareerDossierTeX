@@ -1,6 +1,6 @@
 <!-- tokenfixture-testing-notable.md — the table the rendering check reads is absent.
 
-Drives the third state (docs/TESTING.md, "A guard answers three states, not
+Drives the third state (tests/README.md, "A guard answers three states, not
 two"). The heading is a near-miss of the real one, which is how this failure
 actually arrives: a heading renamed in a documentation tidy-up. Reporting "no
 mismatches" here would be the check quietly retiring itself. -->

@@ -80,7 +80,7 @@ if [ -n "$hits" ]; then
   echo "$hits" | sed 's/^/  /'
   echo
   echo "  Each line above carries U+00A7. Cite the heading instead:"
-  echo '    `docs/TESTING.md`, "Coverage expectations"'
+  echo '    `tests/README.md`, "Coverage expectations"'
   echo "  See CONTRIBUTING.md, \"The section sign is banned outright\"."
   fail=1
 else

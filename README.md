@@ -367,7 +367,7 @@ line announced on an earlier build; after the fix, a re-listen the same day
 found it silent.
 The screen-reader procedure and its
 recorded result are in
-[`docs/TESTING.md`](docs/TESTING.md#screen-reader-reading-order-checks); the
+[`tests/README.md`](tests/README.md#screen-reader-reading-order-checks); the
 toolchain each run was measured on is written to `tests/tagging/reports/`.
 
 That automated verification covers **those five fixtures only**. It is **not** a PDF/UA,
@@ -480,7 +480,7 @@ gate, not the stage where feature tests are first created. See
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): release phases and planned features
 - [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md): design guidance for ATS-safe output and text extraction (reference material, not shipped-behavior docs)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request workflow, and the names each takes
-- [`docs/TESTING.md`](docs/TESTING.md): the test suites, review targets, and coverage expectations
+- [`tests/README.md`](tests/README.md): the test suites, review targets, and coverage expectations
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never in a public issue
 - [`AI-POLICY.md`](AI-POLICY.md): AI-assisted contribution policy: verification, disclosure, and accountability
 - [`AGENTS.md`](AGENTS.md): the operating contract for coding agents
