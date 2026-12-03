@@ -52,6 +52,7 @@ under `tests/`:
 | `tests/metadata/` | default- and tagged-path PDF catalog metadata fixtures |
 | `tests/annotations/` | link-annotation action-type fixtures |
 | `tests/bibliography/` | Biber sorting and identifier-precedence fixtures over `publications.bib` |
+| `tests/examples/` | the property runner over the shipped examples; no fixtures and no baselines |
 | `tests/tagging/` | tagged, untagged, and `-ua2` fixtures with `*.structure.txt` and `*.mupdf.txt` baselines; `reports/` is generated |
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
 | `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards) |
@@ -492,6 +493,20 @@ an untagged twin: `resume-keeptogether-listguard-wrapped` asserts that both buil
 paths take the same page break, which is a pagination input neither the tagging
 suite (structure) nor the regression suite (untagged) can see. Pagination parity
 is the only reason to put a tagged fixture in this suite.
+
+### Example property test
+
+`make example-test` — `tests/examples/run.sh` builds every `.tex` file under
+`examples/` except the two profiles, which are inputs, and checks five
+properties the suites already assert on their fixtures: the build succeeds; the
+log carries no warning or overfull box outside the smoke runner's allowlist;
+Biber's log, where there is one, carries no `WARN` or `ERROR`; the extracted
+text is not empty and holds no U+FFFD or Private Use Area code point; and the
+PDF carries no `/ActualText`. It finds the examples on disk, so a new one is
+checked without being registered, and `templates/` joins the search once it
+exists (#280). It takes no baseline from an example, for the reason
+`tests/bibliography/run.sh` gives (#319). `make check` dispatches it in place
+of `examples`, which only builds (#780).
 
 ### Extraction round-trip test
 

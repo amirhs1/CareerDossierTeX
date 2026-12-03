@@ -189,7 +189,7 @@ STATEMENTS := examples/statements/research-statement.tex \
 # documents under "Build".
 .DEFAULT_GOAL := examples
 
-.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-parallel check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test bibliography-test links metadata annotations tagging clean
+.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-parallel check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test bibliography-test example-test links metadata annotations tagging clean
 
 help: ## List the available targets
 	@printf 'CareerDossierTeX make targets:\n\n'
@@ -261,7 +261,7 @@ ctan: ## Build the CTAN release archive; runs l3build check first
 # JOBS=4 and was rejected under #399 — it would sort the transcript too, since
 # the replay follows dispatch order, and push `lint` from first to last.
 CHECK_TARGETS := lint ctan-lint regression extract-test smoke layout \
-                 bibliography-test links metadata annotations tagging examples
+                 bibliography-test links metadata annotations tagging example-test
 
 # What `check` dispatches on a docs-only change (#603): the targets that read
 # the files such a change edits. tests/lib/docs-only.sh decides what docs-only
@@ -383,6 +383,12 @@ review-spacing: ## Report the structural and visible gap at every boundary (#417
 
 extract-test: ## Extraction round-trip vs baselines; FIXTURE=<pattern> scopes it
 	tests/extraction/run.sh "$(FIXTURE)"
+
+# Builds every example under examples/ but the two profiles, and checks
+# properties that hold for any content, never a baseline taken from one
+# (#780). It is in CHECK_TARGETS in place of `examples`, which only builds.
+example-test: ## Build every example and check its log, text layer, and PDF by property
+	tests/examples/run.sh
 
 bibliography-test: ## Biber sorting and identifier-precedence fixture
 	tests/bibliography/run.sh
