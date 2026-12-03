@@ -3,12 +3,7 @@
 % asking for it, as this fixture does; that it restores the folio and running
 % header is asserted on rendered pages by tests/layout/cv-two-page.
 \documentclass[fontsize=12pt, margin=narrow, medium=print]{careerdossier-cv}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Researcher in Analytical Computing},
-  email    = {ada@example.com},
-  orcid    = {0000-0002-1825-0097},
-}
+\input{profile-cv-orcid.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection{Academic Appointments}
