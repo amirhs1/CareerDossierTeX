@@ -508,10 +508,21 @@ run under a fixed `SOURCE_DATE_EPOCH` and a fixed random seed: the seed is what
 makes a tagged example reproducible, since tagpdf draws a random namespace
 identifier that the date does not fix; the runner's header records the
 measurement. It finds the examples on disk, so a new one is checked without
-being registered, and `templates/` joins the search once it exists (#280). It
-takes no baseline from an example, for the reason `tests/bibliography/run.sh`
-gives (#319). `make check` dispatches it in place of `examples`, which only
-builds (#780).
+being registered, and every template under `templates/` joins the search
+(#280). It takes no baseline from an example, for the reason
+`tests/bibliography/run.sh` gives (#319). `make check` dispatches it in place
+of `examples`, which only builds (#780).
+
+The same target then runs `tests/examples/blocks.sh`, which tests the
+templates' comments as claims about the classes (#280). Each block of a
+template is marked `% Required:` or `% Optional:`. The runner copies the
+template alone into an empty directory and builds it, then deletes each block
+in turn: with an `Optional:` block gone the copy must still build with a clean
+log and no stray separator in its extracted text, and with a `Required:` block
+gone the build must stop with the error the comment quotes. These are
+properties, with no baseline; the error texts are the classes' own messages.
+`tests/examples/blocks.sh <pattern>` checks only the templates whose path
+contains the pattern.
 
 ### Extraction round-trip test
 
