@@ -16,6 +16,7 @@ name: build
 #   texlive/texlive        digest below == :latest as published 2026-07-12
 #   actions/checkout       v7.0.1
 #   actions/upload-artifact v7.0.1
+#   shellcheck             0.9.0, Ubuntu 24.04 package 0.9.0-1 (the `lint` job)
 
 on:
   push:
@@ -237,19 +238,38 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # The shellcheck pin (#782). The harness lint runs shellcheck, and it adds
+    # checks between releases, so a runner image that shipped a newer one could
+    # turn the lint red, or green, with no change here. SHELLCHECK_DEB is the
+    # Ubuntu 24.04 package version installed below, from the runner's signed
+    # archive, so apt verifies it; SHELLCHECK_VERSION is the release it holds,
+    # which the record step asserts. Move both together.
+    env:
+      SHELLCHECK_DEB: 0.9.0-1
+      SHELLCHECK_VERSION: 0.9.0
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Install the pinned shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends --allow-downgrades \
+            "shellcheck=$SHELLCHECK_DEB"
       - name: Record lint toolchain
         run: |
           bash --version | head -1
           grep --version | head -1
           awk --version 2>&1 | head -1 || awk -W version 2>&1 | head -1
-          # The harness lint runs shellcheck, and it adds checks between
-          # releases, so which version ran is part of what a green lint means.
-          shellcheck --version | sed -n 's/^version: /shellcheck /p'
+          # Which shellcheck ran is part of what a green lint means: print it,
+          # and fail unless it is the pinned release.
+          got=$(shellcheck --version | sed -n 's/^version: //p')
+          echo "shellcheck $got (pinned: $SHELLCHECK_VERSION, package $SHELLCHECK_DEB)"
+          if [ "$got" != "$SHELLCHECK_VERSION" ]; then
+            echo "shellcheck $got is not the pinned $SHELLCHECK_VERSION" >&2
+            exit 1
+          fi
       - name: Static lint (source-level invariants no compiled fixture asserts)
         run: make lint
 

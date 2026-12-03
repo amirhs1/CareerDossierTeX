@@ -1279,7 +1279,8 @@ checkout are unclassified. An exit status other than 0, 1, or 2 fails the lint.
 
 `tests/lint/run-shellcheck.sh` — shellcheck at `-S warning` over every runner
 and helper in `tests/`, and over `.githooks/commit-msg`, which it names because
-the hook has no `.sh` suffix.
+the hook has no `.sh` suffix. CI runs it with a pinned shellcheck
+(`CONTRIBUTING.md`, "Pinned dependencies"); locally it runs the one installed.
 
 ### Runner-listing lint
 
