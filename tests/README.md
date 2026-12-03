@@ -1270,6 +1270,19 @@ checkout are unclassified. An exit status other than 0, 1, or 2 fails the lint.
 and helper in `tests/`, and over `.githooks/commit-msg`, which it names because
 the hook has no `.sh` suffix.
 
+### Runner-listing lint
+
+`tests/lint/run-runner-listing.sh` — every `tests/lint/run-*.sh` on disk is run
+by some target that `make check` runs: its path is a whole word of what
+`make -n check-serial` prints (#781). A runner named only in a comment, or only
+in a target outside `CHECK_TARGETS`, counts as not run. It reads the runners
+from the directory rather than from git, so a new runner fails before its first
+commit. Four controls run the same check: a planted runner beside copies of the
+listed ones must be reported; so must a listed runner whose path is deleted
+from the dry run, and one named only as the prefix of a longer word; and an
+empty runner directory must count zero runners, which the assertion treats as a
+failure.
+
 ## Visual review targets
 
 Evidence for a human, not gates. Every target writes under the gitignored

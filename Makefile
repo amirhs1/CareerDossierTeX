@@ -18,6 +18,7 @@
 # page geometry,
 # run-smoke-verdicts.sh runs a copy of the smoke runner over planted entries,
 # run-commit-msg-hook.sh runs .githooks/commit-msg over fixture messages,
+# run-runner-listing.sh reads what `make -n check-serial` prints,
 # and check-parallel.sh --self-test exercises check-parallel's accounting
 # controls against synthetic workers.
 #
@@ -315,7 +316,8 @@ test: check ## Alias for check
 # red one, then names each red one and fails (#781): a contributor sees every
 # red lint from one run. Each entry is one command; no path here holds a space,
 # so the shell splits the list into entries, and the one entry with an argument
-# is quoted to stay whole.
+# is quoted to stay whole. tests/lint/run-runner-listing.sh fails when a
+# tests/lint/run-*.sh is missing from every target `check` runs.
 LINTS := tests/lint/run.sh \
          tests/lint/run-version-declarations.sh \
          tests/lint/run-fixture-filter.sh \
@@ -338,9 +340,10 @@ LINTS := tests/lint/run.sh \
          tests/lint/run-commit-msg-hook.sh \
          tests/lint/run-docs-only.sh \
          tests/lint/run-shellcheck.sh \
+         tests/lint/run-runner-listing.sh \
          'tests/check-parallel.sh --self-test'
 
-lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, and the check-parallel controls
+lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, every lint runner run by `check`, and the check-parallel controls
 	@red=; \
 	for lint in $(LINTS); do \
 	  printf '%s\n' "$$lint"; \
