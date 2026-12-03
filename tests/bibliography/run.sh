@@ -40,6 +40,8 @@ export TEXINPUTS="$root:${TEXINPUTS:-}"
 # below empty text to read, and `--update` must never write a baseline from it.
 # shellcheck source=tests/lib/fanout.sh
 . "$root/tests/lib/fanout.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 fanout_warm_fonts "$root/build/glyph-guard/bibliography" || exit 1
 
 base="cv-bibliography"
@@ -47,14 +49,11 @@ expected="$base.expected.txt"
 update=0
 [ "${1:-}" = "--update" ] && update=1
 
-# Every latexmk call here passes -g. Without it latexmk treats an existing
-# up-to-date PDF as done, so a run in a directory holding an earlier build
-# judges that PDF and reports on the previous state of the package rather than
-# the current one — including its Biber warnings, which is how a stale build
-# survived a package change during #312.
+# Every latexmk build here goes through runner_latexmk, which passes -g:
+# without it a stale build survived a package change during #312. The one
+# exception is the negative control at the end, which must not halt.
 echo "== $base.tex (latexmk + Biber) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error -outdir="$out" \
-     "$base.tex" > "$out/$base.stdout" 2>&1; then
+if ! runner_latexmk "$out/$base.stdout" -outdir="$out" "$base.tex"; then
   echo "  BUILD FAILED (see $out/$base.log and $out/$base.blg)"
   exit 1
 fi
@@ -93,19 +92,18 @@ if grep -Eiq '(^| - )(WARN|ERROR) -' "$out/$base.blg"; then
   fi
   exit 1
 fi
-unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' \
-  "$out/$base.log" || true)"
-if [ -n "$unexpected" ]; then
-  echo "  UNEXPECTED LATEX LOG LINES:"
-  printf '%s\n' "$unexpected" | sed 's/^/    /'
-  exit 1
-fi
+unexpected="$(runner_log_scan "$out/$base.log" '')"
+case "$?" in
+  1) ;;
+  0)
+    echo "  UNEXPECTED LATEX LOG LINES:"
+    printf '%s\n' "$unexpected" | sed 's/^/    /'
+    exit 1
+    ;;
+  *) echo "  UNREADABLE LOG: $out/$base.log was not scanned"; exit 1 ;;
+esac
 
-got="$(pdftotext -enc UTF-8 "$out/$base.pdf" - | sed '/^\f/d' \
-  | awk '{ line[NR] = $0 }
-         END { last = NR
-               while (last > 0 && line[last] ~ /^[[:space:]]*$/) last--
-               for (i = 1; i <= last; i++) print line[i] }')"
+got="$(pdftotext -enc UTF-8 "$out/$base.pdf" - | runner_normalize)"
 
 # The observed text goes to a scratch file so `diff` reads two ordinary paths.
 # This was `diff -u "$expected" <(printf '%s\n' "$got")` until #392, which
@@ -123,12 +121,17 @@ if [ "$update" -eq 1 ]; then
 elif [ ! -f "$expected" ]; then
   echo "  MISSING baseline $expected (run with --update to create)"
   exit 1
-elif ! diff -u "$expected" "$out/$base.got" > "$out/$base.diff"; then
-  echo "  BIBLIOGRAPHY EXTRACTION MISMATCH:"
-  sed 's/^/    /' "$out/$base.diff"
-  exit 1
 else
-  echo "  ordering and identifier precedence OK"
+  runner_compare "$expected" "$out/$base.got" "$out/$base.diff"
+  case "$?" in
+    0) echo "  ordering and identifier precedence OK" ;;
+    1)
+      echo "  BIBLIOGRAPHY EXTRACTION MISMATCH:"
+      sed 's/^/    /' "$out/$base.diff"
+      exit 1
+      ;;
+    *) echo "  UNCOMPARABLE: $expected is empty, so nothing was compared"; exit 1 ;;
+  esac
 fi
 
 echo "  Biber completed without warnings/errors"
@@ -189,8 +192,7 @@ fi
 # token instead of drifting back to a fixed length. The fixture raises its own
 # package error on a mismatch, so a clean build is the assertion.
 echo "== bibitemsep-token.tex (bibitemsep tracks CDossierRecordItemSepSkip) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "bibitemsep-token.tex" > "$out/bibitemsep-token.stdout" 2>&1; then
+if ! runner_latexmk "$out/bibitemsep-token.stdout" -outdir="$out" "bibitemsep-token.tex"; then
   echo "  \\bibitemsep does not track \\CDossierRecordItemSepSkip"
   echo "  (see $out/bibitemsep-token.log)"
   exit 1
@@ -201,8 +203,7 @@ echo "  bibitemsep tracks CDossierRecordItemSepSkip"
 # drifting back to BibLaTeX's 2\labelsep, which lands it on the threshold where
 # pdftotext's default mode splits the numbers into their own column (#199).
 echo "== biblabelsep-token.tex (biblabelsep tracks CDossierListLabelSep) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "biblabelsep-token.tex" > "$out/biblabelsep-token.stdout" 2>&1; then
+if ! runner_latexmk "$out/biblabelsep-token.stdout" -outdir="$out" "biblabelsep-token.tex"; then
   echo "  \\biblabelsep does not track \\CDossierListLabelSep"
   echo "  (see $out/biblabelsep-token.log)"
   exit 1
@@ -214,8 +215,7 @@ echo "  biblabelsep tracks CDossierListLabelSep"
 # bibliography, where CDossierItemize reads them too (#243). It runs Biber, and
 # fails its own build if the bibliography never printed.
 echo "== list-tokens-late-override.tex (bibliography reads the list tokens when printed) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "list-tokens-late-override.tex" > "$out/list-tokens-late-override.stdout" 2>&1; then
+if ! runner_latexmk "$out/list-tokens-late-override.stdout" -outdir="$out" "list-tokens-late-override.tex"; then
   echo "  the bibliography did not follow a late list-token override"
   echo "  (see $out/list-tokens-late-override.log)"
   exit 1
@@ -247,8 +247,7 @@ biblatex_warning_text() { # <log-file>
 # no toolchain at all; this is the end-to-end statement, over a real database, a
 # real Biber run, and the weight actually in the PDF.
 echo "== highlight-multiword.tex (a multi-word name part is bolded) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "highlight-multiword.tex" > "$out/highlight-multiword.stdout" 2>&1; then
+if ! runner_latexmk "$out/highlight-multiword.stdout" -outdir="$out" "highlight-multiword.tex"; then
   echo "  BUILD FAILED (see $out/highlight-multiword.log)"
   exit 1
 fi
@@ -307,8 +306,7 @@ fi
 # fixture declares a family name spelled with the database's protective braces,
 # which Biber strips, so it cannot match -- and the warning is the assertion.
 echo "== highlight-unmatched.tex (an unmatched declaration is reported) =="
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "highlight-unmatched.tex" > "$out/highlight-unmatched.stdout" 2>&1; then
+if ! runner_latexmk "$out/highlight-unmatched.stdout" -outdir="$out" "highlight-unmatched.tex"; then
   echo "  BUILD FAILED (see $out/highlight-unmatched.log)"
   exit 1
 fi
@@ -350,8 +348,7 @@ echo "  the unmatched declaration is reported, and named"
 # `--update' leaves it alone: no output of this run can be a source for it.
 echo "== doi-hyphen-break.tex (a DOI wrapped at its own hyphen extracts intact) =="
 dh="doi-hyphen-break"
-if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-    -outdir="$out" "$dh.tex" > "$out/$dh.stdout" 2>&1; then
+if ! runner_latexmk "$out/$dh.stdout" -outdir="$out" "$dh.tex"; then
   echo "  BUILD FAILED (see $out/$dh.log and $out/$dh.blg)"
   exit 1
 fi
@@ -362,13 +359,16 @@ if grep -Eiq '(^| - )(WARN|ERROR) -' "$out/$dh.blg"; then
 fi
 # Overfull as well as the font checks: suppressing a break point must not buy
 # an intact identifier with a line set into the margin.
-unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' \
-  "$out/$dh.log" || true)"
-if [ -n "$unexpected" ]; then
-  echo "  UNEXPECTED LATEX LOG LINES:"
-  printf '%s\n' "$unexpected" | sed 's/^/    /'
-  exit 1
-fi
+unexpected="$(runner_log_scan "$out/$dh.log" '')"
+case "$?" in
+  1) ;;
+  0)
+    echo "  UNEXPECTED LATEX LOG LINES:"
+    printf '%s\n' "$unexpected" | sed 's/^/    /'
+    exit 1
+    ;;
+  *) echo "  UNREADABLE LOG: $out/$dh.log was not scanned"; exit 1 ;;
+esac
 
 # Wrap guard. The assertion below passes trivially for a DOI that fits on one
 # line, so first establish from the line-preserving `-layout' output that the
@@ -421,13 +421,18 @@ esac
 pdftotext -enc UTF-8 "$out/$dh.pdf" - | tr -d '\n' \
   | { grep -oE '10\.9999/[A-Za-z0-9.-]+' || true; } \
   | sed 's/\.$//' > "$out/$dh.got"
-if ! diff -u "$dh.expected.txt" "$out/$dh.got" > "$out/$dh.diff"; then
-  echo "  THE EXTRACTED DOI DOES NOT MATCH THE DATABASE:"
-  sed 's/^/    /' "$out/$dh.diff"
-  echo "  A line-final hyphen the DOI already contains was dropped when"
-  echo "  pdftotext joined the lines (issue #561)."
-  exit 1
-fi
+runner_compare "$dh.expected.txt" "$out/$dh.got" "$out/$dh.diff"
+case "$?" in
+  0) ;;
+  1)
+    echo "  THE EXTRACTED DOI DOES NOT MATCH THE DATABASE:"
+    sed 's/^/    /' "$out/$dh.diff"
+    echo "  A line-final hyphen the DOI already contains was dropped when"
+    echo "  pdftotext joined the lines (issue #561)."
+    exit 1
+    ;;
+  *) echo "  UNCOMPARABLE: $dh.expected.txt is empty, so nothing was compared"; exit 1 ;;
+esac
 echo "  the wrapped DOI extracts as its doi field: $expected_doi"
 
 # --------------------------------------------------------------------------
@@ -527,10 +532,9 @@ mkdir -p "$example_outdir"
 # writes root-relative include and bibliography paths, and any other working
 # directory resolves them only by accident of the search path. -g for the same
 # reason as every other build here (#312).
-if ! (cd "$root" && latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
+if ! (cd "$root" && runner_latexmk "$out/example-cv-bibliography.stdout" \
       -output-directory=build/bibliography-example \
-      examples/academic/cv-bibliography.tex) \
-     > "$out/example-cv-bibliography.stdout" 2>&1; then
+      examples/academic/cv-bibliography.tex); then
   echo "  EXAMPLE BUILD FAILED (see build/bibliography-example/cv-bibliography.log)"
   exit 1
 fi

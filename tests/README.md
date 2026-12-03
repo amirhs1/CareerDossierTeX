@@ -56,7 +56,7 @@ under `tests/`:
 | `tests/examples/` | the property runner over the shipped examples; no fixtures and no baselines |
 | `tests/tagging/` | tagged, untagged, and `-ua2` fixtures with `*.structure.txt` and `*.mupdf.txt` baselines; `reports/` is generated |
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
-| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards) |
+| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison) |
 | `tests/check-parallel.sh` | the `make check` driver |
 
 Fixture names are load-bearing: `*two-page*` selects the multi-page assertions,
@@ -1227,6 +1227,17 @@ costs the archive a file and costs `l3build ctan` no error. It is its own
 `tests/lint/run-text-guards.sh` — the extracted-text guards in `tests/lib/text.sh`
 answer three states, not two, so an unperformable check reports as unperformable
 rather than as absent text.
+
+### Runner-helper lint
+
+`tests/lint/run-runner-helpers.sh` — drives the helpers in `tests/lib/runner.sh`
+with stub `lualatex` and `latexmk` commands, so it needs no TeX. A compile whose
+first pass fails reports that pass; every latexmk build passes `-g`; a missing
+or empty log is "could not scan", not a clean log; normalization drops the
+form-feed byte and keeps its line; and a missing or empty baseline is "could not
+compare", not a match. A runner's own compile, scan, or comparison goes through
+these helpers, apart from the builds whose flags differ on purpose, which
+`tests/lib/runner.sh` lists (#781).
 
 ### List-remnant lint
 

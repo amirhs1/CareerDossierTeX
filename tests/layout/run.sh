@@ -90,6 +90,8 @@ cd "$here" || exit 1
 # keep-together assertion below goes through it, fanned out or not.
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 
 # Fixture selection (#359).
 #
@@ -277,7 +279,7 @@ layout_stranded_headings() { # <pdf> <pages> <titles>
   local pdf="$1" pages="$2" titles="$3" n last_line sec
   for (( n = 1; n < pages; n++ )); do
     last_line="$(pdftotext -enc UTF-8 -f "$n" -l "$n" "$pdf" - \
-                 | sed '/^\f/d' | grep -v '^[[:space:]]*$' \
+                 | runner_normalize | grep -v '^[[:space:]]*$' \
                  | grep -Ev 'Page [0-9]+ of [0-9]+' | tail -1)"
     while IFS= read -r sec; do
       [ -n "$sec" ] || continue
@@ -345,14 +347,12 @@ letter_blank_fields() { # <fixture.tex> <base>
   } > "$blank.tex"
   # Two passes, as the fixture itself gets, so the two builds differ in the
   # three values and in nothing else.
-  for pass in 1 2; do
-    if ! lualatex -halt-on-error -interaction=nonstopmode \
-         -output-directory="$control_dir" "$blank.tex" \
-         > "$blank.stdout" 2>&1; then
-      echo "  BLANK-FIELD BUILD FAILED TO COMPILE on pass $pass (see $blank.log)"
-      return 1
-    fi
-  done
+  runner_lualatex 2 "$blank.stdout" -output-directory="$control_dir" "$blank.tex"
+  pass=$?
+  if [ "$pass" -ne 0 ]; then
+    echo "  BLANK-FIELD BUILD FAILED TO COMPILE on pass $pass (see $blank.log)"
+    return 1
+  fi
 
   bbox_f="$(pdftotext -bbox "$out/$base.pdf" - 2>/dev/null)" \
     || bbox_f="$CDTEXT_UNAVAILABLE"
@@ -484,23 +484,24 @@ layout_fixture() {
   # would have produced on its own. The space after `1` terminates the number
   # scan before `\input`, which is an expandable macro in LaTeX and would
   # otherwise be expanded while TeX looked for another digit.
-  if ! lualatex -halt-on-error -interaction=nonstopmode -jobname="$base" \
-       -output-directory="$out" "\\tracingpages=1 \\input{$tex}" > "$out/$base.stdout" 2>&1; then
-    echo "  COMPILE FAILED (see $out/$base.log)"; return 1
-  fi
-  if ! lualatex -halt-on-error -interaction=nonstopmode -jobname="$base" \
-       -output-directory="$out" "\\tracingpages=1 \\input{$tex}" >> "$out/$base.stdout" 2>&1; then
-    echo "  RERUN FAILED (see $out/$base.log)"; return 1
-  fi
+  runner_lualatex 2 "$out/$base.stdout" -jobname="$base" \
+    -output-directory="$out" "\\tracingpages=1 \\input{$tex}"
+  case "$?" in
+    0) ;;
+    1) echo "  COMPILE FAILED (see $out/$base.log)"; return 1 ;;
+    *) echo "  RERUN FAILED (see $out/$base.log)"; return 1 ;;
+  esac
 
   # No overfull boxes.
-  overfull="$(grep -cE 'Overfull \\hbox' "$out/$base.log" || true)"
-  if [ "$overfull" -ne 0 ]; then
-    echo "  OVERFULL BOXES: $overfull"
-    grep -E 'Overfull \\hbox' "$out/$base.log" | sed 's/^/    /' | head -5; fail=1
-  else
-    echo "  no overfull boxes"
-  fi
+  overfull="$(runner_log_overfull "$out/$base.log")"
+  case "$?" in
+    1) echo "  no overfull boxes" ;;
+    0)
+      echo "  OVERFULL BOXES: $(printf '%s\n' "$overfull" | wc -l | tr -d ' ')"
+      printf '%s\n' "$overfull" | sed 's/^/    /' | head -5; fail=1
+      ;;
+    *) echo "  UNREADABLE LOG: $out/$base.log was not scanned for overfull boxes"; fail=1 ;;
+  esac
 
   # Negative control for the two fixtures that exist to keep
   # \CDossierEmergencyStretch honest (#272, #310). Rebuilt with the
@@ -523,9 +524,8 @@ layout_fixture() {
       printf '{\\setlength{\\emergencystretch}{0pt}}\n'
       printf '\\input{%s}\n' "$tex"
     } > "$control.tex"
-    if ! lualatex -halt-on-error -interaction=nonstopmode \
-         -output-directory="$control_dir" "$control.tex" \
-         > "$control.stdout" 2>&1; then
+    if ! runner_lualatex 1 "$control.stdout" \
+         -output-directory="$control_dir" "$control.tex"; then
       echo "  ZERO-STRETCH CONTROL FAILED TO COMPILE (see $control.log)"; fail=1
     else
       measured="$(grep -oE 'Overfull \\hbox \([0-9.]+pt' "$control.log" \
@@ -898,10 +898,7 @@ EOF
         printf '{\\CDossierSectionNeedLines=0 \\CDossierSubsectionNeedLines=0 }\n'
         printf '\\input{%s}\n' "$tex"
       } > "$sc.tex"
-      if ! { lualatex -halt-on-error -interaction=nonstopmode \
-               -output-directory="$control_dir" "$sc.tex" > "$sc.stdout" 2>&1 \
-             && lualatex -halt-on-error -interaction=nonstopmode \
-               -output-directory="$control_dir" "$sc.tex" >> "$sc.stdout" 2>&1; }; then
+      if ! runner_lualatex 2 "$sc.stdout" -output-directory="$control_dir" "$sc.tex"; then
         echo "  STRAND CONTROL FAILED TO COMPILE (see $sc.log)"; fail=1
       else
         sc_pages="$(grep -oE 'Output written on .*\(([0-9]+) page' "$sc.log" \
@@ -1158,9 +1155,8 @@ EOF
             printf '{\\clubpenalty=0 \\widowpenalty=0 }\n'
             printf '\\input{%s}\n' "$tex"
           } > "$cwc.tex"
-          if ! lualatex -halt-on-error -interaction=nonstopmode \
-               -output-directory="$control_dir" "$cwc.tex" \
-               > "$cwc.stdout" 2>&1; then
+          if ! runner_lualatex 1 "$cwc.stdout" \
+               -output-directory="$control_dir" "$cwc.tex"; then
             echo "  CLUB/WIDOW CONTROL FAILED TO COMPILE (see $cwc.log)"; fail=1
           else
             cw_seen="$(pdftotext -bbox "$cwc.pdf" - \

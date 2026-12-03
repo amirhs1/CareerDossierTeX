@@ -43,6 +43,8 @@ export TEXINPUTS="$root:${TEXINPUTS:-}"
 # Log guards that answer "could not check" apart from "absent" (#398).
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
 
 fail=0
 
@@ -339,8 +341,8 @@ smoke_engine_contract() {
   local unit_fail=0 engine job rc engine_log
   echo "== $engine_fixture.tex (engine contract) =="
   smoke_glyph_guard
-  if ! lualatex -halt-on-error -interaction=nonstopmode -output-directory="$out" \
-      "$engine_fixture.tex" > "$out/$engine_fixture-lualatex.stdout" 2>&1; then
+  if ! runner_lualatex 1 "$out/$engine_fixture-lualatex.stdout" \
+      -output-directory="$out" "$engine_fixture.tex"; then
     echo "  LuaLaTeX EXPECTED PASS but compile failed"
     unit_fail=1
   else
@@ -425,13 +427,19 @@ smoke_doc_drift() {
     unit_fail=1
   else
     awk '/^\\documentclass/ { p = 1 } p' "$doc_fixture" > "$out/doc-fixture.stdout"
-    if diff -u "$out/doc-example.stdout" "$out/doc-fixture.stdout" > "$out/doc-example.diff"; then
-      echo "  documented example and fixture are identical"
-    else
-      echo "  DRIFTED — the fixture no longer compiles what the manual publishes:"
-      sed 's/^/    /' "$out/doc-example.diff"
-      unit_fail=1
-    fi
+    runner_compare "$out/doc-example.stdout" "$out/doc-fixture.stdout" "$out/doc-example.diff"
+    case "$?" in
+      0) echo "  documented example and fixture are identical" ;;
+      1)
+        echo "  DRIFTED — the fixture no longer compiles what the manual publishes:"
+        sed 's/^/    /' "$out/doc-example.diff"
+        unit_fail=1
+        ;;
+      *)
+        echo "  EMPTY EXAMPLE: the worked example extracted from doc/careerdossier.tex is empty"
+        unit_fail=1
+        ;;
+    esac
   fi
   echo
   return "$unit_fail"
@@ -446,7 +454,7 @@ smoke_doc_drift() {
 # silently checking the wrong needle. A subshell inherits the array, so an index
 # needs no quoting at all.
 smoke_case() {
-  local entry base rest expect needle once tex rc unexpected flat count needle_state
+  local entry base rest expect needle once tex rc passes unexpected flat count needle_state
   entry="${selected_cases[$1]}"
   base="${entry%% *}"; rest="${entry#* }"
   expect="${rest%%|*}"; needle=""; once=""
@@ -469,38 +477,40 @@ smoke_case() {
   smoke_glyph_guard
 
   # `fail-once' counts reports across the whole preamble, so it must not stop
-  # at the first one. Every other expectation keeps -halt-on-error. The flag is
-  # spelled out in both branches rather than held in an array, because an empty
-  # array expansion is an unbound-variable error under `set -u' in bash 3.2.
+  # at the first one, and is the one compile here that does not go through
+  # runner_lualatex. Every other expectation keeps -halt-on-error.
+  #
+  # Academic-letter and statement footers include the total page count, which
+  # is resolved by the label written on the first pass, so a fixture of theirs
+  # expected to pass takes a second; runner_lualatex returns 2 when that rerun
+  # is the pass that failed.
+  passes=1
+  if [ "$expect" = pass ] && [[ "$base" = letter-academic-* || "$base" = statement-* ]]; then
+    passes=2
+  fi
   if [ "$expect" = "fail-once" ]; then
     lualatex -interaction=nonstopmode -output-directory="$out" "$tex" > "$out/$base.stdout" 2>&1
   else
-    lualatex -halt-on-error -interaction=nonstopmode -output-directory="$out" "$tex" \
-      > "$out/$base.stdout" 2>&1
+    runner_lualatex "$passes" "$out/$base.stdout" -output-directory="$out" "$tex"
   fi
   rc=$?
 
   case "$expect" in
     pass)
-      if [ "$rc" -ne 0 ]; then
+      if [ "$rc" -eq 1 ]; then
         echo "  EXPECTED PASS but compile failed (see $out/$base.log)"; return 1
+      elif [ "$rc" -ne 0 ]; then
+        echo "  EXPECTED PASS but footer rerun failed (see $out/$base.log)"; return 1
       fi
-      # Academic-letter footers include the total page count, which is resolved
-      # by the label written on the first LuaLaTeX pass.
-      if [[ "$base" = letter-academic-* || "$base" = statement-* ]]; then
-        lualatex -halt-on-error -interaction=nonstopmode -output-directory="$out" "$tex" \
-          >> "$out/$base.stdout" 2>&1
-        rc=$?
-        if [ "$rc" -ne 0 ]; then
-          echo "  EXPECTED PASS but footer rerun failed (see $out/$base.log)"; return 1
-        fi
-      fi
-      unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' "$out/$base.log" \
-                    | grep -viE "$allow" || true)"
-      if [ -n "$unexpected" ]; then
-        echo "  UNEXPECTED LOG LINES:"; printf '%s\n' "$unexpected" | sed 's/^/    /'
-        return 1
-      fi
+      unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+      case "$?" in
+        1) ;;
+        0)
+          echo "  UNEXPECTED LOG LINES:"; printf '%s\n' "$unexpected" | sed 's/^/    /'
+          return 1
+          ;;
+        *) echo "  UNREADABLE LOG: $out/$base.log was not scanned"; return 1 ;;
+      esac
       echo "  build OK, log clean"
       ;;
     fail|fail-once)
