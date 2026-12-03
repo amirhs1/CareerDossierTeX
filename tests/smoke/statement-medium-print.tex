@@ -4,11 +4,7 @@
 % folio and running header is asserted on rendered pages by
 % tests/layout/statement-two-page.
 \documentclass[type=research, medium=print]{careerdossier-statement}
-\CDossierSetup{
-  name        = {Ada Lovelace},
-  email       = {ada@example.test},
-  affiliation = {Example University},
-}
+\input{profile-statement-affiliation.inc}
 \begin{document}
 \MakeCDossierStatementHeader
 \end{document}
