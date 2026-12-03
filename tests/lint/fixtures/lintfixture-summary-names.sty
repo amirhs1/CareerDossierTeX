@@ -1,0 +1,31 @@
+%% lintfixture-summary-names.sty — option-lint fixture (#780)
+%%
+%% A class whose unknown-option message names the options in one order on its
+%% first line and summarises them in another. Expected verdict: NAME LIST
+%% DIFFERS.
+%% This fixture is lint input only; it is never compiled and is not part of the
+%% Work (see tests/lint/fixtures/README.md).
+
+\__cdossier_base_declare_fixture_options:nn
+  { lintfixture-summary-names } { cdossier / fixtureclass }
+
+\msg_new:nnnn { lintfixture-summary-names } { unknown-option }
+  {
+    Unknown~class~option~'#1'~for~lintfixture-summary-names.~
+    Supported~options~are~'size'~and~'tone'.
+  }
+  { Supported~options~are~'tone'~(warm,~cool)~and~'size'~(small,~large). }
+
+\msg_new:nnnn { lintfixture-summary-names } { unknown-tone }
+  { Unknown~'tone'~value~'#1'. }
+  { The~accepted~values~are~'warm'~and~'cool'. }
+
+\keys_define:nn { cdossier / fixtureclass }
+  {
+    tone .choices:nn =
+      { warm , cool }
+      { \tl_set_eq:NN \l__lintfixture_tone_tl \l_keys_choice_tl } ,
+    tone / unknown .code:n =
+      { \msg_error:nnn { lintfixture-summary-names } { unknown-tone } {#1} } ,
+  }
+\ProcessKeysOptions { cdossier / fixtureclass }

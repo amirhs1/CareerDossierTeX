@@ -1,0 +1,31 @@
+%% lintfixture-summary-ok.sty — option-lint fixture (#780)
+%%
+%% A class that declares `tone' by hand and `size' through the fixture
+%% generator, and whose unknown-option message names and summarises both, in
+%% one order. Expected verdict: OK.
+%% This fixture is lint input only; it is never compiled and is not part of the
+%% Work (see tests/lint/fixtures/README.md).
+
+\__cdossier_base_declare_fixture_options:nn
+  { lintfixture-summary-ok } { cdossier / fixtureclass }
+
+\msg_new:nnnn { lintfixture-summary-ok } { unknown-option }
+  {
+    Unknown~class~option~'#1'~for~lintfixture-summary-ok.~
+    Supported~options~are~'tone'~and~'size'.
+  }
+  { Supported~options~are~'tone'~(warm,~cool)~and~'size'~(small,~large). }
+
+\msg_new:nnnn { lintfixture-summary-ok } { unknown-tone }
+  { Unknown~'tone'~value~'#1'. }
+  { The~accepted~values~are~'warm'~and~'cool'. }
+
+\keys_define:nn { cdossier / fixtureclass }
+  {
+    tone .choices:nn =
+      { warm , cool }
+      { \tl_set_eq:NN \l__lintfixture_tone_tl \l_keys_choice_tl } ,
+    tone / unknown .code:n =
+      { \msg_error:nnn { lintfixture-summary-ok } { unknown-tone } {#1} } ,
+  }
+\ProcessKeysOptions { cdossier / fixtureclass }

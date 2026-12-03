@@ -1,0 +1,24 @@
+%% lintfixture-summary-unknown.sty — option-lint fixture (#780)
+%%
+%% An unknown-option message that summarises an option no declaration offers.
+%% Expected verdict: UNKNOWN OPTION NAMED.
+%% This fixture is lint input only; it is never compiled and is not part of the
+%% Work (see tests/lint/fixtures/README.md).
+
+\msg_new:nnnn { lintfixture-summary-unknown } { unknown-option }
+  { Unknown~package~option~'#1'~for~lintfixture-summary-unknown. }
+  { Supported~options~are~'size'~(small,~large)~and~'shape'~(round,~square). }
+
+\msg_new:nnnn { lintfixture-summary-unknown } { unknown-size }
+  { Unknown~'size'~value~'#1'. }
+  { The~accepted~values~are~'small'~and~'large'. }
+
+\keys_define:nn { cdossier / fixtureowner }
+  {
+    size .choices:nn =
+      { small , large }
+      { \tl_set_eq:NN \l__lintfixture_size_tl \l_keys_choice_tl } ,
+    size / unknown .code:n =
+      { \msg_error:nnn { lintfixture-summary-unknown } { unknown-size } {#1} } ,
+  }
+\ProcessKeysPackageOptions { cdossier / fixtureowner }
