@@ -129,6 +129,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The same two packages, unpinned, that the extraction, tagging, layout,
+      # bibliography, and links jobs install, so the record below names the
+      # Poppler and MuPDF an install got on this run. They are recorded, not
+      # pinned: an extractor update that moves a text baseline then shows here.
+      - name: Install poppler-utils and mupdf-tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends poppler-utils mupdf-tools
       # CONTRIBUTING.md "CI expectations" requires the tested toolchain to be
       # recorded beside the output it produced. This step is the one list of
       # what the record holds; CONTRIBUTING.md, "Pinned dependencies", points
@@ -201,6 +209,15 @@ jobs:
               font=$(kpsewhich "$f")
               echo "$f -> $font"
             done
+            echo
+            # The Debian package versions, then each tool's own banner, which
+            # it prints to stderr. dpkg-query fails if a package is missing.
+            echo "## Poppler / MuPDF"
+            dpkg-query -W -f='${Package} ${Version}\n' poppler-utils mupdf-tools
+            poppler=$(pdftotext -v 2>&1)
+            sed -n '1p' <<<"$poppler"
+            mupdf=$(mutool -v 2>&1)
+            sed -n '1p' <<<"$mupdf"
           } | tee toolchain.txt
       # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
       - name: Upload toolchain record
