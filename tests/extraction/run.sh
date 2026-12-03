@@ -406,8 +406,10 @@ EOF
     fi
   fi
 
-  # Warning triage: any Warning/Missing/substitution not on the allowlist fails.
-  unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting' "$out/$base.log" \
+  # Warning triage: any Warning, Missing character, substitution, or Overfull
+  # box not on the allowlist fails, as in tests/smoke/run.sh and
+  # tests/bibliography/run.sh.
+  unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' "$out/$base.log" \
                 | grep -viE "$allow" || true)"
   if [ -n "$unexpected" ]; then
     echo "  UNEXPECTED LOG LINES:"; printf '%s\n' "$unexpected" | sed 's/^/    /'
