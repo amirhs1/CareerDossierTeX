@@ -34,10 +34,7 @@
 % `g'.
 \input{regression-test}
 \documentclass{careerdossier-resume}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \makeatletter
 \newcommand\cdossiertestNodes[1]{%

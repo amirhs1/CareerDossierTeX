@@ -52,10 +52,7 @@
 % made the token unreachable.
 \input{regression-test}
 \documentclass{careerdossier-letter}
-\CDossierSetup{
-  name = {Ada Lovelace},
-  email = {ada@example.com},
-}
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \box_new:N \l_cdossiertest_box
