@@ -6,7 +6,7 @@
 # Requirements: LuaLaTeX and latexmk for everything except `lint`, which is
 # pure text processing and needs only bash, awk, and make across all of its
 # scripts — with one exception, the harness lint, which needs shellcheck and
-# fails rather than skipping without it. The `lint` recipe below is the list
+# fails rather than skipping without it. LINTS below is the list
 # of them, and the ones whose inputs are least obvious from their names read
 # text too — run-fixture-filter.sh drives the other runners in their
 # compile-nothing `--list` mode, run-manual-names.sh reads
@@ -311,30 +311,46 @@ check-parallel: check ## Alias of check, which is parallel by default since #399
 
 test: check ## Alias for check
 
+# The lints `make lint` runs, in this order. `lint` runs every one, even after a
+# red one, then names each red one and fails (#781): a contributor sees every
+# red lint from one run. Each entry is one command; no path here holds a space,
+# so the shell splits the list into entries, and the one entry with an argument
+# is quoted to stay whole.
+LINTS := tests/lint/run.sh \
+         tests/lint/run-version-declarations.sh \
+         tests/lint/run-fixture-filter.sh \
+         tests/lint/run-fixture-headers.sh \
+         tests/lint/run-markdown-anchors.sh \
+         tests/lint/run-prose-pointers.sh \
+         tests/lint/run-agents-layout.sh \
+         tests/lint/run-section-sign.sh \
+         tests/lint/run-texlive-digest.sh \
+         tests/lint/run-testphase-keys.sh \
+         tests/lint/run-module-graph.sh \
+         tests/lint/run-accented-spellings.sh \
+         tests/lint/run-manual-names.sh \
+         tests/lint/run-name-coverage.sh \
+         tests/lint/run-manual-examples.sh \
+         tests/lint/run-token-values.sh \
+         tests/lint/run-text-guards.sh \
+         tests/lint/run-list-remnant.sh \
+         tests/lint/run-smoke-verdicts.sh \
+         tests/lint/run-commit-msg-hook.sh \
+         tests/lint/run-docs-only.sh \
+         tests/lint/run-shellcheck.sh \
+         'tests/check-parallel.sh --self-test'
+
 lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, and the check-parallel controls
-	tests/lint/run.sh
-	tests/lint/run-version-declarations.sh
-	tests/lint/run-fixture-filter.sh
-	tests/lint/run-fixture-headers.sh
-	tests/lint/run-markdown-anchors.sh
-	tests/lint/run-prose-pointers.sh
-	tests/lint/run-agents-layout.sh
-	tests/lint/run-section-sign.sh
-	tests/lint/run-texlive-digest.sh
-	tests/lint/run-testphase-keys.sh
-	tests/lint/run-module-graph.sh
-	tests/lint/run-accented-spellings.sh
-	tests/lint/run-manual-names.sh
-	tests/lint/run-name-coverage.sh
-	tests/lint/run-manual-examples.sh
-	tests/lint/run-token-values.sh
-	tests/lint/run-text-guards.sh
-	tests/lint/run-list-remnant.sh
-	tests/lint/run-smoke-verdicts.sh
-	tests/lint/run-commit-msg-hook.sh
-	tests/lint/run-docs-only.sh
-	tests/lint/run-shellcheck.sh
-	tests/check-parallel.sh --self-test
+	@red=; \
+	for lint in $(LINTS); do \
+	  printf '%s\n' "$$lint"; \
+	  $$lint || red="$$red|$$lint"; \
+	done; \
+	if [ -n "$$red" ]; then \
+	  printf '\nRed lints:\n'; \
+	  printf '%s\n' "$${red#|}" | tr '|' '\n' | sed 's/^/  /'; \
+	  exit 1; \
+	fi
 
 regression: ## Module regression suite (l3build check); TEST=<name> runs one test
 	l3build check $(TEST)

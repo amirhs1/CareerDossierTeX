@@ -1027,9 +1027,11 @@ fails when one is missing, orphaned, or has drifted from the published text.
 
 `make lint` — `tests/lint/run.sh` and its sibling scripts, all in one
 sub-second slot. Every one reads text and needs no TeX, which is why CI runs
-them on a bare runner. `tests/lint/fixtures/` holds each lint's own self-test
-fixtures and is canonical for that set; they are lint input, never compiled, and
-not part of the Work.
+them on a bare runner. `LINTS` in the `Makefile` lists them in the order they
+run. A red lint does not stop the run: every lint runs, then `make lint` names
+each red one under `Red lints:` and fails (#781). `tests/lint/fixtures/` holds
+each lint's own self-test fixtures and is canonical for that set; they are lint
+input, never compiled, and not part of the Work.
 
 ### Option lint
 
