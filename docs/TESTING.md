@@ -1033,7 +1033,8 @@ checkout are unclassified. An exit status other than 0, 1, or 2 fails the lint.
 ### Shell-harness lint
 
 `tests/lint/run-shellcheck.sh` — shellcheck at `-S warning` over every runner
-and helper in `tests/`.
+and helper in `tests/`, and over `.githooks/commit-msg`, which it names because
+the hook has no `.sh` suffix.
 
 ## Visual review targets
 

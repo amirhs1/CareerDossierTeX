@@ -55,7 +55,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 
-echo "== shellcheck (the shell harness under tests/) =="
+echo "== shellcheck (the shell harness under tests/, and .githooks/commit-msg) =="
 
 # A check that could not be performed is not a check that passed -- the #398
 # rule this repository applies everywhere else, and the shape
@@ -78,8 +78,11 @@ echo "  $(shellcheck --version | awk '/^version:/ { print "shellcheck " $2 }')"
 
 cd "$root" || exit 1
 
+# The commit-msg hook is shell too, and runs on every commit, but it has no
+# `.sh` suffix for `find` to match, so it is named here (#745).
 fail=0
-if find tests -name '*.sh' -print0 | xargs -0 shellcheck -x -S warning; then
+if { find tests -name '*.sh' -print0; printf '%s\0' .githooks/commit-msg; } \
+     | xargs -0 shellcheck -x -S warning; then
   echo "  no findings"
 else
   fail=1
