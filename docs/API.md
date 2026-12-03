@@ -63,12 +63,12 @@ Every name that begins with `CDossier` or `MakeCDossier` is public, whether or
 not the manual documents it, an example uses it, or a test covers it. That is
 the rule [#242](https://github.com/amirhs1/CareerDossierTeX/issues/242)
 settled: three public-prefixed names that nobody had meant to publish were
-public all the same, so making them private took a `docs/MIGRATION.md` entry,
+public all the same, so making them private took an upgrade-notes entry,
 like any other removal.
 
 A name spelled `\__cdossier_<module>_…` is private and carries no promise: any
 release may rename or remove it, with no deprecation cycle and no
-`docs/MIGRATION.md` entry. That holds although the Work's own files call one
+upgrade-notes entry. That holds although the Work's own files call one
 another's private names; the coupling is internal to the Work, not an
 interface. A private rename owes users nothing, but it is not free of risk.
 Outside `\ExplSyntaxOn` a private name splits into `\_` and ordinary text and
@@ -88,7 +88,7 @@ A version number has the major, minor, and patch parts of
 says what each may carry here. Each row names the lowest release that may carry
 a change; a higher one may carry it too.
 
-| Change | Lowest release | In `docs/MIGRATION.md` |
+| Change | Lowest release | In the manual's upgrade notes |
 | --- | --- | --- |
 | Remove or rename a public name | major, after the [deprecation cycle](#the-deprecation-cycle) | an entry |
 | Deprecate a public name | minor | an entry |
@@ -100,7 +100,7 @@ a change; a higher one may carry it too.
 
 A change to output with no name changing is not a deprecation: nothing warns,
 and nothing is removed. Its notice is the release's line under
-[`MIGRATION.md`, "Status"](MIGRATION.md#status), which says whether a document
+"Status" in the manual's section "Upgrading from an earlier release", which says whether a document
 needs a source edit and whether it reflows. `v0.6.0` and `v0.7.0` each reflowed
 every document and said so there.
 
@@ -119,9 +119,9 @@ works, and warns, in every `v1.x` release from then on, and `v2.0.0` is the
 earliest release that may remove it. Splitting, retiring, or making private a
 public name removes the old name, so it takes the same cycle.
 
-### What a `docs/MIGRATION.md` entry adds
+### What an upgrade-notes entry adds
 
-[`CONTRIBUTING.md`, "Update `MIGRATION.md` when:"](../CONTRIBUTING.md#update-migrationmd-when)
+[`CONTRIBUTING.md`, "Update the manual's upgrade notes when:"](../CONTRIBUTING.md#update-the-manuals-upgrade-notes-when)
 gives the shape of an entry. The policy adds two requirements:
 
 - A deprecation entry names the old name, the new name, the release that
@@ -136,8 +136,8 @@ gives the shape of an entry. The policy adds two requirements:
 
 ### Where a change is recorded
 
-- `docs/MIGRATION.md`, in the pull request that makes the change, as the table
-  above requires.
+- The manual's section "Upgrading from an earlier release", in the pull
+  request that makes the change, as the table above requires.
 - `doc/careerdossier.tex`, in the same pull request, for any change to the
   public interface.
 - `CHANGELOG.md` records every user-visible change, but no pull request writes
@@ -148,7 +148,8 @@ gives the shape of an entry. The policy adds two requirements:
 ### Where the rules come from
 
 Four changes before `v1.0.0` set the practice these rules describe. Each was
-recorded in `docs/MIGRATION.md`, and none had a policy to follow.
+recorded in the upgrade notes, at the time `docs/MIGRATION.md`, and none had a
+policy to follow.
 
 - `v0.6.0` removed `density=compact|standard` from the resume and the CV, so
   passing it stops with an unknown-option error

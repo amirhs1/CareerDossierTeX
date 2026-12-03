@@ -17,7 +17,8 @@ Read:
   public interface — build it with `make manual`;
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module boundaries;
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) for release scope;
-- [`docs/MIGRATION.md`](docs/MIGRATION.md) before renaming public features;
+- the manual's section "Upgrading from an earlier release" before renaming
+  public features;
 - [`docs/TESTING.md`](docs/TESTING.md) before writing or running a test;
 - [`LICENSE`](LICENSE) for the project license.
 
@@ -893,37 +894,43 @@ Update it when:
 - a feature moves between phases;
 - a milestone is completed or postponed.
 
-### Update `MIGRATION.md` when:
+### Update the manual's upgrade notes when:
 
 - a public command or key is renamed;
 - behavior changes incompatibly;
 - users need a replacement example;
 - rendered output changes with no name changing, by a fix or by a new default,
-  which takes a line under `docs/MIGRATION.md`, "Status", rather than an entry.
+  which takes a line under "Status" rather than an entry.
 
-An entry takes this shape, and belongs in the same pull request as the change it
-describes:
+The upgrade notes are the manual's section "Upgrading from an earlier release",
+in `doc/careerdossier.tex`. An entry is a `\subsubsection` under its release's
+`\subsection`, takes this shape, and belongs in the same pull request as the
+change it describes:
 
-```text
-## [0.x.0] - YYYY-MM-DD
+```latex
+\subsubsection{\cmd{OldCommand} renamed to \cmd{NewCommand}}
 
-### `\OldCommand` renamed to `\NewCommand`
+<What changes for a document: whether it needs a source edit, and whether it
+reflows.>
 
-Before:
-
+\begin{latexcode}
+% Before
 \OldCommand{...}
 
-After:
-
+% After
 \NewCommand{...}
-
-Reason: <why the change was necessary>
+\end{latexcode}
 ```
 
+The entry says what a document needs; why the change was made stays in the
+issue and pull request `CHANGELOG.md` links. A name the change removes or makes
+private also takes a line in `tests/lint/manual-retired-names.txt`, with the
+release: the manual-name lint accepts a removed name only inside this section,
+and only when that list declares it.
+
 A toolchain break is not an API rename and does not take that shape: the
-`v0.4.0` XeLaTeX-to-LuaLaTeX change is written as an upgrade guide in
-[`docs/MIGRATION.md`](docs/MIGRATION.md#upgrading-to-v040-xelatex--lualatex)
-instead. The stability policy both serve is in
+`v0.4.0` XeLaTeX-to-LuaLaTeX change is written as an upgrade guide, the
+manual's "`v0.4.0`: XeLaTeX to LuaLaTeX", instead. The stability policy both serve is in
 [`docs/API.md`](docs/API.md#stability-policy).
 
 ### Update `CHANGELOG.md` when:

@@ -50,6 +50,20 @@ are lint input and are never compiled.
 | `manualfixture-nonames.tex` | public names | `NO NAMES FOUND` |
 | `manualfixture-version.tex` | declared release | `VERSION MISMATCH` |
 | `manualfixture-documented.tex` | documented names | varies with the backlog below |
+| `manualfixture-retired.tex` | public names, with `manual-retired-fixture.txt` | `OK` |
+| `manualfixture-retired-outside.tex` | public names, with `manual-retired-fixture.txt` | `RETIRED NAME OUTSIDE THE UPGRADE SECTION` |
+| `manualfixture-retired-stale.tex` | public names, with `manual-retired-fixture.txt` | `STALE RETIRED ENTRY` |
+| `manualfixture-retired-unknown.tex` | public names, with `manual-retired-fixture.txt` | `UNKNOWN NAME` |
+| `manualfixture-retired-defined.tex` | public names, with `manual-retired-defined.txt` | `RETIRED NAME DEFINED IN THE WORK` |
+| `manualfixture-retired.tex` | public names, with `manual-retired-malformed.txt` | `MALFORMED RETIRED ENTRY` |
+| `manualfixture-ok.tex` | public names, with a list that does not exist | `NO RETIRED LIST` |
+
+The public-names check reads a list of retired names, each allowed only in the
+manual's section "Upgrading from an earlier release". A fixture reads a fixture
+list, never `tests/lint/manual-retired-names.txt`: `manual-retired-none.txt`,
+which declares none, unless the table names another. `manual-retired-fixture.txt`
+declares one name that exists in no file of the Work, and
+`manual-retired-defined.txt` declares `\CDossierSetup`, which the Work defines.
 
 `manualfixture-ok.tex` declares no release of its own. Its version and date are
 the placeholders `@WORK-VERSION@` and `@WORK-DATE@`, which the self-check

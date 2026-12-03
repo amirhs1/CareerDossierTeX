@@ -1,0 +1,2 @@
+# A retired list with no entries, for the fixtures that drive the other
+# verdicts of check (2). A list of none is valid; a missing list is not.

@@ -1,0 +1,44 @@
+# Public names a release removed or made private, each with that release.
+#
+# tests/lint/run-manual-names.sh reads this list. The manual may name a listed
+# name only inside its section "Upgrading from an earlier release", where an
+# upgrade recipe has to name the old spelling; anywhere else the lint fails,
+# and it fails if the Work defines a listed name again or the manual no longer
+# mentions it. One entry per line: the name without its backslash, then the
+# release. CONTRIBUTING.md, "Update the manual's upgrade notes when", says when
+# an entry is added.
+
+# v0.12.0
+CDossierLinkColor                v0.12.0
+CDossierListOrphanPenalty        v0.12.0
+
+# v0.8.0
+CDossierPrimaryColor             v0.8.0
+CDossierSizeTitle                v0.8.0
+
+# v0.7.0: the v0.6.0 vertical-spacing names the rename replaced
+CDossierAfterHeaderBlockSkip     v0.7.0
+CDossierAfterSalutationSkip      v0.7.0
+CDossierBlockSkip                v0.7.0
+CDossierEntryAboveSkip           v0.7.0
+CDossierEntryBelowSkip           v0.7.0
+CDossierEntryGapSkip             v0.7.0
+CDossierHeaderAboveSkip          v0.7.0
+CDossierHeaderBelowSkip          v0.7.0
+CDossierHeaderMetaGapSkip        v0.7.0
+CDossierHeaderNameGapSkip        v0.7.0
+CDossierItemSepSkip              v0.7.0
+CDossierListEdgeSkip             v0.7.0
+CDossierParSkip                  v0.7.0
+CDossierSectionAboveSkip         v0.7.0
+CDossierSectionBelowSkip         v0.7.0
+CDossierSectionRuleSkip          v0.7.0
+CDossierSignatureSkip            v0.7.0
+
+# v0.7.0: three vertical-spacing names retired, and three made private
+CDossierLetterheadBelowSkip      v0.7.0
+CDossierRecordEntryBelowSkip     v0.7.0
+CDossierSharedHeaderAboveSkip    v0.7.0
+CDossierApplyBodySize            v0.7.0
+CDossierApplyGeometry            v0.7.0
+MakeCDossierPageFurniture        v0.7.0

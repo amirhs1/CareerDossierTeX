@@ -11,7 +11,7 @@
 % reaching no consumer. The link-colour switch was retired in #727 for the same
 % reason: links take their colour from the name `cdossier-link', which the
 % `link-color-reaches-the-hyperref-hook' test below still asserts. See
-% docs/MIGRATION.md.
+% the manual's section "Upgrading from an earlier release".
 %
 % Existence alone does not catch a token that nothing calls: #255 found the
 % same shape in the spacing fixtures, where 17 of 25 tokens were reported
