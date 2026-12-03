@@ -231,6 +231,14 @@
 %% BibLaTeX's own default heading and no unrelated heading is redefined.
 \cs_if_exist:NT \CDossierSection
   { \defbibheading { bibliography } [ \refname ] { \CDossierSection {#1} } }
+%% The same for `subbibliography', with the class's second heading level
+%% (#741). Without it the heading fell back to the article class's
+%% \subsection*, in the bold body face and taller than \CDossierSection.
+\cs_if_exist:NT \CDossierSubsection
+  {
+    \defbibheading { subbibliography } [ \refname ]
+      { \CDossierSubsection {#1} }
+  }
 
 %% ---------------------------------------------------------------------------
 %% Preferred-author emphasis.
