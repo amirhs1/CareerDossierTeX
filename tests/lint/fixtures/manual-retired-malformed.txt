@@ -1,0 +1,2 @@
+# An entry whose release is not of the form v0.1.0.
+CDossierFixtureRetiredSkip   0.1
