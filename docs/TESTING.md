@@ -497,16 +497,21 @@ is the only reason to put a tagged fixture in this suite.
 ### Example property test
 
 `make example-test` — `tests/examples/run.sh` builds every `.tex` file under
-`examples/` except the two profiles, which are inputs, and checks five
-properties the suites already assert on their fixtures: the build succeeds; the
-log carries no warning or overfull box outside the smoke runner's allowlist;
-Biber's log, where there is one, carries no `WARN` or `ERROR`; the extracted
-text is not empty and holds no U+FFFD or Private Use Area code point; and the
-PDF carries no `/ActualText`. It finds the examples on disk, so a new one is
-checked without being registered, and `templates/` joins the search once it
-exists (#280). It takes no baseline from an example, for the reason
-`tests/bibliography/run.sh` gives (#319). `make check` dispatches it in place
-of `examples`, which only builds (#780).
+`examples/` except the two profiles, which are inputs, and checks six
+properties, the first five of which the suites already assert on their
+fixtures: the build succeeds; the log carries no warning or overfull box
+outside the smoke runner's allowlist; Biber's log, where there is one, carries
+no `WARN` or `ERROR`; the extracted text is not empty and holds no U+FFFD or
+Private Use Area code point; and the PDF carries no `/ActualText`. Sixth, a
+second build into another directory is byte-identical to the first. Both builds
+run under a fixed `SOURCE_DATE_EPOCH` and a fixed random seed: the seed is what
+makes a tagged example reproducible, since tagpdf draws a random namespace
+identifier that the date does not fix; the runner's header records the
+measurement. It finds the examples on disk, so a new one is checked without
+being registered, and `templates/` joins the search once it exists (#280). It
+takes no baseline from an example, for the reason `tests/bibliography/run.sh`
+gives (#319). `make check` dispatches it in place of `examples`, which only
+builds (#780).
 
 ### Extraction round-trip test
 

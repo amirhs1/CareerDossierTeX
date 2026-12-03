@@ -17,7 +17,9 @@
 #      (tests/bibliography/run.sh);
 #   4. its extracted text is not empty and holds no U+FFFD or Private Use Area
 #      code point (tests/extraction/run.sh, through tests/lib/text.sh);
-#   5. its PDF carries no /ActualText span (tests/extraction/run.sh, #72).
+#   5. its PDF carries no /ActualText span (tests/extraction/run.sh, #72);
+#   6. a second build of it, from the same sources into another directory,
+#      is byte-identical to the first (#780).
 #
 # WHAT IT DELIBERATELY DOES NOT DO
 #
@@ -40,6 +42,19 @@
 # The build is uncompressed, so property 5 can read the PDF with grep, as
 # tests/extraction/run.sh does; compression changes no rendered or extracted
 # text.
+#
+# REPRODUCIBILITY, AND WHAT IT TAKES
+#
+# Both builds of property 6 run under a fixed SOURCE_DATE_EPOCH, which fixes
+# the PDF's /CreationDate, /ModDate, and /ID, and under a fixed random seed.
+# The seed is needed for a tagged document only: tagpdf names its user
+# namespace with a UUID drawn by \int_rand, and the engine's seed follows
+# the clock whatever SOURCE_DATE_EPOCH or FORCE_SOURCE_DATE says. Measured on
+# 2026-12-02 on macOS with TeX Live 2026: under the date alone, ten examples
+# built identically and letter-industry, the one with tagging=on, differed
+# by 30 bytes in that UUID; with the seed as well, all eleven were identical.
+# So the check holds for a user who fixes both, not for one who sets only
+# SOURCE_DATE_EPOCH on a tagged document.
 #
 # Run from anywhere.
 set -uo pipefail
@@ -87,7 +102,8 @@ if ! command -v pdftotext > /dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$out" || exit 1
+again="$out/again"
+mkdir -p "$out" "$again" || exit 1
 
 # The glyph guard (#693): one small build that must prove it typeset real
 # glyphs, so a nullfont run cannot pass property 4 with text it never set.
@@ -96,6 +112,8 @@ mkdir -p "$out" || exit 1
 fanout_warm_fonts "$root/build/glyph-guard/example-test" || exit 1
 
 uncompressed='\pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0'
+pretex="$uncompressed \\setrandomseed 1"
+export SOURCE_DATE_EPOCH=1700000000
 fail=0
 checked=0
 
@@ -106,7 +124,7 @@ for tex in "${examples[@]}"; do
 
   # 1. It builds.
   if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
-       -usepretex="$uncompressed" -output-directory="$out" "$tex" \
+       -usepretex="$pretex" -output-directory="$out" "$tex" \
        > "$out/$base.stdout" 2>&1; then
     echo "  BUILD FAILED (see $out/$base.log)"
     fail=1
@@ -175,6 +193,21 @@ for tex in "${examples[@]}"; do
     bad=1
   else
     echo "  no /ActualText spans"
+  fi
+
+  # 6. A second build, into a directory of its own, is byte-identical.
+  if ! latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
+       -usepretex="$pretex" -output-directory="$again" "$tex" \
+       > "$again/$base.stdout" 2>&1; then
+    echo "  SECOND BUILD FAILED (see $again/$base.log)"
+    bad=1
+  elif cmp -s "$out/$base.pdf" "$again/$base.pdf"; then
+    echo "  second build byte-identical"
+  else
+    n="$(cmp -l "$out/$base.pdf" "$again/$base.pdf" 2>/dev/null | wc -l | tr -d ' ')"
+    echo "  NOT REPRODUCIBLE: two builds differ in $n bytes"
+    echo "    ($out/$base.pdf, $again/$base.pdf)"
+    bad=1
   fi
 
   [ "$bad" -eq 0 ] || fail=1
