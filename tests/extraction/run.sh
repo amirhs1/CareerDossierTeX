@@ -178,7 +178,7 @@ compare_to_baseline() { # <baseline> <observed text> <slot>
 }
 
 # Well-formedness of the extracted text, independent of any baseline (issue
-# #514). `docs/ATS-EXTRACTION.md` "What ATS-friendly means" requires the
+# #514). `ARCHITECTURE.md`, "What ATS-friendly means", requires the
 # extracted text to carry the intended Unicode characters, and names the
 # replacement character and Private Use Area code points among the things it
 # must not contain instead.
@@ -219,7 +219,7 @@ check_wellformed() { # <what> <text>
       echo "    replacement (U+FFFD) or Private Use Area (U+E000-U+F8FF) code"
       echo "    points. A page that renders correctly can still extract this"
       echo "    way through a wrong or absent ToUnicode entry, which is why no"
-      echo "    log warning accompanies it. See docs/ATS-EXTRACTION.md"
+      echo "    log warning accompanies it. See ARCHITECTURE.md"
       echo "    \"What ATS-friendly means\" and issue #514."
       return 1
       ;;

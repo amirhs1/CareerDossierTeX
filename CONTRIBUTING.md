@@ -639,9 +639,9 @@ templates use: the path, a comma, and the heading in double quotes. The same
 form cites a heading at any depth.
 
 ```text
-Correct:   `docs/ATS-EXTRACTION.md`, "Dates and right alignment"
-Incorrect: `docs/ATS-EXTRACTION.md` <U+00A7>3.4
-Incorrect: `docs/ATS-EXTRACTION.md` <U+00A7> "Dates and right alignment"
+Correct:   `ARCHITECTURE.md`, "Dates and right alignment"
+Incorrect: `ARCHITECTURE.md` <U+00A7>3.4
+Incorrect: `ARCHITECTURE.md` <U+00A7> "Dates and right alignment"
 ```
 
 `<U+00A7>` stands for the section sign, which no tracked file contains (see
@@ -709,20 +709,17 @@ does not.
 - module responsibilities change;
 - dependency direction changes;
 - a new shared package is introduced;
-- language, testing, or build strategy changes.
-
-### Update `ATS-EXTRACTION.md` when:
-
-It holds the design rules for extraction, tagging, and fonts — what the output
-has to do and why — and no fixture, baseline, procedure, or recorded result.
-Update it when:
-
+- language, testing, or build strategy changes;
 - the reading order a document must extract in changes;
 - a rule about the text layer, its Unicode mapping, or copy-paste integrity
   changes;
 - what tagged structure is required to say, or what a validator result is taken
   to license, changes;
 - a font or ligature policy that extraction depends on changes.
+
+The last four belong to its section "Text extraction and tagging", which holds
+the design rules for extraction, tagging, and fonts — what the output has to do
+and why — and no fixture, baseline, procedure, or recorded result.
 
 ### Update `tests/README.md` when:
 

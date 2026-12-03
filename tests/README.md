@@ -710,7 +710,7 @@ and location to the end of the page's text, after the whole inline section.
 toolkit emits every heading's cells in logical order and tags them, which is
 why the readers that trust the written order get it right and the one that
 rebuilds the page from geometry can get it wrong. The same geometry imposes
-the `0.25` floor on the list opening edge (#219): `docs/ATS-EXTRACTION.md`,
+the `0.25` floor on the list opening edge (#219): `ARCHITECTURE.md`,
 "Dates and right alignment" explains the mechanism and `ARCHITECTURE.md`,
 "File responsibilities" records the floor, so this file does not restate
 either.
@@ -745,7 +745,7 @@ exists to catch (#509).
 Alongside the comparison, each fixture's text is asserted **well-formed**: no
 replacement character (`U+FFFD`) and no Private Use Area code point
 (`U+E000`–`U+F8FF`), the properties
-[`docs/ATS-EXTRACTION.md`](../docs/ATS-EXTRACTION.md#what-ats-friendly-means-and-the-layout-rules-that-follow)
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#what-ats-friendly-means-and-the-layout-rules-that-follow)
 requires of extracted text. The scan runs over the text captured this
 run *and* over the committed baselines, because those are different claims — a
 baseline regenerated over a defect would otherwise be blessed, and every later
@@ -773,8 +773,8 @@ fixtures, which is also what a guard that cannot fire would do (#514).
 
 Part of the extraction suite: the committed `*.expected.txt` baselines fix the
 order in which text extracts, so a reflow that changes reading order fails even
-when every character is still present. `docs/ATS-EXTRACTION.md` is canonical for
-what that order must be.
+when every character is still present. `ARCHITECTURE.md`, "Text extraction and
+tagging", is canonical for what that order must be.
 
 ### Real portal acceptance
 
@@ -950,7 +950,7 @@ establish that both will.
 up extraction whitespace inside a visual line and reassembles exactly when it
 wraps, reading `pdftotext -bbox` coordinates via `link-token-check.awk`.
 Fixtures declare `% LINKTOKEN:` and optionally `% LINKEXPECT: split` for a
-negative control. `docs/ATS-EXTRACTION.md`, "Copy-paste integrity", is canonical
+negative control. `ARCHITECTURE.md`, "Copy-paste integrity", is canonical
 for the extractor behaviour behind it.
 
 ### Default-path metadata suite

@@ -301,7 +301,7 @@
     %% below it silently breaks extraction on both classes at once; the three
     %% `*-entry-dates-*' fixtures in tests/extraction/ catch it, and this
     %% relation states the bound they enforce. See
-    %% docs/ATS-EXTRACTION.md#dates-and-right-alignment.
+    %% ARCHITECTURE.md#dates-and-right-alignment.
     %%
     %% The 2 sp tolerance is the rounding artefact documented above: the token is
     %% rounded to a whole scaled point independently of the comparison value, so

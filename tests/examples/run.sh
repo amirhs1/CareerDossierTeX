@@ -176,7 +176,7 @@ for tex in "${examples[@]}"; do
       0)
         echo "  MALFORMED EXTRACTED TEXT:"
         printf '%s\n' "$report" | sed 's/^/    /'
-        echo "    See docs/ATS-EXTRACTION.md and issue #514."
+        echo "    See ARCHITECTURE.md and issue #514."
         bad=1
         ;;
       *)

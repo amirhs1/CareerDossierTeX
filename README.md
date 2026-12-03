@@ -475,8 +475,7 @@ gate, not the stage where feature tests are first created. See
 ## Documentation
 
 - [`doc/careerdossier.tex`](doc/careerdossier.tex): the PDF manual — public classes, options, keys, commands, environments, tokens, and errors. Build it with `make manual`, or take `careerdossier.pdf` from a release
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design
-- [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md): design guidance for ATS-safe output and text extraction (reference material, not shipped-behavior docs)
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design, including the text-extraction and tagging rules
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request workflow, and the names each takes
 - [`tests/README.md`](tests/README.md): the test suites, review targets, and coverage expectations
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never in a public issue

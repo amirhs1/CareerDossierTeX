@@ -258,7 +258,7 @@ text_page() {
 # The well-formedness half. Every predicate above asks whether the extracted
 # text matches something expected; this one asks whether it is *valid at all* --
 # free of the replacement character U+FFFD and of any Private Use Area code
-# point U+E000-U+F8FF. `docs/ATS-EXTRACTION.md` "What ATS-friendly means"
+# point U+E000-U+F8FF. `ARCHITECTURE.md`, "What ATS-friendly means",
 # names both as things extracted text must not contain, and until #514
 # neither was asserted anywhere.
 #
