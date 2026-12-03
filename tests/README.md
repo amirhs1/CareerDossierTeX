@@ -335,7 +335,7 @@ measure the same two heading texts, `Experience` (a descender) and
 `Research Vision` (none), because the prose white below a heading depends on its
 glyphs and the record rule-to-body white does not. Each row says `within` when
 the record white lies inside the prose band and within one grid step of its
-midpoint, the tolerance `docs/ARCHITECTURE.md`, "Record and prose section
+midpoint, the tolerance `ARCHITECTURE.md`, "Record and prose section
 headings render alike", states. Otherwise it says `OUTSIDE`. The run does not
 fail on `OUTSIDE`.
 
@@ -711,7 +711,7 @@ toolkit emits every heading's cells in logical order and tags them, which is
 why the readers that trust the written order get it right and the one that
 rebuilds the page from geometry can get it wrong. The same geometry imposes
 the `0.25` floor on the list opening edge (#219): `docs/ATS-EXTRACTION.md`,
-"Dates and right alignment" explains the mechanism and `docs/ARCHITECTURE.md`,
+"Dates and right alignment" explains the mechanism and `ARCHITECTURE.md`,
 "File responsibilities" records the floor, so this file does not restate
 either.
 
@@ -1162,7 +1162,7 @@ agreement.
 `tests/lint/run-testphase-keys.sh` — no Work file but
 `careerdossier-components.sty` names one of the six vertical-space keys
 `latex-lab-testphase-block.sty` declares for its block templates, in code or in
-a comment (#478). `docs/ARCHITECTURE.md`, "Testphase interfaces stay behind one
+a comment (#478). `ARCHITECTURE.md`, "Testphase interfaces stay behind one
 wrapper", gives the rule and why the stable tagpdf API is exempt. The Work
 files are read from `manifest.txt`. Four controls run the same search: over the
 owner with its exemption lifted, which must hit, and over three fixtures
@@ -1179,7 +1179,7 @@ declarations in each file's header (#731). Every Work file names, before its
 (`%% Reads:`), with `none` for an empty list. The lint has three rules: a
 call to another module's private name that its owner does not offer, an
 outside internal (a name with `@`) read where it is not declared, and a
-`\RequirePackage` edge against the direction `docs/ARCHITECTURE.md`, "Module
+`\RequirePackage` edge against the direction `ARCHITECTURE.md`, "Module
 graph and data flow", sets, which includes any Work file loading `biblatex` or
 `careerdossier-biblatex.sty`. It also fails a declaration that no longer
 matches the code: an offer that is not defined or that no other file uses, and
