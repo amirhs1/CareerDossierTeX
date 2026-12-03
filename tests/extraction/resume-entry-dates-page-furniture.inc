@@ -2,13 +2,7 @@
 % resume-entry-dates-page-furniture.tex and resume-entry-dates-default-medium.tex,
 % which differ only in their `medium' class option; each wrapper states its
 % own purpose.
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Accessibility Engineer},
-  email    = {ada@example.com},
-  phone    = {+1 416 555 0142},
-  website  = {example.com/ada},
-}
+\input{profile-accessibility-engineer.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection{Experience}
