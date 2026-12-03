@@ -444,7 +444,7 @@ tests/layout/run.sh --list
 tests/layout/run.sh --list two-page
 ```
 
-Three properties make this safe to trust:
+Four properties make this safe to trust:
 
 - **With no selector, nothing changed.** `make check` and every CI job that
   runs invoke the suites unscoped and run exactly what they ran before. A
