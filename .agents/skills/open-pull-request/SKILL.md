@@ -49,7 +49,10 @@ description: Open a draft GitHub pull request whose body is the full report, and
    read it back with `gh pr view`:
    `gh pr create --draft --base main --title "<title>" --label <labels> --assignee amirhs1 --milestone "<milestone>" --project "<project title>" --body-file <file>`.
    Leave out `--milestone` when the focused issue has none. Never mark it
-   ready or merge it.
+   ready or merge it. When the pull request closes several issues, this step
+   and the next read "the focused issue" as
+   `.agents/skills/project-metadata/reference.md`, "Project field values",
+   says.
 7. Set its fields with `project-metadata`: the focused issue's `Phase` and
    `Priority`, the in-progress `Status`, and `Size` scored from the diff; when
    the pull request closes only the focused issue, that issue takes the `Size`

@@ -19,7 +19,7 @@ Read:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) for release scope;
 - the manual's section "Upgrading from an earlier release" before renaming
   public features;
-- [`docs/TESTING.md`](docs/TESTING.md) before writing or running a test;
+- [`tests/README.md`](tests/README.md) before writing or running a test;
 - [`LICENSE`](LICENSE) for the project license.
 
 Do not implement a planned feature as though it is already part of the current release. Confirm that it belongs to the active milestone.
@@ -456,24 +456,14 @@ Build every supported example:
 make
 ```
 
-Run every suite CI runs on a pull request that is not docs-only — the static
-lint, the module regression suite, extraction, smoke, layout, the focused
-BibLaTeX/Biber fixture, the link copy-paste, default-path metadata, and
-link-annotation suites, and the tagged-structure fixtures — plus all supported
-example builds. `make check` runs them all, except on a docs-only change, where
-it runs only the lints and says so; "The full run, and the serial path" below
-has the rule and the `FULL=1` override. It is optional: the required checks CI
-runs are the gate ("What actually gates a merge"):
-
-```bash
-make check
-```
-
 Clean generated files afterwards:
 
 ```bash
 make clean
 ```
+
+`tests/README.md`, "Running the harness", says how to run every suite with
+`make check`, scope one while you iterate, and run its fixtures concurrently.
 
 `make help` is the authoritative target list, and the `Makefile`'s
 `CHECK_TARGETS` variable — which both `check` and `check-serial` dispatch — is
@@ -486,7 +476,8 @@ A local check and the matching CI job are equivalent, but not textually
 identical. Most jobs run the same `make` target you would; `extraction`,
 `tagging`, `smoke`, and `layout` invoke `tests/<suite>/run.sh` directly and
 `regression` runs a bare `l3build check` — in each case the same command the
-target itself wraps, with the empty selector described below. `smoke`,
+target itself wraps, with no selector (`tests/README.md`, "Scoping a suite while
+you iterate"). `smoke`,
 `layout`, and `tagging` also pass `--jobs "$(nproc)"`, which the targets pass
 only when you set `JOBS`. If you change a command in one place, change it in
 the other.
@@ -505,163 +496,6 @@ And `ctan` builds the release archive — a release-time action rather than a
 per-pull-request one, which is why `ctan-lint` checks the configuration on every
 run while the target itself is called for by
 [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md#building-the-archive).
-
-### The full run, and the serial path
-
-`make check` runs its twelve targets four at a time — about four minutes on the
-maintainer's machine where `check-serial` takes seven, as orientation rather
-than a figure to plan around. A push does not need it: the required checks CI
-runs on every pull request are the gate ("What actually gates a merge" below).
-The full local run, `make check FULL=1`, is due before a release and after you
-update TeX Live, because it tests the TeX Live on your machine, where CI tests
-one pinned image; `AGENTS.md`, "Commands", states the rule. Set the worker
-count with `JOBS`, or take the deterministic path instead:
-
-```bash
-make check                     # the full run: twelve targets, four at a time
-make check JOBS=2              # fewer workers
-make check-serial              # one target after another
-```
-
-`check-serial` dispatches exactly the same targets in the same order and is
-worth reaching for when a parallel run reports something surprising: it removes
-scheduling as a variable in one command. `check-parallel` survives as an alias
-of `check`.
-
-On a docs-only change, `make check` dispatches only the `Makefile`'s
-`DOCS_ONLY_TARGETS`, the lint targets, because no TeX suite can fail on such a
-change (#603). The change is the working tree against its merge base with
-`origin/main`: what is committed since, staged, unstaged, and untracked.
-Docs-only means the same here as in CI: `tests/lib/docs-only.sh` holds the one
-path list, and the `changes` job in `build.yml` calls it too ("CI expectations"
-below). A scoped run names the changed paths before dispatch and closes with
-`NOT a full run`, so its transcript cannot pass for a full one.
-
-```bash
-make check FULL=1              # every target, whatever the change touches
-```
-
-Every other change runs every target, and so does a change that cannot be
-classified: no `origin/main`, not a git checkout, or a git error. A stale local
-`origin/main` can only widen the diff, so it can only cause a full run.
-`check-serial` is never scoped.
-
-Four is the default because it is the fastest value measured green. The
-`Makefile` header, where `JOBS` is defined and defaulted, owns that answer and
-the standing of `JOBS=8` — which is **unmeasured rather than barred**, so
-`make check JOBS=8` is a supported thing to run on hardware with the cores for
-it. Neither question is answered here.
-
-The driver is `tests/check-parallel.sh`. `docs/TESTING.md`, "The parallel run",
-is canonical for how it works, what it asserts beyond running the same targets,
-the two tool caches it has to prepare first, its measured speedup, its ordered
-replay of per-target output under `build/check-parallel/`, its disk cost, and
-what a scheduled run had to prove before `make check` could use it; none of that is
-repeated here beyond the orientation figure above.
-
-### Scoping a suite while you iterate
-
-A suite that only runs whole is a suite you pay for whole. A failure in the
-fiftieth of fifty-four layout fixtures used to cost the forty-nine compiles
-ahead of it — the whole suite's wall time to learn one thing — and that cost is
-what pushes a development loop towards guessing instead of checking.
-
-Five targets take an optional selector:
-
-```bash
-make regression TEST=base-diagnostics
-make smoke FIXTURE=bad-medium
-make layout FIXTURE=resume-two-page
-make extract-test FIXTURE=statement
-make tagging FIXTURE=cv-subsection
-```
-
-`TEST` is passed through to `l3build check <name>` and is an exact test name.
-`FIXTURE` is a shell glob matched anywhere in a fixture's basename, so a plain
-word behaves as a substring search (`bad-medium` selects four smoke fixtures)
-and a wildcard anchors it (`FIXTURE='resume-*'`). List the names without
-compiling anything:
-
-```bash
-tests/layout/run.sh --list
-tests/layout/run.sh --list two-page
-```
-
-Three properties make this safe to trust:
-
-- **With no selector, nothing changed.** `make check` and every CI job that
-  runs invoke the suites unscoped and run exactly what they ran before. A
-  docs-only change is the exception at the level of whole suites: `make check`
-  then runs only the lints, under "The full run, and the serial path" above, and a
-  docs-only pull request skips CI's TeX jobs, under "CI expectations".
-- **`make check` never takes a selector.** `make check` and `make check-serial`
-  run every suite unfiltered even when `TEST` or `FIXTURE` is on their command
-  line or left exported in the shell, so a leftover filter cannot turn the full
-  run into a partial one that still ends "All suites passed."
-  `tests/check-parallel.sh --self-test` asserts it for both paths.
-- **A selector that matches nothing fails the run.** Every assertion these
-  suites make is made per fixture, so a run that selected no fixture passes all
-  of them — "0 fixtures, all passed" and "the suite is clean" print the same
-  thing otherwise.
-- **A scoped run says so.** Its closing line carries the filter, the count, and
-  `NOT a full run`, so a filtered transcript cannot be pasted into a PR as
-  evidence of a full one.
-
-Scoping is a development-loop convenience and nothing more. CI's required
-checks, which run every suite unscoped, are the gate, and a scoped run is never
-evidence of a full one in the PR body. Before a push, run the local checks that
-`AGENTS.md`, "Commands", lists as the pull request gate. On a docs-only branch
-`make check` runs only the lints, under "The full run, and the serial path"
-above, the local mirror of CI's docs-only run.
-
-`make tagging` is the one whose selectable unit is not the `.tex` file but the
-fixture **group**: `resume`, `cv-subsection`, `biblatex-ua2`. A group is a base
-fixture plus the companions that assert nothing on their own — `-untagged`,
-which exists to be compared against the tagged build, and `-ua2`, which shares
-the group's `-body.inc` so a veraPDF verdict describes the output the structural
-checks assert on. Selecting those separately would let a run assert less than it
-appears to, so the twelve groups are backed by 37 `.tex` files.
-
-That suite also has gates that can be unavailable (veraPDF, MuPDF, Biber,
-PDFKit). A scoped run that selects a group whose only path is behind a missing
-gate reports it under `SELECTED BUT NOT RUN` rather than letting "not selected"
-and "selected, checked nothing" print as the same blank space.
-
-`tests/lint/run-fixture-filter.sh` holds this contract to account and runs in
-the `lint` slot; see `docs/TESTING.md`, "Option lint".
-
-### Running one suite's fixtures concurrently
-
-Scoping helps when you know which fixture you care about. When you need the
-whole of a long suite — before a push, or when the failure could be anywhere —
-`smoke`, `layout`, and `tagging` take `JOBS=N` and run that many of their own
-fixtures at once:
-
-```bash
-make smoke JOBS=4
-make layout JOBS=8 FIXTURE='resume-*'
-```
-
-**With no `JOBS` nothing changes.** Each runs exactly the fixtures it ran
-before, in the same order, with byte-identical output. CI's `smoke`, `layout`,
-and `tagging` jobs take the concurrent path instead, one fixture per core, and
-each job log ends with the accounting line that shows every fixture ran once.
-
-`JOBS` composes with `FIXTURE`, and it composes with `make check` — but the two
-layers multiply, so `check` pins the inner one to 1 and you raise it
-deliberately:
-
-```bash
-make check JOBS=4 INNER_JOBS=2
-```
-
-That pinning is why making `make check` parallel did not quietly quadruple the
-process budget along with it.
-
-`docs/TESTING.md`, "Fanning out inside a suite", is canonical for the measured
-speedups, the shared dispatcher, the accounting assertion that makes a
-concurrent run safe to believe, and the process budget; none of it is repeated
-here.
 
 The underlying invocation, if you prefer to run it directly or need to build a
 single document:
@@ -683,15 +517,13 @@ smallest test that fails without it is committed alongside it. Everything else �
 where test material lives, which kind of test a given concern takes, the
 coverage a change has to satisfy, each suite and review target in turn, how a
 baseline is regenerated, and what to read in the logs and the rendered pages
-afterwards — is stated in [`docs/TESTING.md`](docs/TESTING.md), which is
+afterwards — is stated in [`tests/README.md`](tests/README.md), which is
 canonical for all of it and is not summarized here. Read the section that covers
 what you are changing; it is reference material, not a document to read through.
 
-"Local builds" above is the other half: how to invoke a suite, how to scope one
-while you iterate, and how a target relates to its CI job. CI's required checks
-are the gate ("What actually gates a merge"), and `make check` is the full local
-run, due before a release and after a TeX Live update ("The full run, and the
-serial path").
+How to run the suites is there too, under "Running the harness"; "Local builds"
+above says how a target relates to its CI job, and "What actually gates a
+merge" says what CI requires.
 
 ## Coding conventions
 
@@ -872,7 +704,7 @@ Update it when:
   to license, changes;
 - a font or ligature policy that extraction depends on changes.
 
-### Update `TESTING.md` when:
+### Update `tests/README.md` when:
 
 - a suite, review target, fixture group, or runner selector changes;
 - a threshold, floor, or accepted exception changes;
@@ -1212,7 +1044,7 @@ silently building an unpinned `HEAD` if a fetch ever resolved differently.
 4. Inspect the full suite. A bump is expected to be behavior-neutral. If a
    `.tlg` baseline or an extraction reference changes, that is a finding to
    investigate and report — never regenerate a baseline merely to turn the
-   suite green (see `docs/TESTING.md`, "Baselines are load-bearing").
+   suite green (see `tests/README.md`, "Baselines are load-bearing").
 
 ## Release contributions
 

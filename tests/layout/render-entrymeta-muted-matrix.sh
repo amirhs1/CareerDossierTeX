@@ -338,7 +338,7 @@ fi
     printf '  %s\n' "${diagnostic_jobs[@]}"
   fi
   echo
-  echo "Review each PDF using the checklist in docs/TESTING.md."
+  echo "Review each PDF using the checklist in tests/README.md."
 } >"$output/review-record.txt"
 
 echo

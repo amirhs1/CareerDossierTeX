@@ -624,7 +624,7 @@ bare \opt{entrymeta} and any other key in the bracket are errors too.
 
 Mixing layouts by section has one consequence for extraction. Poppler's
 \texttt{pdftotext}, the reference extractor of the test suite
-(\file{docs/TESTING.md}), reads the last \opt{column} entry on each page with
+(\file{tests/README.md}), reads the last \opt{column} entry on each page with
 its dates and location after everything below it on that page. In an
 all-\opt{column} document that is only the entry's own bullets; when an
 \opt{inline} or \opt{leader} section follows on the same page, it is that whole
@@ -3881,7 +3881,7 @@ the project rather than about writing a document with it.
 \file{docs/ARCHITECTURE.md} & module boundaries, internal design, and the calibrated ratios behind the tokens \\
 \file{docs/ATS-EXTRACTION.md} & design guidance for ATS-safe output and text extraction \\
 \file{docs/ROADMAP.md} & release phases, non-goals, and what is deferred \\
-\file{docs/TESTING.md} & the test suites and coverage expectations \\
+\file{tests/README.md} & the test suites and coverage expectations \\
 \file{CONTRIBUTING.md} & issue, branch, commit, and pull-request workflow \\
 \bottomrule
 \end{longtable}

@@ -36,7 +36,7 @@ Two assertions keep the manual honest, and neither is a claim in prose.
 `tests/lint/run-manual-names.sh`, which `make lint` runs, fails the build if the
 manual documents a private LaTeX3 name, if it documents a public name that
 appears in no file of the Work, or if the release it declares disagrees with the
-one the Work declares. `docs/TESTING.md`, "Manual-name lint", states what
+one the Work declares. `tests/README.md`, "Manual-name lint", states what
 it does and does not check.
 
 ## What is still here
@@ -78,7 +78,7 @@ site the rename missed fails silently. Regression coverage, not a deprecation
 cycle, is what protects those call sites. Each Work file's header also
 declares which of its private names other Work files use, and `make lint`
 fails a call across modules that the owner does not declare
-(`docs/TESTING.md`, "Module-graph lint"), so a call site in another file that
+(`tests/README.md`, "Module-graph lint"), so a call site in another file that
 a rename missed fails there too.
 
 ### Which release may carry which change
