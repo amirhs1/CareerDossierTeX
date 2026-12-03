@@ -47,7 +47,7 @@ careerdossier-biblatex.sty  ──optional──▶  biblatex / Biber
 ```
 
 Loading order may differ where an implementation requires it; the direction may
-not. `make lint` checks it (`docs/TESTING.md`, "Module-graph lint"): a module
+not. `make lint` checks it (`tests/README.md`, "Module-graph lint"): a module
 loads only modules above it in this tree, and no Work file loads
 `careerdossier-biblatex.sty` or `biblatex`. No shared package depends on a class. `careerdossier-biblatex.sty` is the
 one optional edge, and `careerdossier-cv.cls` must not load it or `biblatex` —
@@ -266,7 +266,7 @@ interface would cost a layer and buy nothing.
 
 `tests/lint/run-testphase-keys.sh` enforces the first half: no Work file but
 `careerdossier-components.sty` names a LaTeX Lab block-template vertical-space
-key, in code or in a comment. `docs/TESTING.md`, "Testphase key lint", lists
+key, in code or in a comment. `tests/README.md`, "Testphase key lint", lists
 the keys and the controls.
 
 #### Boundary ownership
@@ -418,7 +418,7 @@ differs: its `fontsize` and `margin` defaults, its own options (`family`,
 The owning packages keep their own declarations, so each package still
 validates what it receives and works without a class. A value list therefore
 lives in two places, the generator and the owning package, and the option lint
-compares them (`docs/TESTING.md`, "Option lint"). `paper` has no owning
+compares them (`tests/README.md`, "Option lint"). `paper` has no owning
 package: the generator is its only declaration.
 
 The record structure the two record classes share follows the same pattern

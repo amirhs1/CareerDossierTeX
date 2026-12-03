@@ -200,7 +200,7 @@ else
     printf '%s\n' "$hits" | sed 's/^/  /'
     echo
     echo "  Declare each name in its file's header, or remove the edge;"
-    echo "  docs/TESTING.md, \"Module-graph lint\", gives the format."
+    echo "  tests/README.md, \"Module-graph lint\", gives the format."
     fail=1
   else
     echo "  ok: ${#work[@]} files, every crossing declared and every edge downward"
