@@ -16,7 +16,8 @@ Read:
 - the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex), for the
   public interface — build it with `make manual`;
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) for module boundaries;
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) for release scope;
+- the [milestones](https://github.com/amirhs1/CareerDossierTeX/milestones) for
+  release scope;
 - the manual's section "Upgrading from an earlier release" before renaming
   public features;
 - [`tests/README.md`](tests/README.md) before writing or running a test;
@@ -368,30 +369,49 @@ never from this table; `.agents/skills/project-metadata/reference.md`,
 
 Phases group releases into stages of the product plan. The Project `Phase`
 field is canonical; its options carry a number and a short label, such as
-`Phase 2 — Academic`. `docs/ROADMAP.md` follows that numbering, and its headings
-keep a longer form keyed to the release version. Only the numbers must agree.
+`Phase 2 — Academic`. The table below is the cross-walk from each release to
+its phase, and only the numbers must agree with the options.
 
 - Every shipped major or minor release has its own phase: `vX.0.0` and `v0.Y.0`
-  each get one `Phase` option and one `docs/ROADMAP.md` phase heading.
+  each get one `Phase` option and one row in the table.
 - A patch release has no phase of its own. Its issues carry the phase of the
-  minor release they correct, and it gets a row in the `docs/ROADMAP.md`,
-  "Releases and phases", table but no heading.
+  minor release they correct, and it gets a row in the table under that phase.
 - A release that never ships has no phase number, and is referred to by name:
   `v0.3.0` gave up `Phase 3` when it was dropped, and `v1.1.0` closed empty
   without one.
 - A phase may exist with no milestone, as `Phase 0 — Inventory` does. Do not
   create a milestone to give an existing phase a release.
-- To add, drop, or reorder a phase, change the Project field first, then
-  `docs/ROADMAP.md`: its phase heading and its "Releases and phases" table,
-  which is the cross-walk.
+- To add, drop, or reorder a phase, change the Project field first, then the
+  table. When a release ships, is dropped, or closes empty, its row's status
+  changes in the same pull request.
 - A `Phase` option's description is identity only, in the shape
-  `<what the phase is>. <release(s)>. docs/ROADMAP.md "Phase N" is canonical.`
+  `<what the phase is>. <release(s)>. CONTRIBUTING.md "Phase numbering convention" is canonical.`
   The option lives outside the repository, where no pull request or lint
-  reaches it, so scope and renumbering history stay in `docs/ROADMAP.md`
-  (#477).
+  reaches it, so a release's goal stays in the table and its scope in its
+  milestone and epic (#477).
 - After a renumbering, check `git grep -nE "Phase [0-9]"`: references to
   `Phase 0`, `Phase 1`, and `Phase 2` are stable, but any higher number outside
-  `docs/ROADMAP.md` needs review.
+  this table needs review.
+
+| Version | Release goal | Status | Phase | Project `Phase` option |
+| --- | --- | --- | --- | --- |
+| — | Pre-release inventory and baseline | Complete | 0 | `Phase 0 — Inventory` |
+| `v0.1.0` | English industry resume and cover letter | Released | 1 | `Phase 1 — Industry` |
+| `v0.1.1` | English industry dossier plus metadata and build corrections | Released | 1 | `Phase 1 — Industry` |
+| `v0.2.0` | Academic CV, academic letter, and bibliography support | Released | 2 | `Phase 2 — Academic` |
+| `v0.2.1` | PDFKit text-extraction correction | Released | 2 | `Phase 2 — Academic` |
+| `v0.3.0` | Farsi, bilingual, and right-to-left support | **Dropped — 2026-07-16** | — | _(none — slot reused)_ |
+| `v0.4.0` | LuaLaTeX transition and opt-in tagged-PDF preview | Released | 3 | `Phase 3 — Engine and Accessibility` |
+| `v0.5.0` | Statement classes and broader customization | Released | 4 | `Phase 4 — Expansion` |
+| `v0.6.0` | Calibrated type scale, vertical rhythm, and page geometry | Released | 5 | `Phase 5 — Calibration` |
+| `v0.7.0` | Page furniture placement, the `medium` output-context option, and spacing ownership | Released | 6 | `Phase 6 — Spacing Ownership and Output Medium` |
+| `v0.8.0` | Semantic structure, tagged-output metadata, and the public typography and colour roles | Released | 7 | `Phase 7 — Semantic Structure and Tagged Output` |
+| `v0.9.0` | Documentation set, revised examples, PDF manual, and CTAN archive | Released | 8 | `Phase 8 — Documentation, Examples, and Release Readiness` |
+| `v0.10.0` | Duplication removed, defects fixed, and each rule given one home | Released | 9 | `Phase 9 — Consolidation and Correctness` |
+| `v0.11.0` | Breaking and additive interface changes, released before the freeze | Released | 10 | `Phase 10 — Interface Changes` |
+| `v0.12.0` | The fixes and renames that the 2026-11-07 review found, released before the freeze | Released | 11 | `Phase 11 — Pre-freeze Corrections` |
+| `v1.0.0` | Stable, documented public API — the freeze, after every file is reviewed | Planned | 12 | `Phase 12 — Stable API` |
+| `v1.1.0` | Themes and font families | **Closed empty — 2026-08-05** | — | _(none — never had an option)_ |
 
 ## Standard branch workflow
 
@@ -722,12 +742,6 @@ procedure" and "Release checklist". Update them when:
 - a per-release gate is added, removed, or reworded;
 - the CTAN packaging or licence-audit requirements change;
 - a check's supporting evidence moves to a different suite or document.
-
-### Update `ROADMAP.md` when:
-
-- release boundaries change;
-- a feature moves between phases;
-- a milestone is completed or postponed.
 
 ### Update the manual's upgrade notes when:
 

@@ -476,7 +476,6 @@ gate, not the stage where feature tests are first created. See
 
 - [`doc/careerdossier.tex`](doc/careerdossier.tex): the PDF manual — public classes, options, keys, commands, environments, tokens, and errors. Build it with `make manual`, or take `careerdossier.pdf` from a release
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design
-- [`docs/ROADMAP.md`](docs/ROADMAP.md): release phases and planned features
 - [`docs/ATS-EXTRACTION.md`](docs/ATS-EXTRACTION.md): design guidance for ATS-safe output and text extraction (reference material, not shipped-behavior docs)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request workflow, and the names each takes
 - [`tests/README.md`](tests/README.md): the test suites, review targets, and coverage expectations
@@ -506,10 +505,32 @@ Everything in the support matrix above is in the current release, named under
 public interface stable and fully documented, after every file is reviewed.
 Nothing is scheduled after that.
 
-[`docs/ROADMAP.md`](docs/ROADMAP.md#releases-and-phases) owns the release table —
-every version, its goal, its status, and its phase, including the two milestones
-closed without shipping — together with the boundary between releases and each
-one's non-goals.
+Each release's scope is its
+[milestone](https://github.com/amirhs1/CareerDossierTeX/milestones), and
+`CONTRIBUTING.md`, "Phase numbering convention", lists every release with its
+goal, status, and phase, including the two milestones closed without shipping.
+
+### Standing non-goals
+
+These hold for the project, not for one release:
+
+- **Farsi, bilingual, and right-to-left documents.** Dropped on 2026-07-16.
+- **Colour themes, named or per-role font combinations, and icons.** Deferred
+  on 2026-07-22. `theme=monochrome` is fixed.
+  `v1.1.0 — Themes and Font Families` was closed empty on 2026-08-05, and
+  [issue #120](https://github.com/amirhs1/CareerDossierTeX/issues/120) carries
+  no milestone deliberately.
+- **Engines other than LuaLaTeX.** XeLaTeX and pdfLaTeX fail early with an
+  actionable diagnostic.
+- **Tagging enabled by default.** Tagged structure stays opt-in through
+  `\DocumentMetadata{tagging=on}`, and the untagged path is unchanged by it.
+- **PDF/UA, WCAG, or broad ATS conformance claims** for arbitrary user
+  documents. What the test fixtures verify is claimed no more widely than
+  those fixtures.
+- **Alternate bibliography or citation styles**, and **automatic import from
+  ORCID, Scholar, DOI services, or external APIs.**
+- **Uploading to CTAN.** `make ctan` builds and inspects the archive;
+  submission is a separate, maintainer-only act.
 
 ## Contributing
 

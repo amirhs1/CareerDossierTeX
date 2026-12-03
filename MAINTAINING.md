@@ -4,8 +4,8 @@ For the maintainer, and for whoever prepares a release with them: the ordered
 procedure that cuts a release, what a release has to satisfy before it is
 tagged, the steps that follow the tag, and what CTAN additionally requires of
 the uploaded archive at `v1.0.0`. It is the one file that answers "is this
-releasable yet" and "what do I do next". `docs/ROADMAP.md` owns which release a
-change belongs to; `.agents/skills/draft-release/SKILL.md` owns how
+releasable yet" and "what do I do next". An issue's milestone owns which
+release a change belongs to; `.agents/skills/draft-release/SKILL.md` owns how
 `CHANGELOG.md` sections and the GitHub Release notes are written; and
 `AGENTS.md`, "Git", owns which acts are the maintainer's alone. This file
 points to them and restates none of them.
@@ -46,7 +46,8 @@ and never publishes; a person follows the same steps of that skill by hand.
    - `\CDossierManualVersion` and `\CDossierManualDate` in
      `doc/careerdossier.tex`;
    - `README.md`, its status line and "Releases";
-   - `docs/ROADMAP.md`, the release's row in "Releases and phases".
+   - `CONTRIBUTING.md`, "Phase numbering convention", the release's row in
+     the phase table.
 
    `make lint` checks that the declarations agree with each other and with the
    manual. Nothing checks them against the tag, so read the diff.
