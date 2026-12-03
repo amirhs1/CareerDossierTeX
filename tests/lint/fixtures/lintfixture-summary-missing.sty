@@ -1,0 +1,27 @@
+%% lintfixture-summary-missing.sty — option-lint fixture (#780)
+%%
+%% A package that processes `size' and `shape' and summarises only `size'.
+%% Expected verdict: NOT LISTED.
+%% This fixture is lint input only; it is never compiled and is not part of the
+%% Work (see tests/lint/fixtures/README.md).
+
+\msg_new:nnnn { lintfixture-summary-missing } { unknown-option }
+  { Unknown~package~option~'#1'~for~lintfixture-summary-missing. }
+  { Supported~options~are~'size'~(small,~large). }
+
+\msg_new:nnnn { lintfixture-summary-missing } { unknown-size }
+  { Unknown~'size'~value~'#1'. }
+  { The~accepted~values~are~'small'~and~'large'. }
+
+\keys_define:nn { cdossier / fixtureowner }
+  {
+    size .choices:nn =
+      { small , large }
+      { \tl_set_eq:NN \l__lintfixture_size_tl \l_keys_choice_tl } ,
+    size / unknown .code:n =
+      { \msg_error:nnn { lintfixture-summary-missing } { unknown-size } {#1} } ,
+    shape .choices:nn =
+      { round , square }
+      { \tl_set_eq:NN \l__lintfixture_shape_tl \l_keys_choice_tl } ,
+  }
+\ProcessKeysPackageOptions { cdossier / fixtureowner }

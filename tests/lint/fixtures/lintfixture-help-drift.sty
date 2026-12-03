@@ -1,0 +1,24 @@
+%% lintfixture-help-drift.sty — option-lint fixture (#780)
+%%
+%% An owning package whose `size' help text says more than the fixture
+%% generator's. Expected verdict: HELP TEXTS DIFFER.
+%% This fixture is lint input only; it is never compiled and is not part of the
+%% Work (see tests/lint/fixtures/README.md).
+
+\msg_new:nnnn { lintfixture-help-drift } { unknown-option }
+  { Unknown~package~option~'#1'~for~lintfixture-help-drift. }
+  { Supported~options~are~'size'~(small,~large). }
+
+\msg_new:nnnn { lintfixture-help-drift } { unknown-size }
+  { Unknown~'size'~value~'#1'. }
+  { The~accepted~values~are~'small'~(compact)~and~'large'. }
+
+\keys_define:nn { cdossier / fixtureowner }
+  {
+    size .choices:nn =
+      { small , large }
+      { \tl_set_eq:NN \l__lintfixture_size_tl \l_keys_choice_tl } ,
+    size / unknown .code:n =
+      { \msg_error:nnn { lintfixture-help-drift } { unknown-size } {#1} } ,
+  }
+\ProcessKeysPackageOptions { cdossier / fixtureowner }
