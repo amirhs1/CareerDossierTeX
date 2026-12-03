@@ -33,8 +33,8 @@
 %% entrymeta=column|inline|leader placement of an entry's dates and location,
 %% the per-section setter and reset the record classes' \CDossierSection key
 %% calls, the \CDossierEntryMetaSeparator the inline form joins them with, and
-%% the \CDossierEntryMetaLeader mark and \CDossierEntryMetaLeaderSep spacing
-%% of the leader form's fill;
+%% the \CDossierEntryMetaLeader mark of the leader form's fill, spaced by the
+%% \CDossierEntryMetaLeaderSep token;
 %% the shared
 %% CV/resume section rule with its token-owned spacing and tagged
 %% layout-artifact treatment; the shared record subsection renderer (#337) that
@@ -373,15 +373,8 @@
 %% between a heading line's two cells. Both are public so the leader can be
 %% restyled; the mark defaults to a period, as a table of contents has it.
 %%
-%% The spacing is a measured choice, not a free one. Its default, 0.25 of the
-%% body size, is 0.25em of the body face: LaTeX's own table-of-contents dot
-%% spacing (\@dotsep, 4.5mu). On #678 Poppler kept every heading line whole
-%% from 0.1em to 0.4em on each side. At 0.45em and above it split the line
-%% again between the title and the first mark, because the marks are aligned
-%% to the page and so leave up to one mark's pitch empty after the title; and
-%% at 0.05em and below the marks begin to run into the words on either side
-%% in extracted text.
-%% The manual states the range; the length is not validated.
+%% The spacing is a token, resolved by careerdossier-tokens beside
+%% \CDossierListLabelSep, which also records why its default is what it is.
 %%
 %% The marks take the body role, in the box, for the separator's reason: they
 %% are not metadata, and the cell that follows on the second line may be
@@ -390,13 +383,7 @@
 %% structure text is the one `column' produces; the word boundary that text
 %% needs comes from the \pdffakespace each join puts before the fill, because
 %% the leader's \hfill has no natural width either.
-%%
-%% The length is set here, when careerdossier-tokens has already resolved the
-%% body size, so a class's `fontsize' reaches it; a document may \setlength it.
 \NewDocumentCommand \CDossierEntryMetaLeader { } { . }
-
-\dim_new:N \CDossierEntryMetaLeaderSep
-\dim_set:Nn \CDossierEntryMetaLeaderSep { 0.25 \CDossierBodySize }
 
 \cs_new_protected:Npn \__cdossier_components_entryleader:
   {
@@ -490,10 +477,12 @@
 
 %% Boundary between present contact items. The deterministic row packer calls
 %% this only after both adjacent atomic items are known to fit on the same row.
+%% The packer measures the same constant, so what it measures is what is set.
+\tl_const:Nn \c__cdossier_components_contact_sep_tl { ~|~ }
 \cs_new_protected:Npn \__cdossier_components_sep:
   {
     \__cdossier_typography_layout_artifact:n
-      { \hbox:n { ~|~ } }
+      { \hbox:n { \c__cdossier_components_contact_sep_tl } }
   }
 
 %% Render one contact field: an optional identifying label, then the value —
@@ -560,7 +549,8 @@
 \cs_new_protected:Npn \__cdossier_components_contactline:N #1
   {
     \bool_set_false:N \l__cdossier_components_printed_bool
-    \hbox_set:Nn \l__cdossier_components_contact_candidate_box { ~|~ }
+    \hbox_set:Nn \l__cdossier_components_contact_candidate_box
+      { \c__cdossier_components_contact_sep_tl }
     \dim_set:Nn \l__cdossier_components_contact_sep_dim
       { \box_wd:N \l__cdossier_components_contact_candidate_box }
     \clist_map_inline:Nn #1
@@ -901,6 +891,13 @@
       { \prg_return_false: }
   }
 
+%% The face and size of the page furniture, the running head and the folio.
+\cs_new_protected:Npn \__cdossier_components_furniture_font:
+  {
+    \sffamily
+    \CDossierSizeFurniture
+  }
+
 %% The running head is the list of present parts, the name and then the label,
 %% with the separator only between two of them (#741): with no `name' the label
 %% stands alone. The label is tested by its expansion, because a statement
@@ -926,8 +923,7 @@
       }
     \hfil
     {
-      \sffamily
-      \CDossierSizeFurniture
+      \__cdossier_components_furniture_font:
       \CDossierTextColor
       \seq_use:Nn \l__cdossier_components_runninghead_seq
         { \enspace -- \enspace }
@@ -941,8 +937,7 @@
       {
         \hfil
         {
-          \sffamily
-          \CDossierSizeFurniture
+          \__cdossier_components_furniture_font:
           \CDossierTextColor
           Page~\thepage
           \int_compare:nNnF { \use:c { @abspage@last } } = { \c_max_dim }
