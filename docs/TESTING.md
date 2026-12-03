@@ -881,10 +881,10 @@ other than the suite.
 ### Fixture-header lint
 
 `tests/lint/run-fixture-headers.sh` — every fixture's first line names the file
-(#534). A fixture is a tracked `.tex`, `.inc`, or `.lvt` file under `tests/`,
-outside `tests/lib/` and `tests/lint/fixtures/`. One rule covers all three
-extensions, because a comment writes nothing to the log, so a self-naming first
-line cannot move a `.tlg`. The lint checks that a header names its file, not
+(#534). A fixture is a `.tex`, `.inc`, or `.lvt` file under `tests/`, tracked
+or untracked but not ignored, outside `tests/lib/` and `tests/lint/fixtures/`.
+One rule covers all three extensions, because a comment writes nothing to the
+log, so a self-naming first line cannot move a `.tlg`. The lint checks that a header names its file, not
 whether its reason is any good. `tests/lint/fixture-headers-backlog.txt`
 declares the fixtures that did not name themselves when it landed, each with a
 reason. The lint keeps that list shrinking: an undeclared unnamed fixture, an
@@ -898,9 +898,10 @@ per verdict runs the same check over `tests/lint/fixtures/header*`.
 in a regression test (#694). A public name is a `CDossier` or `MakeCDossier`
 name outside a TeX comment in a `.sty` or `.cls` file of the Work, the set
 `tests/lint/run-manual-names.sh` holds the manual to. A regression test is a
-tracked `tests/regression/*.lvt` with the `tests/regression/support/` files it
-inputs, and a name counts when it appears there outside a comment. The lint
-checks that a test names each public name, not what the test asserts about it.
+`tests/regression/*.lvt`, tracked or untracked but not ignored, with the
+`tests/regression/support/` files it inputs, and a name counts when it appears
+there outside a comment. The lint checks that a test names each public name,
+not what the test asserts about it.
 `tests/lint/name-coverage-backlog.txt` declares the names that had no test when
 it landed, each with a reason, and the lint keeps that list shrinking by the
 same five verdicts as the fixture-header backlog. `--list` prints every name it
