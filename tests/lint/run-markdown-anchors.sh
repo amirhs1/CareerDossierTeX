@@ -186,6 +186,9 @@ check_files() {
 
 echo "== every Markdown anchor link in the tree resolves =="
 
+# --cached keeps the tracked files and --others adds the untracked ones, so a
+# new file is checked before `git add`; without --cached the list would hold
+# untracked files only (#745).
 tracked=()
 while IFS= read -r f; do
   case "$f" in
@@ -193,11 +196,11 @@ while IFS= read -r f; do
   esac
   [ -f "$root/$f" ] && tracked+=("$root/$f")
 done <<EOF
-$(cd "$root" && git ls-files '*.md')
+$(cd "$root" && git ls-files --cached --others --exclude-standard '*.md')
 EOF
 
 if [ "${#tracked[@]}" -eq 0 ]; then
-  echo "  FAIL: no tracked Markdown files found. Either this is not a checkout"
+  echo "  FAIL: no Markdown files found. Either this is not a checkout"
   echo "        or the file list broke; the lint would otherwise assert nothing."
   fail=1
 else
