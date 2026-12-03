@@ -1085,7 +1085,7 @@ EOF
       #
       # The broken-word check applies to every family. The club/widow checks
       # are enabled only for letter and statement, matching the split
-      # docs/API.md's page-break policy already draws: resume and CV are
+      # the manual's "Pagination" already draws: resume and CV are
       # entry-structured and governed by the structural keep-together
       # penalties, and their entry headings and datelines end without
       # sentence punctuation exactly as an unfinished prose line does, so a

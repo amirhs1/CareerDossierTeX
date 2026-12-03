@@ -305,7 +305,7 @@
 %% fill it recovers is still bought one-for-one with a stranded line, and the
 %% same tolerance makes LaTeX's -300 \@secpenalty live, which moves breaks
 %% *earlier* and costs two shipped examples 11.8 points of page-one fill.
-%% #342 and #351 hold the measurements; docs/ARCHITECTURE.md
+%% #342 and #351 hold the measurements; ARCHITECTURE.md
 %% ("Page-break penalties") states the rule and the deterrent for each route.
 \int_new:N \CDossierBrokenPenalty
 \int_set:Nn \CDossierBrokenPenalty { 10000 }
@@ -323,7 +323,7 @@
 %% boundary the smaller was therefore unreachable: changing it moved nothing and
 %% produced no diagnostic. `\CDossierRecordEntryBelowSkip' and
 %% `\CDossierLetterheadBelowSkip' were exactly that and are retired; see
-%% docs/MIGRATION.md.
+%% doc/careerdossier.tex, "Three vertical-spacing tokens retired, two added".
 %%
 %% A paragraph boundary additionally contributes `\parskip', which `\addvspace'
 %% cannot absorb -- `\parskip' is inserted at the *next* paragraph's start, after
@@ -353,7 +353,8 @@
 %% statement, the date line in the letter). One token therefore had to clear
 %% the most demanding neighbour in any class, and a heading retune in one
 %% family silently spent vertical space in the other two. It is split into one
-%% token per family below; see docs/MIGRATION.md.
+%% token per family below; see doc/careerdossier.tex,
+%% "\CDossierHeaderBelowSkip split into one token per family".
 \skip_new:N \CDossierSharedHeaderNameGapSkip
 \skip_new:N \CDossierSharedHeaderMetaGapSkip
 \skip_new:N \CDossierRecordHeaderBelowSkip
@@ -596,9 +597,9 @@
     %% descenders, so it spans a band rather than a single value, and no single
     %% token can match both ends of it. This one sits inside the band at
     %% every size, within one grid step of its midpoint. The measured band
-    %% and tolerance are in docs/ARCHITECTURE.md ("Vertical rhythm").
+    %% and tolerance are in ARCHITECTURE.md ("Vertical rhythm").
     %%
-    %% Raising it from 0.4375 kept the order docs/ARCHITECTURE.md requires:
+    %% Raising it from 0.4375 kept the order ARCHITECTURE.md requires:
     %% the rule gap stays under half of this token, and both list edges and
     %% \CDossierRecordSubsectionBelowSkip stay under it. The section pair no
     %% longer meets the `above >= 2 x below' floor the other heading pairs
@@ -619,7 +620,7 @@
     %% and must stay under \CDossierRecordSectionBelowSkip to read as tighter
     %% than the section it sits inside. On the sixteenth grid that leaves
     %% exactly the 0.375 set below. Those three neighbours' ratios are
-    %% tabulated in docs/ARCHITECTURE.md ("Vertical rhythm"); they are not
+    %% tabulated in ARCHITECTURE.md ("Vertical rhythm"); they are not
     %% repeated here, because nothing updates a copy of them when they move.
     %%
     %% One pair therefore serves both cases, which is the product question #337
@@ -756,7 +757,7 @@
     %% split itself was mechanism-only. #206 then tightened both together
     %% -- still equal, but now by measurement rather than by the split's
     %% starting condition, and either may move alone from here. The set line
-    %% above is the value; docs/ARCHITECTURE.md ("Vertical rhythm") tabulates
+    %% above is the value; ARCHITECTURE.md ("Vertical rhythm") tabulates
     %% the pair.
     \__cdossier_tokens_set_skip:Nn \CDossierLetterParSkip { 0.25 }
     %% The recipient block prints one field per line and separated
@@ -796,7 +797,8 @@
 %% transports a resolved load-time option -- \l__cdossier_tokens_fontsize_tl,
 %% which is package-private -- into \normalsize, so a document body cannot
 %% call it usefully and re-calling it changes nothing. It was named
-%% \CDossierApplyBodySize; see docs/MIGRATION.md.
+%% \CDossierApplyBodySize; see doc/careerdossier.tex, "Three class-to-package
+%% primitives made private".
 \cs_new_protected:Npn \__cdossier_tokens_apply_body_size:
   {
     \str_if_eq:VnTF \l__cdossier_tokens_fontsize_tl { 11pt }
@@ -818,7 +820,8 @@
 %% codebase that mixed the public CDossier prefix with an expl3 argument
 %% signature (#242). It is plumbing either way -- its argument is the paper name only
 %% the calling class knows, and geometry is applied once at load -- so it takes
-%% the private form the signature already implied. See docs/MIGRATION.md.
+%% the private form the signature already implied. See doc/careerdossier.tex,
+%% "Three class-to-package primitives made private".
 %%
 %% The running header and the folio are placed by this module too,
 %% because their position is a function of the resolved margin (#183). Until #183 the

@@ -13,7 +13,7 @@
 #
 #   * every class emits a catalog /Lang on the default path;
 #   * a document's own \hypersetup{pdflang=...} reaches the PDF unchanged --
-#     including the en-GB form docs/API.md advertises;
+#     including the en-GB form the manual advertises;
 #   * so does a \DocumentMetadata{lang=...}, which is the other route in and the
 #     one the module cannot see through hyperref;
 #   * the profile's `language' key reaches /Lang in every class, a document's
@@ -342,7 +342,7 @@ echo "== a user's own '--' is spelled the same on both paths =="
 #
 # The expected strings are built here from their parts rather than copied out of
 # a build, so neither can pass by agreeing with whatever the package currently
-# emits. `2013' is EN DASH, the spelling docs/API.md documents and the one the
+# emits. `2013' is EN DASH, the spelling the manual documents and the one the
 # default path has always shipped; ascii_utf16be_hex is ASCII-only, hence the
 # splice.
 en_dash_hex=2013
@@ -403,7 +403,7 @@ echo "== a document's own /Title and /Author survive on both paths =="
 # supplied nothing" and the derived values overwrote the user's. Nothing was
 # logged and the document compiled cleanly.
 #
-# The default half is not ceremony either. docs/API.md promises this behaviour
+# The default half is not ceremony either. The manual promises this behaviour
 # without qualifying the path, and the fix adds a second reading to a detector
 # the default path also runs through; a regression that traded one path for the
 # other would otherwise pass. It is the "unchanged, shown rather than asserted"
@@ -455,13 +455,13 @@ echo "== a document's own '--' is upstream's to spell, and the paths differ =="
 # here, and settled on accept-and-document. Working around it would mean
 # rewriting values the package deliberately does not touch, and would still
 # reach only the two fields it knows about. So the behaviour is documented in
-# docs/API.md ("Overriding the derived metadata") and pinned here, which is
+# the manual ("Overriding the derived metadata") and pinned here, which is
 # what stops "accepted" from decaying into "unnoticed".
 #
 # pdfsubject is the load-bearing field, not a third example. Nothing in
 # careerdossier-metadata reads or writes it, so it cannot be diverging
 # because of anything this package did -- and it diverges identically to the
-# two fields the package does handle. That is the evidence for docs/API.md's
+# two fields the package does handle. That is the evidence for the manual's
 # claim that the cause is upstream, and the reason the workaround was declined.
 # Measured the same way outside this repository: `article' + `hyperref' with no
 # CareerDossierTeX file loaded at all diverges identically (2026-08-16,
@@ -469,9 +469,9 @@ echo "== a document's own '--' is upstream's to spell, and the paths differ =="
 #
 # THIS CHECK IS SELF-RETIRING. It fails if hyperref or the LaTeX kernel ever
 # makes the two paths agree, and that failure is the notification, not a
-# regression: docs/API.md then documents behaviour that no longer happens. The
+# regression: the manual then documents behaviour that no longer happens. The
 # repair in that case is to delete this section and its two fixtures and
-# correct docs/API.md -- never to make the package converge the values itself,
+# correct the manual -- never to make the package converge the values itself,
 # which is the option #442 declined.
 #
 # Expected values are built here from their parts rather than copied out of a
@@ -501,7 +501,7 @@ for field in Title Author Subject; do
   pt_tagged="$work/letter-passthrough-tagged.$field"
   if [ -s "$pt_default" ] && [ -s "$pt_tagged" ]; then
     if [ "$(cat "$pt_default")" != "$(cat "$pt_tagged")" ]; then
-      echo "  the two paths spell /$field differently, as docs/API.md documents"
+      echo "  the two paths spell /$field differently, as the manual documents"
     else
       record_failure \
         "the two build paths now agree on a document's own /$field -- read the note above this check before treating that as a regression"
