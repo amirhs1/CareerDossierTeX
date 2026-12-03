@@ -323,7 +323,7 @@
 %% \CDossierLetterheadBelowSkip claimed the same boundary immediately
 %% afterwards with a smaller value, and `\addvspace' takes the maximum, so it
 %% never reached the page. The measurement, both ratios included, is in #204's
-%% table of unreachable tokens; docs/MIGRATION.md ("Three vertical-spacing
+%% table of unreachable tokens; doc/careerdossier.tex ("Three vertical-spacing
 %% tokens retired, two added") records only the retirement.
 %%
 %% The subject line uses \CDossierSubjectStyle, the role that
