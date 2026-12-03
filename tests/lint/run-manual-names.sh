@@ -22,7 +22,9 @@
 #   2. Every public name the manual mentions -- `\CDossier...',
 #      `\MakeCDossier...', and the `CDossier...' environments -- appears in a
 #      file the manifest lists under "The Work". A name that appears nowhere in
-#      the Work is a typo or a command that has been removed.
+#      the Work is a typo or a command that has been removed. A removed name
+#      the upgrade section must still show is declared in
+#      manual-retired-names.txt and allowed only there.
 #   3. The version and date the manual declares match the ones the Work
 #      declares, and so does README.md's "current release" block.
 #
@@ -31,9 +33,9 @@
 # manifest.txt and nothing checked the *documentation*, which named the release
 # in two further places. The manual would have made that a third. Only these
 # two are checked, and deliberately: they are declarations, in a fixed shape,
-# of what release this is. docs/MIGRATION.md's prose mentions many versions and
-# is narrative rather than a declaration, so a grep for a version string there
-# would match history and fail on nothing useful.
+# of what release this is. The manual's upgrade section mentions many versions
+# and is narrative rather than a declaration, so a grep for a version string
+# there would match history and fail on nothing useful.
 #
 # Check (2) is deliberately weak: it asks whether the name occurs in the Work
 # at all, not whether it occurs in a definition. A stricter form would have to
@@ -210,9 +212,41 @@ check_private_names() {
   return 0
 }
 
-# 2. Every public name exists in the Work.
+# 2. Every public name exists in the Work, or is a retired name kept to its
+# section.
+#
+# The manual's section "Upgrading from an earlier release" has to name what a
+# release removed: an upgrade recipe shows the old spelling beside the new.
+# Those names exist in no file of the Work, so check (2) would reject them as
+# misspellings. They are declared instead, in manual-retired-names.txt, each
+# with the release that removed it, and a declared name is accepted only inside
+# that section. Three further verdicts keep the list honest: a retired name the
+# manual mentions elsewhere, one the Work defines again, and one the manual no
+# longer mentions at all, which is a stale entry.
+#
+# The list is an optional second argument so the self-check can drive each
+# verdict with a fixture list; every real run reads the repository's. A list
+# that is missing cannot have been checked, and fails as NO RETIRED LIST; a
+# list with no entries is a valid list of none.
+upgrade_heading='\section{Upgrading from an earlier release}'
+
+# The file with its upgrade section removed: from that heading up to the next
+# \section, or to the end. The match is on the literal heading, as
+# run-token-values.sh matches its table headings. The heading reaches awk
+# through the environment: `awk -v' would read its backslash as an escape.
+outside_upgrade_section() {
+  HEADING="$upgrade_heading" awk '
+    index($0, ENVIRON["HEADING"]) == 1 { skip = 1; next }
+    skip && /^\\section[{]/ { skip = 0 }
+    !skip { print }
+  ' "$1"
+}
+
 check_public_names() {
-  local file="$1" declared names name bad=0 checked=0
+  local file="$1" retired_from="${2:-$here/manual-retired-names.txt}"
+  local declared defined names outside retired name release bad=0 checked=0 kept=0
+  local nl='
+'
   declared="$(work_names)"
 
   if [ -z "$declared" ]; then
@@ -228,21 +262,62 @@ check_public_names() {
     return 1
   fi
 
-  local nl='
-'
+  if [ ! -r "$retired_from" ]; then
+    printf '  %-32s %s\n' "$(basename "$file")" "NO RETIRED LIST"
+    printf '    -> %s\n' "$retired_from is missing or unreadable, so no retired name can be told from a misspelling"
+    return 1
+  fi
+  # Name and release, one pair per line; comments and blank lines dropped.
+  retired="$(sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$retired_from" \
+    | awk '{ print $1, $2 }')"
+
+  report() {
+    if [ "$bad" -eq 0 ]; then
+      printf '  %-32s %s\n' "$(basename "$file")" "$1"
+    fi
+    printf '    -> %s\n' "$2"
+    bad=1
+  }
+
+  # Every entry is a name and a release, and the Work does not define it.
+  defined="$(work_defined_names)"
+  while read -r name release; do
+    [ -n "$name" ] || continue
+    case "$release" in
+      v[0-9]*.[0-9]*.[0-9]*) ;;
+      *) report "MALFORMED RETIRED ENTRY" "'$name $release' in $(basename "$retired_from") is not a name and a release such as v0.7.0" ;;
+    esac
+    case "$nl$defined$nl" in
+      *"$nl$name$nl"*) report "RETIRED NAME DEFINED IN THE WORK" "\\$name is listed as removed in $release, but the Work defines it" ;;
+    esac
+    case "$nl$names$nl" in
+      *"$nl$name$nl"*) ;;
+      *) report "STALE RETIRED ENTRY" "\\$name is listed as retired but $(basename "$file") no longer mentions it; delete the entry" ;;
+    esac
+  done <<< "$retired"
+
+  local retired_names
+  retired_names="$(printf '%s\n' "$retired" | awk 'NF { print $1 }')"
+  outside="$(outside_upgrade_section "$file" | manual_names -)"
+
   for name in $names; do
     checked=$((checked + 1))
+    case "$nl$retired_names$nl" in
+      *"$nl$name$nl"*)
+        case "$nl$outside$nl" in
+          *"$nl$name$nl"*) report "RETIRED NAME OUTSIDE THE UPGRADE SECTION" "\\$name is retired, so only \"Upgrading from an earlier release\" may name it" ;;
+          *) kept=$((kept + 1)) ;;
+        esac
+        continue
+        ;;
+    esac
     case "$nl$declared$nl" in
       *"$nl$name$nl"*) continue ;;
     esac
-    if [ "$bad" -eq 0 ]; then
-      printf '  %-32s %s\n' "$(basename "$file")" "UNKNOWN NAME"
-    fi
-    printf '    -> %s\n' "\\$name is documented but appears in no file of the Work"
-    bad=1
+    report "UNKNOWN NAME" "\\$name is documented but appears in no file of the Work"
   done
 
-  [ "$bad" -eq 0 ] && printf '  %-32s %s\n' "$(basename "$file")" "$checked public names, all in the Work"
+  [ "$bad" -eq 0 ] && printf '  %-32s %s\n' "$(basename "$file")" "$checked public names: $((checked - kept)) in the Work, $kept retired and kept to the upgrade section"
   return "$bad"
 }
 
@@ -446,11 +521,13 @@ with_work_release() {
   printf '%s' "$dest"
 }
 
+# A public-names fixture reads a fixture retired list, the fourth argument; the
+# default declares none, so the repository's list cannot leak into a fixture.
 self_check() {
-  local fixture="$1" fn="$2" expected="$3" out rc
+  local fixture="$1" fn="$2" expected="$3" retired="${4:-manual-retired-none.txt}" out rc
   case "$fn" in
     private) out="$(check_private_names "$fixtures/$fixture")" ;;
-    public)  out="$(check_public_names  "$fixtures/$fixture")" ;;
+    public)  out="$(check_public_names  "$fixtures/$fixture" "$fixtures/$retired")" ;;
     release) out="$(check_declared_release "$(with_work_release "$fixtures/$fixture")" manual)" ;;
     documented) out="$(check_documented_names "$fixtures/$fixture" "$fixtures/manual-defined-names.txt")" ;;
   esac
@@ -494,6 +571,16 @@ self_check manualfixture-private.tex  private "PRIVATE NAME"
 self_check manualfixture-unknown.tex  public  "UNKNOWN NAME"
 self_check manualfixture-version.tex  release "VERSION MISMATCH"
 self_check manualfixture-nonames.tex  public  "NO NAMES FOUND"
+
+# Check (2)'s retired names: one fixture list or fixture manual per verdict.
+# The missing list is named but never created.
+self_check manualfixture-retired.tex          public "OK"                    manual-retired-fixture.txt
+self_check manualfixture-retired-outside.tex  public "RETIRED NAME OUTSIDE"  manual-retired-fixture.txt
+self_check manualfixture-retired-stale.tex    public "STALE RETIRED ENTRY"   manual-retired-fixture.txt
+self_check manualfixture-retired-defined.tex  public "RETIRED NAME DEFINED"  manual-retired-defined.txt
+self_check manualfixture-retired.tex          public "MALFORMED RETIRED"     manual-retired-malformed.txt
+self_check manualfixture-ok.tex               public "NO RETIRED LIST"       manual-retired-missing.txt
+self_check manualfixture-retired-unknown.tex  public "UNKNOWN NAME"          manual-retired-fixture.txt
 
 # Check (4), against a fixture Work of three names: one manual documents all
 # three, the other leaves one out.

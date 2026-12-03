@@ -1,0 +1,2 @@
+# One retired name, which exists in no file of the Work.
+CDossierFixtureRetiredSkip   v0.1.0
