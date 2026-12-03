@@ -1040,8 +1040,8 @@ backlog of undocumented names it began with emptied in #243, and was deleted.
 
 ### Token-value lint
 
-`tests/lint/run-token-values.sh` — the calibrated values documented in
-`docs/ARCHITECTURE.md` and the manual's `fontsize` table match what the source
+`tests/lint/run-token-values.sh` — the calibrated values the manual states,
+in its `fontsize` table and under "Calibrated values", match what the source
 declares. A stale number typesets and reads as authoritative. It also holds the
 token table under "Spacing tokens: reporting a value is not rendering a gap" to
 the set of spacing tokens the source allocates.

@@ -157,20 +157,8 @@ still gets the full validation contract through the package's own option list.
 
 #### Type scale
 
-The ratio column is design intent and does not ship; the point columns ship.
-Each value is the type size over its leading. Every size is snapped to a whole
-number of points, so `10pt`, `11pt`, and `12pt` are one design at three scales
-rather than three separately tuned designs.
-
-| Role | Selector | Ratio | `10pt` | `11pt` | `12pt` |
-|---|---|---:|---:|---:|---:|
-| Name | `\CDossierSizeName` | 1.90 | 19 / 21 | 21 / 23 | 23 / 25 |
-| Document title | `\CDossierSizeDocumentTitle` | 1.50 | 15 / 17 | 16 / 18 | 18 / 20 |
-| Headline, subtitle | `\CDossierSizeHeadline` | 1.20 | 12 / 14 | 13 / 15 | 14 / 16 |
-| Section heading | `\CDossierSizeSection` | 1.12 | 11 / 13 | 12 / 14 | 13 / 15 |
-| Entry title, body, bullets, dates | `\CDossierSizeBody` | 1.00 | 10 / 12 | 11 / 13.6 | 12 / 14.5 |
-| Contact line | `\CDossierSizeSmall` | 0.92 | 9 / 11 | 10 / 12 | 11 / 13 |
-| Running header, folio | `\CDossierSizeFurniture` | 0.85 | 8 / 10 | 9 / 11 | 10 / 12 |
+Each step's size and leading at each `fontsize` are in the manual,
+`doc/careerdossier.tex`, "Type scale".
 
 Body leading keeps `article`'s own values so pagination stays predictable.
 `article`'s `11pt` option actually sets 10.95 pt, so
@@ -179,39 +167,8 @@ while leaving the class option honoured for leading and display skips.
 
 #### Vertical rhythm
 
-Every structural gap is a multiple of one sixteenth of the body baseline, so
-the whole rhythm rescales with `fontsize` without a second tuning pass while
-retaining a small, inspectable spacing vocabulary.
-
-| Token | Ratio | `10pt` | `11pt` | `12pt` |
-|---|---:|---:|---:|---:|
-| `\CDossierSharedHeaderNameGapSkip` | 0.25 | 3.0 pt | 3.4 pt | 3.625 pt |
-| `\CDossierSharedHeaderMetaGapSkip` | 0.1875 | 2.25 pt | 2.55 pt | 2.71875 pt |
-| `\CDossierRecordHeaderBelowSkip` | 0.9375 | 11.25 pt | 12.75 pt | 13.59375 pt |
-| `\CDossierProseHeaderBelowSkip` | 0.9375 | 11.25 pt | 12.75 pt | 13.59375 pt |
-| `\CDossierLetterHeaderBelowSkip` | 0.9375 | 11.25 pt | 12.75 pt | 13.59375 pt |
-| `\CDossierRecordSectionAboveSkip` | 0.875 | 10.5 pt | 11.9 pt | 12.6875 pt |
-| `\CDossierRecordSectionRuleGapSkip` | 0.3125 | 3.75 pt | 4.25 pt | 4.53125 pt |
-| `\CDossierRecordSectionBelowSkip` | 0.6875 | 8.25 pt | 9.35 pt | 9.96875 pt |
-| `\CDossierRecordSubsectionAboveSkip` | 0.75 | 9.0 pt | 10.2 pt | 10.875 pt |
-| `\CDossierRecordSubsectionBelowSkip` | 0.375 | 4.5 pt | 5.1 pt | 5.4375 pt |
-| `\CDossierProseSectionAboveSkip` | 0.875 | 10.5 pt | 11.9 pt | 12.6875 pt |
-| `\CDossierProseSectionBelowSkip` | 0.375 | 4.5 pt | 5.1 pt | 5.4375 pt |
-| `\CDossierProseSubsectionAboveSkip` | 0.625 | 7.5 pt | 8.5 pt | 9.0625 pt |
-| `\CDossierProseSubsectionBelowSkip` | 0.3125 | 3.75 pt | 4.25 pt | 4.53125 pt |
-| `\CDossierRecordEntryAboveSkip` | 0.3125 | 3.75 pt | 4.25 pt | 4.53125 pt |
-| `\CDossierRecordEntryGapSkip` | 0.0625 | 0.75 pt | 0.85 pt | 0.90625 pt |
-| `\CDossierRecordListEdgeAboveSkip` | 0.25 | 3.0 pt | 3.4 pt | 3.625 pt |
-| `\CDossierRecordListEdgeBelowSkip` | 0.50 | 6.0 pt | 6.8 pt | 7.25 pt |
-| `\CDossierRecordItemSepSkip` | 0.00 | 0.0 pt | 0.0 pt | 0.0 pt |
-| `\CDossierRecordParSkip` | 0.00 | 0.0 pt | 0.0 pt | 0.0 pt |
-| `\CDossierProseParSkip` | 0.25 | 3.0 pt | 3.4 pt | 3.625 pt |
-| `\CDossierLetterParSkip` | 0.25 | 3.0 pt | 3.4 pt | 3.625 pt |
-| `\CDossierLetterRecipientLineGapSkip` | 0.00 | 0.0 pt | 0.0 pt | 0.0 pt |
-| `\CDossierLetterBlockSkip` | 0.50 | 6.0 pt | 6.8 pt | 7.25 pt |
-| `\CDossierLetterBodyAboveSkip` | 0.625 | 7.5 pt | 8.5 pt | 9.0625 pt |
-| `\CDossierLetterBodyBelowSkip` | 0.625 | 7.5 pt | 8.5 pt | 9.0625 pt |
-| `\CDossierLetterSignatureGapSkip` | 2.00 | 24.0 pt | 27.2 pt | 29.0 pt |
+Each spacing token's ratio, and the points it resolves to at each `fontsize`,
+are in the manual, `doc/careerdossier.tex`, "Vertical rhythm".
 
 Two ordering relations bind a retune, and neither can be stated at a single
 declaration because each relates one token to another:
@@ -314,9 +271,10 @@ the keys and the controls.
 
 #### Boundary ownership
 
-The table above gives each token a value; this section decides which token a
-reader actually *sees*. That is a consequence of how a gap is contributed, not
-of any token's value, and it is why every boundary has exactly one owning token.
+The manual's "Vertical rhythm" table gives each token a value; this section
+decides which token a reader actually *sees*. That is a consequence of how a
+gap is contributed, not of any token's value, and it is why every boundary has
+exactly one owning token.
 
 1. **Blocks compose with `\addvspace`, which takes the maximum and never the
    sum** (#168). Where two tokens meet at one boundary only the larger renders;
@@ -330,7 +288,7 @@ of any token's value, and it is why every boundary has exactly one owning token.
    absorb it.** `\parskip` is inserted at the *next* paragraph's start, after
    `\addvspace` has read `\lastskip`, so the two always add. A token at such a
    boundary is emitted as `\addvspace{token − \parskip}`, which is what makes
-   the table's numbers the gaps a reader measures. The statement class does this
+   the tabulated numbers the gaps a reader measures. The statement class does this
    for its headings; the shared header stack does it for every header line and,
    since #419, for the boundary below the stack.
 
@@ -351,15 +309,8 @@ either one a side effect on the other.
 
 #### Dimensions outside the vertical rhythm
 
-| Token | Derivation | `10pt` | `11pt` | `12pt` |
-|---|---|---:|---:|---:|
-| `\CDossierRuleThickness` | 0.04 × body size | 0.4 pt | 0.44 pt | 0.48 pt |
-| `\CDossierListLabelSep` | 0.50 × body size | 5.0 pt | 5.5 pt | 6.0 pt |
-| `\CDossierEmergencyStretch` | 2.00 × body size | 20 pt | 22 pt | 24 pt |
-| `\CDossierFurnitureLeading` | leading of `\CDossierSizeFurniture` | 10 pt | 11 pt | 12 pt |
-
-`\CDossierPageMargin` is 72.27 pt (1 in) for `margin=normal` and 36.135 pt
-(0.5 in) for `margin=narrow`, independent of `fontsize`.
+The four derived metrics, their derivations, and `\CDossierPageMargin` are in
+the manual, `doc/careerdossier.tex`, "Dimensions outside the vertical rhythm".
 
 `\CDossierEmergencyStretch` is the project's single `\emergencystretch` policy,
 applied unconditionally by all four classes (#272). It derives from the body
@@ -367,10 +318,10 @@ size, not the leading, because emergency stretch is spent on a line's interword
 glue: a horizontal quantity takes the horizontal unit of the type scale. A
 measure-derived alternative was measured and rejected (#310, which holds the
 sweep) — the two are indistinguishable at matched magnitudes, so neither wins on
-rescue efficacy, and a measure-derived token would be the only entry above not
-on the type scale. Raising the ratio is not free: paragraphs that already set in
-the third pass get re-broken, so a rescue bought for a stress fixture is paid
-for by reflowing documents that were fine.
+rescue efficacy, and a measure-derived token would be the only entry in that
+table not on the type scale. Raising the ratio is not free: paragraphs that
+already set in the third pass get re-broken, so a rescue bought for a stress
+fixture is paid for by reflowing documents that were fine.
 
 #### Page-furniture placement
 

@@ -390,9 +390,8 @@ the calibrated leading of its step, and nothing else --- no family, weight, or
 colour. Use one to set your own material at a step of the scale, as the header
 stack does (section~\ref{sec:header-stack}). The commands select a step; they are not
 a way to retune one, because \opt{fontsize} is the only input to type size. The
-leading of each step is in \file{docs/ARCHITECTURE.md} in the repository, with
-the other calibrated values, and the values are not stable API before
-\texttt{v1.0.0}.
+leading of each step is in section~\ref{sec:type-scale}, with the other
+calibrated values, and the values are not stable API before \texttt{v1.0.0}.
 
 The size commands and the typography roles (section~\ref{sec:roles}) are independent
 axes. A role sets family and weight only, a size command sets size and leading
@@ -2397,7 +2396,7 @@ token names and the boundaries they own are.
 Six resolved dimensions sit beside the spacing tokens. A class option fixes
 each one, directly or through the body size, and they differ in when they are
 read, which decides whether setting one does anything. Their values at each
-\opt{fontsize} are in \file{docs/ARCHITECTURE.md} in the repository;
+\opt{fontsize} are in section~\ref{sec:token-values};
 \cmd{CDossierEmergencyStretch}, a seventh, is under ``Line breaking'' below.
 
 \begin{longtable}{@{}lL{0.34\textwidth}L{0.21\textwidth}@{}}
@@ -2461,8 +2460,8 @@ among a paragraph's interword glue when it can find no set of breakpoints within
 \cmd{tolerance}. It is a fixed multiple of the body size, and it derives from
 the body size rather than the body leading because the quantity is horizontal.
 The ratio, and the points it resolves to at each \opt{fontsize}, are in
-\file{docs/ARCHITECTURE.md} in the repository, with the rest of the calibrated
-values. It does not scale with the measure, and deliberately so: deriving it
+section~\ref{sec:dimension-values}, with the rest of the calibrated values. It
+does not scale with the measure, and deliberately so: deriving it
 from the line width instead was measured and rejected, because the pool a
 paragraph needs tracks neither quantity.
 
@@ -2473,6 +2472,100 @@ behaviour, which is to allow the overfull box. Neither direction affects a
 paragraph that already sets within \cmd{tolerance}, because
 \cmd{emergencystretch} is consulted only in a third line-breaking pass that such
 a paragraph never reaches.
+
+\subsection{Calibrated values}
+\label{sec:token-values}
+
+The three tables below state what the type scale, the spacing tokens, and the
+dimensions resolve to at each \opt{fontsize}, in points. The values are not
+stable API before \texttt{v1.0.0}.
+
+\subsubsection{Type scale}
+\label{sec:type-scale}
+
+The ratio column is design intent and does not ship; the point columns ship.
+Each value is the type size over its leading. Every size is snapped to a whole
+number of points, so \opt{10pt}, \opt{11pt}, and \opt{12pt} are one design at
+three scales rather than three separately tuned designs.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{0.22\textwidth}lrrrr@{}}
+\toprule
+\textbf{Role} & \textbf{Selector} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+Name & \cmd{CDossierSizeName} & 1.90 & 19 / 21 & 21 / 23 & 23 / 25 \\
+Document title & \cmd{CDossierSizeDocumentTitle} & 1.50 & 15 / 17 & 16 / 18 & 18 / 20 \\
+Headline, subtitle & \cmd{CDossierSizeHeadline} & 1.20 & 12 / 14 & 13 / 15 & 14 / 16 \\
+Section heading & \cmd{CDossierSizeSection} & 1.12 & 11 / 13 & 12 / 14 & 13 / 15 \\
+Entry title, body, bullets, dates & \cmd{CDossierSizeBody} & 1.00 & 10 / 12 & 11 / 13.6 & 12 / 14.5 \\
+Contact line & \cmd{CDossierSizeSmall} & 0.92 & 9 / 11 & 10 / 12 & 11 / 13 \\
+Running header, folio & \cmd{CDossierSizeFurniture} & 0.85 & 8 / 10 & 9 / 11 & 10 / 12 \\
+\bottomrule
+\end{longtable}}
+
+\subsubsection{Vertical rhythm}
+\label{sec:vertical-rhythm}
+
+Every structural gap is a multiple of one sixteenth of the body baseline, so
+the whole rhythm rescales with \opt{fontsize} without a second tuning pass while
+retaining a small, inspectable spacing vocabulary.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrrr@{}}
+\toprule
+\textbf{Token} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+\cmd{CDossierSharedHeaderNameGapSkip} & 0.25 & 3.0 & 3.4 & 3.625 \\
+\cmd{CDossierSharedHeaderMetaGapSkip} & 0.1875 & 2.25 & 2.55 & 2.71875 \\
+\cmd{CDossierRecordHeaderBelowSkip} & 0.9375 & 11.25 & 12.75 & 13.59375 \\
+\cmd{CDossierProseHeaderBelowSkip} & 0.9375 & 11.25 & 12.75 & 13.59375 \\
+\cmd{CDossierLetterHeaderBelowSkip} & 0.9375 & 11.25 & 12.75 & 13.59375 \\
+\cmd{CDossierRecordSectionAboveSkip} & 0.875 & 10.5 & 11.9 & 12.6875 \\
+\cmd{CDossierRecordSectionRuleGapSkip} & 0.3125 & 3.75 & 4.25 & 4.53125 \\
+\cmd{CDossierRecordSectionBelowSkip} & 0.6875 & 8.25 & 9.35 & 9.96875 \\
+\cmd{CDossierRecordSubsectionAboveSkip} & 0.75 & 9.0 & 10.2 & 10.875 \\
+\cmd{CDossierRecordSubsectionBelowSkip} & 0.375 & 4.5 & 5.1 & 5.4375 \\
+\cmd{CDossierProseSectionAboveSkip} & 0.875 & 10.5 & 11.9 & 12.6875 \\
+\cmd{CDossierProseSectionBelowSkip} & 0.375 & 4.5 & 5.1 & 5.4375 \\
+\cmd{CDossierProseSubsectionAboveSkip} & 0.625 & 7.5 & 8.5 & 9.0625 \\
+\cmd{CDossierProseSubsectionBelowSkip} & 0.3125 & 3.75 & 4.25 & 4.53125 \\
+\cmd{CDossierRecordEntryAboveSkip} & 0.3125 & 3.75 & 4.25 & 4.53125 \\
+\cmd{CDossierRecordEntryGapSkip} & 0.0625 & 0.75 & 0.85 & 0.90625 \\
+\cmd{CDossierRecordListEdgeAboveSkip} & 0.25 & 3.0 & 3.4 & 3.625 \\
+\cmd{CDossierRecordListEdgeBelowSkip} & 0.50 & 6.0 & 6.8 & 7.25 \\
+\cmd{CDossierRecordItemSepSkip} & 0.00 & 0.0 & 0.0 & 0.0 \\
+\cmd{CDossierRecordParSkip} & 0.00 & 0.0 & 0.0 & 0.0 \\
+\cmd{CDossierProseParSkip} & 0.25 & 3.0 & 3.4 & 3.625 \\
+\cmd{CDossierLetterParSkip} & 0.25 & 3.0 & 3.4 & 3.625 \\
+\cmd{CDossierLetterRecipientLineGapSkip} & 0.00 & 0.0 & 0.0 & 0.0 \\
+\cmd{CDossierLetterBlockSkip} & 0.50 & 6.0 & 6.8 & 7.25 \\
+\cmd{CDossierLetterBodyAboveSkip} & 0.625 & 7.5 & 8.5 & 9.0625 \\
+\cmd{CDossierLetterBodyBelowSkip} & 0.625 & 7.5 & 8.5 & 9.0625 \\
+\cmd{CDossierLetterSignatureGapSkip} & 2.00 & 24.0 & 27.2 & 29.0 \\
+\bottomrule
+\end{longtable}}
+
+\subsubsection{Dimensions outside the vertical rhythm}
+\label{sec:dimension-values}
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lL{0.36\textwidth}rrr@{}}
+\toprule
+\textbf{Token} & \textbf{Derivation} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+\cmd{CDossierRuleThickness} & 0.04 $\times$ body size & 0.4 & 0.44 & 0.48 \\
+\cmd{CDossierListLabelSep} & 0.50 $\times$ body size & 5.0 & 5.5 & 6.0 \\
+\cmd{CDossierEmergencyStretch} & 2.00 $\times$ body size & 20 & 22 & 24 \\
+\cmd{CDossierFurnitureLeading} & leading of \cmd{CDossierSizeFurniture} & 10 & 11 & 12 \\
+\bottomrule
+\end{longtable}}
+
+\cmd{CDossierPageMargin} is 72.27\,pt (1\,in) when \opt{margin} is
+\opt{normal} and 36.135\,pt (0.5\,in) when it is \opt{narrow}, independent of
+\opt{fontsize}.
 
 \subsection{Typography roles}
 \label{sec:roles}

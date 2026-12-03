@@ -1,0 +1,30 @@
+% tokenfixture-tables-notable.tex — the tables the lint reads are absent.
+%
+% Drives the third state (docs/TESTING.md, "A guard answers three states, not
+% two"). The headings are near-misses of the manual's real ones, which is how
+% this failure actually arrives: a heading renamed in a documentation tidy-up.
+% Each is followed by a table the lint must not reach, so a parser that ran
+% past its heading would find rows. Reporting "no mismatches" here would be the
+% lint quietly retiring itself.
+
+\subsubsection{The type scale}
+
+Renamed, so the parser cannot find it.
+
+\subsubsection{Vertical rhythm and spacing}
+
+Renamed too.
+
+\subsubsection{Dimensions outside the vertical rhythm and page geometry}
+
+And renamed again.
+
+{\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrrr@{}}
+\toprule
+\textbf{Token} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\midrule
+\endhead
+\cmd{CDossierFixtureAboveSkip} & 0.75 & 9.0 & 10.2 & 10.875 \\
+\bottomrule
+\end{longtable}}
