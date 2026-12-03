@@ -164,10 +164,13 @@ done
 
 # The regression tests, and the support files they \input.
 tests=()
-for f in $(git ls-files -- 'tests/regression/*.lvt'); do
+# --cached keeps the tracked files and --others adds the untracked ones, so a
+# new file is checked before `git add`; without --cached the list would hold
+# untracked files only (#745).
+for f in $(git ls-files --cached --others --exclude-standard -- 'tests/regression/*.lvt'); do
   tests+=("$f")
 done
-for inc in $(git ls-files -- 'tests/regression/support/'); do
+for inc in $(git ls-files --cached --others --exclude-standard -- 'tests/regression/support/'); do
   if [ "${#tests[@]}" -gt 0 ] && \
      grep -qF -- "\\input{$(basename "$inc")}" "${tests[@]}"; then
     tests+=("$inc")

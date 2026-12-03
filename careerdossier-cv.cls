@@ -540,23 +540,14 @@
     \__cdossier_links_hashescape:N \l__cdossier_cv_publication_shown_tl
     %% The visible text is the identifier itself, so this link needs no
     %% decoration under `medium=screen'. See \CDossierPlainLinks in
-    %% careerdossier-links (#278).
-    \cs_if_exist:NTF \href
-      {
-        \group_begin:
-          \CDossierPlainLinks
-          \href { \l__cdossier_cv_publication_target_tl }
-            { #1:\nobreakspace
-              \nolinkurl { \l__cdossier_cv_publication_shown_tl } }
-        \group_end:
-      }
-      {
-        %% The same warning the contact line and \CDossierLink raise, from the
-        %% package that owns the message: a publication identifier that is not
-        %% a link has the same cause and the same remedy (#329).
-        \__cdossier_links_inert:
-        #1:\nobreakspace \tl_use:N \l__cdossier_cv_publication_shown_tl
-      }
+    %% careerdossier-links (#278). The class loads hyperref, so \href always
+    %% exists here and the link needs no fallback for its absence (#737).
+    \group_begin:
+      \CDossierPlainLinks
+      \href { \l__cdossier_cv_publication_target_tl }
+        { #1:\nobreakspace
+          \nolinkurl { \l__cdossier_cv_publication_shown_tl } }
+    \group_end:
   }
 
 %% The period that closes a value is added only when the value does not
