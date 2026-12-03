@@ -31,7 +31,9 @@ permissions:
 
 # The job's timeout is several times its measured run, which builds veraPDF
 # from source and finished in under 6 minutes; see "Job timeouts" in
-# build.yml.
+# build.yml. Its checkout keeps no credentials, as "Checkout credentials" in
+# build.yml explains; the veraPDF fetch below is from a public repository
+# into its own clone and needs none.
 jobs:
   verapdf:
     runs-on: ubuntu-24.04
@@ -40,6 +42,8 @@ jobs:
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Install build and extraction tooling
         run: |
