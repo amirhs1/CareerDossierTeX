@@ -16,9 +16,9 @@
 %% This work consists of the files listed in manifest.txt.
 %%
 %% careerdossier-tokens is the single source of truth for the calibrated type
-%% scale, baseline-derived vertical rhythm, rule and list metrics, and the two
-%% supported page-margin presets. It owns no colour, fonts, semantic roles, or
-%% rendered components.
+%% scale, baseline-derived vertical rhythm, rule, list, and leader metrics, and
+%% the two supported page-margin presets. It owns no colour, fonts, semantic
+%% roles, or rendered components.
 
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplPackage {careerdossier-tokens} {2026-11-20} {0.12.0}
@@ -95,6 +95,7 @@
 \dim_new:N \CDossierFurnitureLeading
 \dim_new:N \CDossierRuleThickness
 \dim_new:N \CDossierListLabelSep
+\dim_new:N \CDossierEntryMetaLeaderSep
 %% The line-breaking flexibility every family may spend on a
 %% paragraph TeX cannot otherwise set within \tolerance (#272). This module owns it
 %% because line-breaking policy is a shared typographic decision, not a
@@ -478,6 +479,22 @@
       {
         \fp_to_dim:n
           { 0.5 * \dim_to_fp:n { \CDossierBodySize } }
+      }
+    %% The space on each side of each mark of the `entrymeta=leader' fill
+    %% (#678), which careerdossier-components draws. The default is a
+    %% measured choice, not a free one: 0.25 of the body size is 0.25em of the
+    %% body face, LaTeX's own table-of-contents dot spacing (\@dotsep, 4.5mu).
+    %% On #678 Poppler kept every heading line whole from 0.1em to 0.4em on
+    %% each side. At 0.45em and above it split the line again between the
+    %% title and the first mark, because the marks are aligned to the page and
+    %% so leave up to one mark's pitch empty after the title; and at 0.05em and
+    %% below the marks begin to run into the words on either side in extracted
+    %% text. The manual states the range; the length is not validated, and a
+    %% document may \setlength it.
+    \dim_set:Nn \CDossierEntryMetaLeaderSep
+      {
+        \fp_to_dim:n
+          { 0.25 * \dim_to_fp:n { \CDossierBodySize } }
       }
     %% One \emergencystretch policy for all four families (#272). Three
     %% classes each wrote `2em' -- the letter and the statement unconditionally,

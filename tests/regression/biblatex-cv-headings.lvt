@@ -1,0 +1,45 @@
+% biblatex-cv-headings.lvt — #741 (CR11): under careerdossier-cv, each
+% bibliography heading careerdossier-biblatex supports goes through the class's
+% own heading command. `bibliography' goes through \CDossierSection and
+% `subbibliography' through \CDossierSubsection; the claim is false if a
+% heading falls back to BibLaTeX's default, which is the article class's
+% \section* or \subsection*.
+%
+% The heading commands are replaced locally by probes that report their
+% argument, so each test asserts which command the heading calls, not how it
+% looks. \printbibheading prints a heading without a database, so the tests
+% need no Biber run.
+\input{regression-test}
+\documentclass{careerdossier-cv}
+\usepackage{careerdossier-biblatex}
+\CDossierSetup{name = {Ada Lovelace}}
+
+\ExplSyntaxOn
+\cs_new_protected:Npn \cdossiertestBibHeading #1#2
+  {
+    \group_begin:
+      \cs_set_protected:Npn \CDossierSection ##1
+        { \TYPE { CDossierSection { ##1 } } }
+      \cs_set_protected:Npn \CDossierSubsection ##1
+        { \TYPE { CDossierSubsection { ##1 } } }
+      \cs_set_protected:Npn \section ##1 { \TYPE { section } }
+      \cs_set_protected:Npn \subsection ##1 { \TYPE { subsection } }
+      \printbibheading [ heading = #1 , title = {#2} ]
+    \group_end:
+  }
+\ExplSyntaxOff
+
+\begin{document}
+\START
+
+% The control: this heading was already restyled before #741.
+\TEST{bibliography-heading-uses-CDossierSection}{
+  \cdossiertestBibHeading{bibliography}{Publications}
+}
+
+\TEST{subbibliography-heading-uses-CDossierSubsection}{
+  \cdossiertestBibHeading{subbibliography}{Journal articles}
+}
+
+\END
+\end{document}

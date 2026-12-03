@@ -1175,6 +1175,11 @@ the `toolchain-record` artifact. Its "Record toolchain versions" step, in
 item on it is required: a recorded command that fails or finds nothing fails
 the job. Read that artifact to learn which release a digest resolves to.
 
+Poppler and MuPDF are the exception to pinning: the jobs that extract text
+install them from the container's Debian archive with `apt-get`, unpinned. The
+record names the versions a run installed, so an extractor update that moves a
+text baseline leaves a trace there.
+
 `verapdf-scheduled.yml` additionally pins veraPDF itself to a commit SHA
 rather than a container digest or action tag, because `veraPDF/veraPDF-apps`
 publishes tags but no release binaries — there is no prebuilt artifact to pin
