@@ -191,7 +191,7 @@ STATEMENTS := examples/statements/research-statement.tex \
 # documents under "Build".
 .DEFAULT_GOAL := examples
 
-.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-parallel check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test bibliography-test example-test links metadata annotations tagging clean
+.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-parallel check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test update-baselines bibliography-test example-test links metadata annotations tagging clean
 
 help: ## List the available targets
 	@printf 'CareerDossierTeX make targets:\n\n'
@@ -336,6 +336,7 @@ LINTS := tests/lint/run.sh \
          tests/lint/run-token-values.sh \
          tests/lint/run-text-guards.sh \
          tests/lint/run-runner-helpers.sh \
+         tests/lint/run-update-baselines.sh \
          tests/lint/run-list-remnant.sh \
          tests/lint/run-smoke-verdicts.sh \
          tests/lint/run-commit-msg-hook.sh \
@@ -406,6 +407,11 @@ review-spacing: ## Report the structural and visible gap at every boundary (#417
 
 extract-test: ## Extraction round-trip vs baselines; FIXTURE=<pattern> scopes it
 	tests/extraction/run.sh "$(FIXTURE)"
+
+# Never part of `check': it rewrites committed files. FIXTURE is required, and
+# FIXTURE='*' selects everything (#781).
+update-baselines: ## Regenerate the baselines FIXTURE=<pattern> selects, and name those this platform cannot
+	tests/update-baselines.sh "$(FIXTURE)"
 
 # Builds every example under examples/ but the two profiles, and every
 # template under templates/, and checks properties that hold for any content,

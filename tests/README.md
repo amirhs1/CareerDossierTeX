@@ -139,6 +139,22 @@ Never regenerate a baseline merely to make a red suite green. A `.tlg` may echo
 the same value several times; regenerate every affected line, not the first
 one.
 
+### Regenerating baselines
+
+`make update-baselines FIXTURE=<pattern>` regenerates every committed baseline
+the pattern selects, in every suite that keeps one: the `.tlg` files through
+`l3build save`, and the extraction, tagging, and bibliography text through each
+runner's own `--update`. The pattern matches as it does in every runner, a glob
+anywhere in a fixture's name; it is required, and `FIXTURE='*'` selects
+everything. The target is never part of `check`.
+
+Three kinds of baseline need a tool some platforms lack: `*.pdfkit.txt` needs
+macOS with `osascript`, `*.mupdf.txt` needs `mutool`, and `*.tlg` needs
+`l3build`. The run ends by naming each selected baseline it left as committed,
+and why, then lists the changed files under `tests/` for review. A baseline
+left behind still describes the old output, so regenerate it where the tool
+exists before the change merges (#781).
+
 ### The harness precedes the tests that need it
 
 `l3build` regression tests cannot run until the harness exists. The harness
@@ -687,7 +703,8 @@ compares Poppler output against its `*.expected.txt` baseline, asserts no
 `/ActualText`, fails on a warning or an overfull box in the log that its
 allowlist does not name, and on macOS compares Apple PDFKit output against
 `*.pdfkit.txt` via `pdfkit-extract.js`. The two extractors keep separate baselines because they
-impose different line structure. `./run.sh --update` regenerates, deliberately.
+impose different line structure. `make update-baselines` regenerates both,
+deliberately; off macOS it names the PDFKit baselines it could not regenerate.
 
 Poppler goes first because it is the extractor most text pipelines are built
 on, and the one every platform, including Linux CI, can run. Its default mode
@@ -1240,6 +1257,15 @@ form-feed byte and keeps its line; and a missing or empty baseline is "could not
 compare", not a match. A runner's own compile, scan, or comparison goes through
 these helpers, apart from the builds whose flags differ on purpose, which
 `tests/lib/runner.sh` lists (#781).
+
+### Baseline-regeneration lint
+
+`tests/lint/run-update-baselines.sh` — runs `tests/update-baselines.sh` in a
+fake tree, over stub runners and a stub `uname`, so it needs no TeX. An empty
+pattern regenerates nothing; a pattern that selects nothing fails; off macOS,
+without `mutool` or without `l3build`, every selected baseline that platform
+cannot write is named with its reason; with every tool nothing is named; and a
+runner that fails fails the run.
 
 ### List-remnant lint
 
