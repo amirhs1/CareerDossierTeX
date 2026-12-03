@@ -53,6 +53,10 @@
 %% fields a statement does not render -- linkedin, github, location -- which is
 %% ordinary cross-document reuse and must never warn.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: none
+%% Reads: \@startsection \z@
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplClass {careerdossier-statement} {2026-11-20} {0.12.0}
   {CareerDossierTeX English statement class}

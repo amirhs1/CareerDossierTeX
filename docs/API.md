@@ -75,7 +75,11 @@ Outside `\ExplSyntaxOn` a private name splits into `\_` and ordinary text and
 never runs, with no error
 ([PR #250](https://github.com/amirhs1/CareerDossierTeX/pull/250)), so a call
 site the rename missed fails silently. Regression coverage, not a deprecation
-cycle, is what protects those call sites.
+cycle, is what protects those call sites. Each Work file's header also
+declares which of its private names other Work files use, and `make lint`
+fails a call across modules that the owner does not declare
+(`docs/TESTING.md`, "Module-graph lint"), so a call site in another file that
+a rename missed fails there too.
 
 ### Which release may carry which change
 

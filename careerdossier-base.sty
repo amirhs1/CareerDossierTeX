@@ -30,6 +30,13 @@
 %% values. It stores values and enforces rules; it never decides how a page
 %% looks.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: \__cdossier_base_declare_record_options:nn
+%% Offers: \__cdossier_base_declare_shared_options:nn
+%% Offers: \__cdossier_base_require_field:n \__cdossier_base_require_name:N
+%% Offers: \g__cdossier_base_contactlabels_bool
+%% Reads: none
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplPackage {careerdossier-base} {2026-11-20} {0.12.0}
   {CareerDossierTeX shared profile metadata, keys, and validation}

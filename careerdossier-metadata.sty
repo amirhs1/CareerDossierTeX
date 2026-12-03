@@ -29,6 +29,11 @@
 %% #464 this block lived in careerdossier-components; it moved because it
 %% shares no code with that module and has its own suite, `make metadata'.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: \__cdossier_metadata_doctype:n
+%% Reads: \@pdfauthor \@pdflang \@pdftitle \Hy@ \Hy@pdfusetitle
+%% Reads: \ifHy@pdfusetitle
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplPackage {careerdossier-metadata} {2026-11-20} {0.12.0}
   {CareerDossierTeX derived PDF document metadata}

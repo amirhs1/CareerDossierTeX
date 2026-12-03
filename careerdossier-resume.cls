@@ -32,6 +32,10 @@
 %% \CDossierSubsection (#337), entries, and lists -- under this class's message
 %% module and key paths; and preserve logical source and extraction order.
 
+%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Offers: none
+%% Reads: none
+
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
 \ProvidesExplClass {careerdossier-resume} {2026-11-20} {0.12.0}
   {CareerDossierTeX English industry resume class}
