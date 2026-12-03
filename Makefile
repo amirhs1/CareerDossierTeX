@@ -11,8 +11,8 @@
 # text too — run-fixture-filter.sh drives the other runners in their
 # compile-nothing `--list` mode, run-manual-names.sh reads
 # doc/careerdossier.tex and README.md, run-token-values.sh reads
-# careerdossier-tokens.sty against the value tables in ARCHITECTURE.md
-# and the manual and the token table in tests/README.md,
+# careerdossier-tokens.sty against the value tables in the manual and the
+# token table in tests/README.md,
 # run-text-guards.sh drives tests/lib/text.sh over synthetic text,
 # run-list-remnant.sh drives tests/layout/list-remnant.awk over synthetic
 # page geometry,
@@ -103,8 +103,9 @@
 #
 # JOBS defaults to 4 because 4 is the fastest value measured green: 211 s against
 # 439 s serial, measured 2026-08-13 on the maintainer's machine, which has four
-# cores. tests/README.md "What it is worth, and what it costs" holds the full
-# sweep and is canonical for it. Only two figures are kept here, and only
+# cores. The full sweep left the testing notes in #503; it survives under the
+# first "What it is worth, and what it costs" in
+# `git show d0060f8^:docs/TESTING.md`. Only two figures are kept here, and only
 # because "why 4" cannot be read without them. JOBS=8 — twice that machine's
 # core count — was faster still, but went 4 red in 8 clean-tree runs, and every
 # one of those failures was a text-extraction assertion against a document that
