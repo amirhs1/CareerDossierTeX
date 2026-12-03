@@ -4,11 +4,11 @@ All notable changes to CareerDossierTeX will be documented in this file.
 
 The project follows [Semantic Versioning](https://semver.org/). From `0.10.0`, each release's section follows [Common Changelog](https://common-changelog.org/); the sections before it stay as they shipped.
 
-Before `v1.0.0`, breaking changes may occur, but they must be documented here and in `docs/MIGRATION.md`.
+Before `v1.0.0`, breaking changes may occur, but they must be documented here and in the manual's section "Upgrading from an earlier release".
 
 ## [0.12.0](https://github.com/amirhs1/CareerDossierTeX/releases/tag/v0.12.0) - 2026-11-20
 
-_If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
+_If you are upgrading: please see [docs/MIGRATION.md](https://github.com/amirhs1/CareerDossierTeX/blob/v0.12.0/docs/MIGRATION.md)._
 
 ### Changed
 
@@ -44,7 +44,7 @@ _If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
 
 ## [0.11.0](https://github.com/amirhs1/CareerDossierTeX/releases/tag/v0.11.0) - 2026-11-06
 
-_If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
+_If you are upgrading: please see [docs/MIGRATION.md](https://github.com/amirhs1/CareerDossierTeX/blob/v0.11.0/docs/MIGRATION.md)._
 
 ### Changed
 
@@ -64,7 +64,7 @@ _If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
 
 ## [0.10.0](https://github.com/amirhs1/CareerDossierTeX/releases/tag/v0.10.0) - 2026-11-06
 
-_If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
+_If you are upgrading: please see [docs/MIGRATION.md](https://github.com/amirhs1/CareerDossierTeX/blob/v0.10.0/docs/MIGRATION.md)._
 
 ### Changed
 
@@ -89,7 +89,7 @@ _If you are upgrading: please see [docs/MIGRATION.md](docs/MIGRATION.md)._
 
 ## [0.9.0] - 2026-08-26
 
-_If you are upgrading: please see [`docs/MIGRATION.md`](docs/MIGRATION.md)._
+_If you are upgrading: please see [`docs/MIGRATION.md`](https://github.com/amirhs1/CareerDossierTeX/blob/v0.9.0/docs/MIGRATION.md)._
 
 ### Added
 
@@ -381,7 +381,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md#update-changelogmd-when).
 LuaLaTeX replaces XeLaTeX as the sole supported engine. The English public API
 and visual design are preserved, apart from the academic CV and letter page
 furniture noted below. Adds an opt-in tagged-PDF path validated for four named
-fixtures. See [`docs/MIGRATION.md`](docs/MIGRATION.md) for the upgrade path.
+fixtures. See [`docs/MIGRATION.md`](https://github.com/amirhs1/CareerDossierTeX/blob/v0.4.0/docs/MIGRATION.md) for the upgrade path.
 
 ### Changed
 

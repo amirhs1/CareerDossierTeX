@@ -45,7 +45,7 @@
 # WHAT IT DELIBERATELY DOES NOT CHECK
 #
 # The version against the latest git tag, and the declarations against
-# `CHANGELOG.md' or `docs/MIGRATION.md'. Both legitimately disagree on `main'
+# `CHANGELOG.md' or the manual's upgrade section. Both legitimately disagree on `main'
 # between releases -- the declarations lead or trail the tag, and the headings
 # move at a different moment in the release sequence -- so either check would
 # fail on a correct tree. Consistency between the twelve is the property that is

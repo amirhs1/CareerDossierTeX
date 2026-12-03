@@ -171,8 +171,7 @@ appear here; they may be renamed or removed in any release.
 Before \texttt{v1.0.0} the public interface may still change between minor
 versions. Every such change is recorded in \file{CHANGELOG.md}, and a change
 that needs an edit to your source is additionally recorded, with a before-and-after
-example, in \file{docs/MIGRATION.md} in the repository. Read the latter before
-upgrading.
+example, in section~\ref{sec:upgrading}. Read that section before upgrading.
 
 Calibrated token \emph{values} are not stable before \texttt{v1.0.0}; the token
 names and the boundaries they own are.
@@ -426,6 +425,7 @@ the body baseline. Section~\ref{sec:tokens} lists the tokens that name each gap.
 replacement.
 
 \subsubsection{\texttt{margin}}
+\label{sec:margin}
 
 \opt{normal} means one-inch margins and \opt{narrow} half-inch margins. The
 resolved value is \cmd{CDossierPageMargin} (section~\ref{sec:dimensions}).
@@ -527,6 +527,7 @@ geometry is unchanged, so switching \opt{medium} cannot reflow a document, and
 extracted text is identical under both values.
 
 \subsubsection{\texttt{muted}}
+\label{sec:muted}
 
 \opt{muted} decides how de-emphasised runs are rendered: an entry's dates and
 location in the resume and CV, and the statement's application-context line.
@@ -2972,6 +2973,899 @@ The remaining types --- \opt{teaching}, \opt{teaching-philosophy}, and
 \opt{diversity} --- follow the interest example, differing only in the title
 their type selects.
 
+\section{Upgrading from an earlier release}
+\label{sec:upgrading}
+
+This section is for a document built on an earlier release: what changed
+between versions, which changes need a source edit, and which only change how a
+document renders. The rest of this manual documents the current interface; this
+section records only the differences. Why each change was made is in
+\file{CHANGELOG.md}.
+
+\subsection{Status}
+\label{sec:upgrade-status}
+
+Each line covers one release up to \texttt{v\CDossierManualVersion}, and says
+whether it needs a source edit and whether documents reflow; its section has the
+detail and the recipes. A document coming from \texttt{v0.5.x} or earlier needs
+every section from \texttt{v0.6.0} up.
+
+\begin{itemize}
+  \item \texttt{v0.12.0} (section~\ref{sec:upgrade-v0-12-0}): a source edit only
+        where a document names \cmd{CDossierLinkColor} or
+        \cmd{CDossierListOrphanPenalty}, passes a key to a statement's
+        \cmd{CDossierSection}, writes a \cmd{CDossierHeaderLine} with no
+        \cmd{CDossierHeaderBegin} before it, or passes \cmd{CDossierFieldValue}
+        an unknown field name: each now stops with an error. A resume or CV
+        whose section heading falls near the foot of a page can break up to
+        about two lines earlier. Some output changes with no source edit and no
+        section here: a publication list's label width, a blank letter
+        \key{date}, \key{salutation}, or \key{closing}, the PDF \texttt{/Title}
+        and \texttt{/Author} under \opt{pdfusetitle}, a location with no
+        organization under \opt{entrymeta=leader}, and the structure of a
+        tagged entry heading; \file{CHANGELOG.md} lists them.
+  \item \texttt{v0.11.0} (section~\ref{sec:upgrade-v0-11-0}): no source edit. A
+        document that passes no \opt{medium} option loses its running header
+        and \texttt{Page N of M} folio and underlines \cmd{href} text;
+        \opt{medium=print} restores it. Every resume and CV leaves more white
+        below each section rule, so one that fills its last page may gain one;
+        a single \cmd{setlength} restores the old gap.
+  \item \texttt{v0.10.0} (section~\ref{sec:upgrade-v0-10-0}): no source edit. A
+        resume's PDF \texttt{/Title} and running page label read
+        \texttt{Resume}. An entry of three or fewer bullets can now break
+        across a page, so a document in which such an entry moved whole to the
+        next page paginates differently.
+  \item \texttt{v0.9.0} (section~\ref{sec:upgrade-v0-9-0}): no source edit.
+        Letters and statements reflow slightly: the header-to-body gap tightens
+        by one \cmd{parskip}.
+  \item \texttt{v0.8.0} (section~\ref{sec:upgrade-v0-8-0}): a source edit only
+        where a document names \cmd{CDossierSizeTitle} or
+        \cmd{CDossierPrimaryColor}, or puts \cmd{verb} inside an entry. Every
+        document renders differently: entry metadata is no longer italic.
+  \item \texttt{v0.7.0} (section~\ref{sec:upgrade-v0-7-0}): a source edit only
+        where a document names a renamed, split, retired, or now-private token.
+        Every document reflows.
+  \item \texttt{v0.6.0} (section~\ref{sec:upgrade-v0-6-0}): a source edit where
+        a document passes \opt{density}. Every document reflows.
+  \item \texttt{v0.5.0}: no source edit and no reflow; everything it added is
+        opt-in.
+  \item \texttt{v0.4.0} (section~\ref{sec:upgrade-v0-4-0}): the engine changes
+        from XeLaTeX to LuaLaTeX, so the build command changes. The academic
+        CV's and letter's page furniture render differently, with no source
+        edit.
+\end{itemize}
+
+\subsection{\texttt{v0.12.0}}
+\label{sec:upgrade-v0-12-0}
+
+\subsubsection{\cmd{CDossierFieldValue} stops on an unknown field name}
+
+\textbf{A document that passes \cmd{CDossierFieldValue} a name the profile does
+not define now stops with an error.} The call used to expand to nothing, so a
+misspelt name built and left an empty value. It now names the field, as
+\cmd{CDossierPrintField} and \cmd{CDossierIfFieldTF} already did for the same
+name. The error is raised during expansion, so \TeX{} reports a misused
+\texttt{\textbackslash ???} before the message:
+
+\begin{plaincode}
+! Use of \??? doesn't match its definition.
+<argument> \???
+                 ! Package careerdossier-base Error: Field 'emial' is unknown.
+\end{plaincode}
+
+A document whose calls name only supported fields builds and renders as before,
+and a supported field that is absent still expands to nothing. Correct the
+name:
+
+\begin{latexcode}
+% Before
+\CDossierFieldValue{emial}
+
+% After
+\CDossierFieldValue{email}
+\end{latexcode}
+
+\subsubsection{\cmd{CDossierHeaderEnd} empties the header stack, and a stray
+line is an error}
+
+\textbf{This needs a source edit only in a document that drives the header
+stack itself} and writes a \cmd{CDossierHeaderLine} with no
+\cmd{CDossierHeaderBegin} before it. \cmd{CDossierHeaderEnd} now empties the
+stack it renders and closes it, and a \cmd{CDossierHeaderLine} with no stack
+open stops with an error that names it. That includes a document's first
+header: a missing \cmd{CDossierHeaderBegin} used to make no difference there,
+and is now an error too. \cmd{MakeCDossierHeader},
+\cmd{MakeCDossierStatementHeader}, and a document that opens every header with
+\cmd{CDossierHeaderBegin} render as before. Open each header with
+\cmd{CDossierHeaderBegin}:
+
+\begin{latexcode}
+% Before
+\CDossierHeaderLine{...}
+\CDossierHeaderEnd
+
+% After
+\CDossierHeaderBegin
+\CDossierHeaderLine{...}
+\CDossierHeaderEnd
+\end{latexcode}
+
+\subsubsection{A key on the statement's \cmd{CDossierSection} is an error}
+
+\textbf{A statement that passes a key to \cmd{CDossierSection} now stops with
+an error.} \opt{careerdossier-statement} gives \cmd{CDossierSection} the
+signature the resume and CV use, an optional key list followed by the title,
+and supports no key in it. Until now the class read \texttt{[} as the title and
+printed the rest of the option as body text, and the build succeeded. A key
+copied from a resume or CV section, such as \opt{entrymeta}, now stops the
+build with an error that names it, and an empty \texttt{[]} builds as no
+optional argument does. A statement that passes no optional argument needs no
+edit and renders as before. Remove the key:
+
+\begin{latexcode}
+% Before
+\CDossierSection[entrymeta=inline]{Background}
+
+% After
+\CDossierSection{Background}
+\end{latexcode}
+
+\subsubsection{\cmd{CDossierLinkColor} removed}
+
+No source edit is required unless a document called \cmd{CDossierLinkColor}
+directly --- no CareerDossierTeX component, class, or example ever did. Such a
+document now stops with an undefined-control-sequence error. No document
+reflows, and links keep their colour: \opt{hyperref} still reads the colour name
+\opt{cdossier-link}. \cmd{CDossierTextColor} replaces the command with no
+visual change: both were \texttt{gray 0}.
+
+\begin{latexcode}
+% Before
+{\CDossierLinkColor ...}
+
+% After
+{\CDossierTextColor ...}
+\end{latexcode}
+
+\subsubsection{The list penalties are split and renamed}
+
+\textbf{A document that names \cmd{CDossierListOrphanPenalty} now stops with an
+undefined-control-sequence error.} The token is renamed
+\cmd{CDossierListInteriorPenalty}, with no alias, and its value and meaning are
+unchanged: the value at every list boundary that strands no single line. A new
+token, \cmd{CDossierListEdgeKeepPenalty}, default \texttt{10000}, now guards the
+two boundaries that would strand a one-line first or last item.
+\cmd{CDossierHeadingKeepPenalty} keeps only the heading keeps: a document that
+sets it no longer changes those list-edge guards, nor the forced page break
+before a section or subsection heading that lacks room, which no token sets any
+more. At the default values nothing reflows. Rename the token:
+
+\begin{latexcode}
+% Before
+\ExplSyntaxOn
+\int_set:Nn \CDossierListOrphanPenalty { 9000 }
+\ExplSyntaxOff
+
+% After
+\ExplSyntaxOn
+\int_set:Nn \CDossierListInteriorPenalty { 9000 }
+\ExplSyntaxOff
+\end{latexcode}
+
+A document that lowered \cmd{CDossierHeadingKeepPenalty} to weaken the
+list-edge guards sets \cmd{CDossierListEdgeKeepPenalty} as well.
+
+\subsubsection{A section heading needs nine lines of room, not four}
+
+\textbf{This changes rendered output in a resume or CV where a section heading
+arrives near the foot of a page.} \cmd{CDossierSectionNeedLines}, the room a
+section heading requires before it is placed, moves from 4 to 9 lines of body
+leading. Four lines did not cover what the heading keeps with it: the heading
+could be placed and then left alone at the foot of the page, with its first
+entry on the next. Such a heading now opens the next page with that entry. No
+source edit is required. A page that ends before a section heading can end up
+to about two lines earlier than before. None of the eleven shipped examples
+changes its page breaks, and the letter and statement classes do not change.
+
+To restore the previous bound, set the token after \cmd{documentclass}:
+
+\begin{latexcode}
+\ExplSyntaxOn
+\int_set:Nn \CDossierSectionNeedLines { 4 }
+\ExplSyntaxOff
+\end{latexcode}
+
+A document in which no section opens with a subsection needs no more than
+\texttt{7}.
+
+\subsection{\texttt{v0.11.0}}
+\label{sec:upgrade-v0-11-0}
+
+\subsubsection{\opt{medium} defaults to \opt{screen}}
+
+\textbf{This changes rendered output in every document that passes no
+\opt{medium} option.} It now renders as \opt{medium=screen}: no page carries the
+\texttt{Page N of M} folio or the running header, and the anchor text of a link
+written with \cmd{href} is underlined. No source edit is required, and nothing
+reflows, because \opt{medium} never moves the text block. A document meant to
+be printed restores the previous output with one option:
+
+\begin{latexcode}
+% Before
+\documentclass{careerdossier-resume}
+
+% After
+\documentclass[medium=print]{careerdossier-resume}
+\end{latexcode}
+
+The same one-word addition restores it in \opt{careerdossier-cv},
+\opt{careerdossier-letter}, and \opt{careerdossier-statement}, and a document
+that loads \opt{careerdossier-components} without a class passes the same option
+to the package.
+
+\subsubsection{More white below a resume or CV section rule}
+
+\textbf{This changes rendered output in every resume and CV.} The gap from a
+section heading's rule to the first content below it,
+\cmd{CDossierRecordSectionBelowSkip}, moves from 0.4375 to 0.6875 of the body
+baseline: 5.25 to 8.25\,pt at \opt{10pt}, 5.95 to 9.35\,pt at \opt{11pt}, and
+6.34 to 9.97\,pt at \opt{12pt}. A section that opens directly with a subsection
+takes the same new gap. No source edit is required. Each section heading takes
+3.0--3.6\,pt more, so a document that already fills its last page may gain one:
+of the 24 size and margin reference documents, the \opt{10pt} CV with normal
+margins goes from one page to two. The letter and statement classes do not
+change.
+
+To restore the previous gap, set the token after \cmd{documentclass}:
+
+\begin{latexcode}
+\documentclass{careerdossier-resume}
+\setlength{\CDossierRecordSectionBelowSkip}{0.4375\CDossierBodyLeading}
+\end{latexcode}
+
+\subsection{\texttt{v0.10.0}}
+\label{sec:upgrade-v0-10-0}
+
+\subsubsection{The resume \texttt{/Title} and running page label are spelled
+\texttt{Resume}}
+
+\opt{careerdossier-resume} spelled the document type in its PDF
+\texttt{/Title} and in the running page label with an acute accent on both
+vowels. Both strings are now \texttt{Resume}, in ASCII.
+
+\textbf{No source edit is required, and nothing reflows.} No example and no
+class $\times$ margin $\times$ size combination changes its page count. Only
+the resume class is affected.
+
+Tooling that matches the PDF \texttt{/Title} by string should now expect
+\texttt{Resume}. A \texttt{/Title} set explicitly by the document still wins,
+so a document that needs the previous spelling can ask for it:
+
+\begin{latexcode}
+\hypersetup{ pdftitle = {R\'esum\'e -- Ada Lovelace} }
+\end{latexcode}
+
+The running page label has no public interface and cannot be overridden the
+same way.
+
+\subsection{\texttt{v0.9.0}}
+\label{sec:upgrade-v0-9-0}
+
+\subsubsection{The gap below the header stack no longer adds \cmd{parskip}}
+
+In \opt{careerdossier-letter} and \opt{careerdossier-statement}, the first body
+paragraph added the document-wide \cmd{parskip} on top of the token below the
+header stack. That boundary now subtracts \cmd{parskip} as the boundaries
+between header lines already did (section~\ref{sec:upgrade-header-parskip}), so
+\cmd{CDossierProseHeaderBelowSkip} and \cmd{CDossierLetterHeaderBelowSkip} name
+the rendered gap. No public command, class option, key, or token value changes.
+
+\textbf{Letters and statements reflow.} The header-to-body gap tightens by
+exactly one \cmd{parskip} --- 3.00\,pt at \opt{10pt}, 3.40\,pt at \opt{11pt},
+3.625\,pt at \opt{12pt} --- once per document. No example and no class $\times$
+margin $\times$ size combination changes its page count. Resume and CV are
+unaffected, because \cmd{CDossierRecordParSkip} is \texttt{0.00}.
+
+After \cmd{documentclass}, add the paragraph gap back to keep the previous
+header-to-body gap of a letter or statement:
+
+\begin{latexcode}
+\makeatletter\ExplSyntaxOn
+\skip_add:Nn \CDossierLetterHeaderBelowSkip { \CDossierLetterParSkip }
+\ExplSyntaxOff\makeatother
+\end{latexcode}
+
+The statement class takes the prose tokens instead:
+\cmd{CDossierProseHeaderBelowSkip} with \cmd{CDossierProseParSkip}. Do not
+apply it in the resume or CV, whose gap never moved.
+
+\subsection{\texttt{v0.8.0}}
+\label{sec:upgrade-v0-8-0}
+
+\subsubsection{\env{CDossierEntry} reads its body as an argument}
+
+No source edit is required unless an entry body contains catcode-sensitive
+content, such as \cmd{verb} or a \env{listings} environment. Nothing renders
+differently. \env{CDossierEntry} now reads its body as a \texttt{+b} argument
+in the resume and the CV, so anything that rescans its characters no longer
+works directly inside an entry. Define the fragment outside the entry and use
+it inside:
+
+\begin{latexcode}
+% Before
+\begin{CDossierEntry}[title = {Tooling}]
+  Maintains \verb|make check| across the suite.
+\end{CDossierEntry}
+
+% After
+\newcommand\makecheck{\texttt{make check}}
+\begin{CDossierEntry}[title = {Tooling}]
+  Maintains \makecheck{} across the suite.
+\end{CDossierEntry}
+\end{latexcode}
+
+Ordinary prose, \cmd{texttt}, \cmd{CDossierLink}, and \env{CDossierItemize}
+are unaffected.
+
+\subsubsection{\cmd{CDossierSizeTitle} renamed to \cmd{CDossierSizeDocumentTitle}}
+
+A source edit is required only in a document that reads or sets this token by
+name. The rename moves no value (section~\ref{sec:type-scale}), and
+\cmd{CDossierEntryTitleStyle} and every other size or style token keep their
+names.
+
+\begin{latexcode}
+% Before
+\CDossierSizeTitle
+
+% After
+\CDossierSizeDocumentTitle
+\end{latexcode}
+
+\subsubsection{\cmd{CDossierPrimaryColor} removed}
+
+No source edit is required unless a document called \cmd{CDossierPrimaryColor}
+directly --- no CareerDossierTeX component, class, or example ever did.
+\cmd{CDossierTextColor} replaces it with no visual change: both were
+\texttt{gray 0}.
+
+\begin{latexcode}
+% Before
+{\CDossierPrimaryColor ...}
+
+% After
+{\CDossierTextColor ...}
+\end{latexcode}
+
+\subsubsection{Entry metadata is no longer italic by default}
+
+\textbf{This changes rendered output in every existing document.} An entry's
+dates and location in the resume and CV, and the statement's
+application-context line, were italic; they are now upright black body text.
+No source edit is required, and the text layer and reading order are
+unchanged, but a document that wants the previous appearance must now ask for
+it:
+
+\begin{latexcode}
+% Before
+\documentclass{careerdossier-resume}
+
+% After
+\documentclass[muted=italic]{careerdossier-resume}
+\end{latexcode}
+
+The same one-word addition restores it in \opt{careerdossier-cv},
+\opt{careerdossier-letter}, and \opt{careerdossier-statement}. Why \opt{plain}
+is the default is in section~\ref{sec:muted}.
+
+\subsubsection{\cmd{CDossierMutedStyle} is published by
+\opt{careerdossier-components}}
+
+No source edit is required in any document that uses a CareerDossierTeX class.
+The role that \opt{careerdossier-typography} used to fix at \cmd{rmfamily}
+\cmd{itshape} is now defined by \opt{careerdossier-components}, which every
+class loads. Only a document that loads the typography package on its own
+changes:
+
+\begin{latexcode}
+% Before
+\usepackage{careerdossier-typography}
+... \CDossierMutedStyle ...
+
+% After
+\usepackage{careerdossier-components}   % loads careerdossier-typography
+... \CDossierMutedStyle ...
+\end{latexcode}
+
+\subsection{\texttt{v0.7.0}}
+\label{sec:upgrade-v0-7-0}
+
+\subsubsection{The vertical-rhythm ratios are retuned}
+
+\textbf{Every document reflows.} No source edit is required: seventeen of the
+twenty-five calibrated ratios move, and no supported class $\times$
+\opt{fontsize} $\times$ \opt{margin} combination changes its page count. A
+document that already overrode one of these tokens keeps its own value.
+
+To restore the \texttt{v0.6.0} spacing, set the changed tokens back after
+\cmd{documentclass}; the rename table below maps these \texttt{v0.7.0} names to
+their \texttt{v0.6.0} ones.
+
+\begin{longtable}{@{}L{0.52\textwidth}L{0.28\textwidth}r@{}}
+\toprule
+\textbf{Token} & \texttt{v0.6.0} & \texttt{v0.7.0} \\
+\midrule
+\endhead
+\cmd{CDossierRecordHeaderBelowSkip} & 0.8125 & 0.9375 \\
+\cmd{CDossierProseHeaderBelowSkip} & 0.8125 & 0.9375 \\
+\cmd{CDossierLetterHeaderBelowSkip} & 0.8125 & 0.9375 \\
+\cmd{CDossierRecordSectionAboveSkip} & 0.6875 & 0.875 \\
+\cmd{CDossierRecordSectionBelowSkip} & 0.375 & 0.4375 \\
+\cmd{CDossierRecordEntryAboveSkip} & 0.25 & 0.3125 \\
+\cmd{CDossierRecordListEdgeAboveSkip} & 0.3125 & 0.25 \\
+\cmd{CDossierRecordListEdgeBelowSkip} & 0.3125 & 0.50 \\
+\cmd{CDossierProseSectionAboveSkip} & 1.50 & 0.875 \\
+\cmd{CDossierProseSectionBelowSkip} & 0.75 & 0.375 \\
+\cmd{CDossierProseSubsectionAboveSkip} & 1.00 & 0.625 \\
+\cmd{CDossierProseSubsectionBelowSkip} & 0.625 & 0.3125 \\
+\cmd{CDossierProseParSkip} & 0.50 & 0.25 \\
+\cmd{CDossierLetterParSkip} & 0.50, as \cmd{CDossierProseParSkip} & 0.25 \\
+\cmd{CDossierLetterBodyAboveSkip} & 0.50 & 0.625 \\
+\cmd{CDossierLetterBodyBelowSkip} & 0.50, borrowed from
+  \cmd{CDossierLetterBlockSkip} & 0.625 \\
+\cmd{CDossierLetterSignatureGapSkip} & 2.25 & 2.00 \\
+\bottomrule
+\end{longtable}
+
+The resolved values are in section~\ref{sec:vertical-rhythm}. A full restore
+also restores defects that several of these tokens had.
+
+\subsubsection{Three vertical-spacing tokens retired, two added}
+
+Removed --- \textbf{none of them rendered anything at the released defaults}:
+
+\begin{longtable}{@{}L{0.50\textwidth}L{0.44\textwidth}@{}}
+\toprule
+\textbf{Removed} & \textbf{Use instead} \\
+\midrule
+\endhead
+\cmd{CDossierRecordEntryBelowSkip} & \cmd{CDossierRecordEntryAboveSkip} \\
+\cmd{CDossierLetterheadBelowSkip} & \cmd{CDossierLetterHeaderBelowSkip} \\
+\cmd{CDossierHeaderAboveSkip}, renamed \cmd{CDossierSharedHeaderAboveSkip}
+  earlier in this release & nothing --- the boundary does not exist \\
+\bottomrule
+\end{longtable}
+
+Setting one of these names is now an undefined-control-sequence error: delete
+the setting, or move it to its replacement.
+
+Added:
+
+\begin{longtable}{@{}L{0.38\textwidth}L{0.28\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Added} & \textbf{Boundary} & \textbf{Default} \\
+\midrule
+\endhead
+\cmd{CDossierLetterRecipientLineGapSkip} & between two lines of the letter's
+  recipient block & \texttt{0.00}, reproducing the plain \cmd{baselineskip} of
+  the bare line break it replaces \\
+\cmd{CDossierLetterBodyBelowSkip} & letter body to closing & \texttt{0.625} \\
+\bottomrule
+\end{longtable}
+
+A document that set \cmd{CDossierLetterBlockSkip} to change the space above its
+closing must now set \cmd{CDossierLetterBodyBelowSkip} instead.
+
+\subsubsection{Header spacing no longer floored by \cmd{parskip}}
+\label{sec:upgrade-header-parskip}
+
+No source edit is required. The header block now zeroes \cmd{parskip} for its
+own scope, so the paragraph gap no longer lands in every header boundary.
+
+\textbf{Letters and statements reflow.} Each header boundary tightens by 0.50
+of a line, which is 7.25\,pt at \opt{fontsize=12pt}. No example changes page count.
+Resume and CV are unaffected.
+
+To keep the previous spacing, add the 0.50 of a line back after
+\cmd{documentclass}:
+
+\begin{latexcode}
+\makeatletter\ExplSyntaxOn
+\skip_add:Nn \CDossierSharedHeaderNameGapSkip { 7.25pt }
+\skip_add:Nn \CDossierSharedHeaderMetaGapSkip { 7.25pt }
+\ExplSyntaxOff\makeatother
+\end{latexcode}
+
+That figure is for \opt{fontsize=12pt}; use \texttt{6.8pt} at \opt{11pt} and
+\texttt{6pt} at \opt{10pt}. Write it out rather than reading
+\cmd{CDossierProseParSkip}, which the retune above halves. Do not apply it in
+the resume or CV.
+
+\subsubsection{\cmd{CDossierRecordEntryGapSkip} became a floor rather than
+added space}
+
+No source edit is required. The gap above a bullet list inside an entry was
+\cmd{CDossierRecordEntryGapSkip} \textbf{plus}
+\cmd{CDossierRecordListEdgeAboveSkip}, and is now the larger of the two.
+
+\textbf{Resumes and CVs reflow slightly.} That gap tightens by
+\cmd{CDossierRecordEntryGapSkip} --- 0.85\,pt at \opt{fontsize=11pt}, 0.91\,pt
+at \opt{12pt}. An entry whose body is prose is unchanged; no example changes
+page count.
+
+\subsubsection{The gap below the name no longer depends on \key{headline}}
+
+No source edit is required. The gap below the name is always
+\cmd{CDossierSharedHeaderNameGapSkip}.
+
+\textbf{A resume, CV, or letter with no \key{headline} reflows.} That gap gains
+\texttt{0.0625} of a line --- 0.85\,pt at \opt{fontsize=11pt}. Setting
+\key{headline} is unaffected.
+
+\subsubsection{Vertical-spacing design tokens renamed onto one convention}
+
+Every public vertical-spacing token now takes its name from one pattern,
+\cmd{CDossier<Family><Scope><Position>Skip} (section~\ref{sec:tokens}).
+Seventeen of the twenty-two \texttt{v0.6.0} tokens are renamed; \textbf{no
+value changes}.
+
+\begin{longtable}{@{}L{0.44\textwidth}L{0.50\textwidth}@{}}
+\toprule
+\texttt{v0.6.0} & \texttt{v0.7.0} \\
+\midrule
+\endhead
+\cmd{CDossierHeaderAboveSkip} & \cmd{CDossierSharedHeaderAboveSkip}, then
+  \textbf{retired}; see above \\
+\cmd{CDossierHeaderNameGapSkip} & \cmd{CDossierSharedHeaderNameGapSkip} \\
+\cmd{CDossierHeaderMetaGapSkip} & \cmd{CDossierSharedHeaderMetaGapSkip} \\
+\cmd{CDossierHeaderBelowSkip} & split three ways; see below \\
+\cmd{CDossierSectionAboveSkip} & \cmd{CDossierRecordSectionAboveSkip} \\
+\cmd{CDossierSectionRuleSkip} & \cmd{CDossierRecordSectionRuleGapSkip} \\
+\cmd{CDossierSectionBelowSkip} & \cmd{CDossierRecordSectionBelowSkip} \\
+\cmd{CDossierEntryAboveSkip} & \cmd{CDossierRecordEntryAboveSkip} \\
+\cmd{CDossierEntryGapSkip} & \cmd{CDossierRecordEntryGapSkip} \\
+\cmd{CDossierEntryBelowSkip} & \cmd{CDossierRecordEntryBelowSkip}, then
+  \textbf{retired}; see above \\
+\cmd{CDossierListEdgeSkip} & split in two; see below \\
+\cmd{CDossierItemSepSkip} & \cmd{CDossierRecordItemSepSkip} \\
+\cmd{CDossierParSkip} & \cmd{CDossierRecordParSkip} \\
+\cmd{CDossierAfterHeaderBlockSkip} & \cmd{CDossierLetterheadBelowSkip}, then
+  \textbf{retired}; see above \\
+\cmd{CDossierBlockSkip} & \cmd{CDossierLetterBlockSkip} \\
+\cmd{CDossierAfterSalutationSkip} & \cmd{CDossierLetterBodyAboveSkip} \\
+\cmd{CDossierSignatureSkip} & \cmd{CDossierLetterSignatureGapSkip} \\
+\bottomrule
+\end{longtable}
+
+The four prose section and subsection tokens keep their names. So do
+\cmd{CDossierProseParSkip}, which no longer sets the letter's \cmd{parskip},
+and \cmd{CDossierLetterBlockSkip}, which no longer serves the letter body's
+closing.
+
+\subsubsection{\cmd{CDossierListEdgeSkip} split into two tokens}
+
+Read \cmd{CDossierRecordListEdgeAboveSkip} wherever the old name appeared, and
+set both when overriding the list edge as a whole.
+
+\begin{latexcode}
+% Before
+\CDossierListEdgeSkip
+
+% After
+\CDossierRecordListEdgeAboveSkip   % the gap above a list
+\CDossierRecordListEdgeBelowSkip   % the gap below a list
+\end{latexcode}
+
+\subsubsection{\cmd{CDossierProseParSkip} split for \opt{careerdossier-letter}}
+
+\begin{latexcode}
+% Before
+\CDossierProseParSkip   % set \parskip in both careerdossier-letter and
+                        % careerdossier-statement
+
+% After
+\CDossierLetterParSkip  % sets \parskip in careerdossier-letter
+\CDossierProseParSkip   % unchanged: sets \parskip in careerdossier-statement
+\end{latexcode}
+
+\textbf{If you override \cmd{CDossierProseParSkip},} keep every statement
+heading below-token strictly greater than the value you set: a statement
+heading whose after-skip reaches zero silently becomes a run-in heading rather
+than erroring.
+
+\subsubsection{\cmd{CDossierHeaderBelowSkip} split into one token per family}
+
+Replace \cmd{CDossierHeaderBelowSkip} with the token for the class being
+styled, and set all three when styling every class from one shared preamble.
+
+\begin{latexcode}
+% Before
+\CDossierHeaderBelowSkip   % v0.6.0: the gap below the header block in all
+                           % four classes
+
+% After
+\CDossierRecordHeaderBelowSkip   % careerdossier-resume, careerdossier-cv
+\CDossierProseHeaderBelowSkip    % careerdossier-statement
+\CDossierLetterHeaderBelowSkip   % careerdossier-letter
+\end{latexcode}
+
+\subsubsection{\opt{careerdossier-tokens} no longer reads global
+\cmd{documentclass} options}
+
+This affects only a document that loads \opt{careerdossier-tokens} directly
+under some other class \emph{and} passes \opt{fontsize=} or \opt{margin=} to
+that class; no CareerDossierTeX class or example does.
+
+\begin{latexcode}
+% Before
+\documentclass[fontsize=10pt]{article}   % some non-CareerDossierTeX class
+\usepackage{careerdossier-tokens}        % picked `fontsize' up from above
+
+% After
+\documentclass{article}
+\usepackage[fontsize=10pt]{careerdossier-tokens}
+\end{latexcode}
+
+\subsubsection{Three class-to-package primitives made private}
+
+Three public-prefixed names that were never part of the author-facing interface
+are now private: \cmd{CDossierApplyBodySize}, \cmd{CDossierApplyGeometry:n},
+and \cmd{MakeCDossierPageFurniture}.
+
+\textbf{No document reflows and no supported document needs an edit.} Source
+that called an old name now gets an undefined-control-sequence error, and there
+is no public replacement: calling the private names is unsupported, and outside
+\cmd{ExplSyntaxOn} a private name never runs, with no error.
+
+\subsection{\texttt{v0.6.0}}
+\label{sec:upgrade-v0-6-0}
+
+\texttt{v0.6.0} adds \opt{fontsize=12pt} and \opt{margin=normal|narrow}
+consistently across all four document classes. The resume now defaults to
+\opt{fontsize=11pt,margin=narrow}; the CV, letter, and statement classes
+default to \opt{fontsize=12pt,margin=normal}. \opt{normal} is one inch and
+\opt{narrow} is half an inch.
+
+\textbf{Every existing document reflows.} This is not a caveat about unusual
+documents: type sizes, every structural gap, the section rule, and the list
+metrics are all newly derived from \opt{fontsize}, and every class's default
+body size or margin has changed. A document that took two pages may now take
+three, or one. No source edit is required unless you pass \opt{density}, but do
+not ship an upgraded document without looking at it.
+
+The measured characters per line for every combination are in
+section~\ref{sec:margin}, which also says when to override the resume's
+deliberately long one.
+
+On US Letter paper, \opt{margin=narrow} increases the physical text block from
+the \texttt{v0.5.0} resume's 72.27\,in\textsuperscript{2} to
+75.00\,in\textsuperscript{2} (about 3.8\%) and provides about 28.2\% more
+printable area than \opt{margin=normal}. Body size and leading
+also change, from 10\,pt/12\,pt to 11\,pt/13.6\,pt. Allowing for that,
+estimated line-and-page capacity is about 16.8\% lower than \texttt{v0.5.0},
+compared with about 35.1\% lower for \opt{fontsize=11pt,margin=normal}.
+
+The resume and CV no longer accept \opt{density=compact|standard}; their
+vertical rhythm is derived from \opt{fontsize}. Remove the option and select
+the intended size and margin directly:
+
+\begin{latexcode}
+% Before
+\documentclass[fontsize=11pt,density=compact]{careerdossier-resume}
+\documentclass[fontsize=12pt,density=standard]{careerdossier-cv}
+
+% After
+\documentclass[fontsize=11pt,margin=narrow]{careerdossier-resume}
+\documentclass[fontsize=12pt,margin=normal]{careerdossier-cv}
+\end{latexcode}
+
+Passing \opt{density} to either class now stops with that class's actionable
+unknown-option error. The CV's former roomier \opt{standard} spacing is
+intentionally retired: the CV and resume now share proportional rhythm, while
+the CV remains roomier by default because its body size is larger. The manual
+publication list's label separation also moves from \texttt{0.6em} to the
+shared list token.
+
+To preserve a released class's previous body-size choice, set it explicitly in
+the document class options. The old per-class physical margins do not map
+exactly to both new presets; choose the closest preset and review the result.
+
+For dimensions beyond the two supported presets, call \cmd{geometry} after
+\cmd{documentclass}. The classes already load the package through
+\opt{careerdossier-tokens}:
+
+\begin{latexcode}
+\documentclass[margin=normal]{careerdossier-letter}
+\geometry{left=1.15in,right=1.15in,top=0.9in,bottom=0.9in}
+\end{latexcode}
+
+Do not add another \verb|\usepackage[...]{geometry}| call; reloading an already
+loaded package with new options can produce an option clash. Custom geometry
+bypasses the tested \opt{normal} and \opt{narrow} presets.
+
+The industry and academic letter families now share the same geometry and
+token-derived prose rhythm. \opt{family=academic} no longer selects the former
+family-specific spacing; it changes document-type metadata only, while both
+families use the shared \texttt{Cover Letter} continuation label. The
+letterhead, salutation, closing, and paragraph gaps now scale with
+\opt{fontsize}. Existing letters require no source edit, but their vertical
+spacing and pagination may change and should be reviewed.
+
+Statement headers and paragraph gaps now scale from the same calibrated tokens.
+In particular, the name uses the \opt{fontsize}-specific name step instead of
+\LaTeX's fixed 24.88\,pt \cmd{Huge}, so 10\,pt, 11\,pt, and 12\,pt statements
+now have 19\,pt, 21\,pt, and 23\,pt names respectively. The seven \opt{type}
+values, their full display titles and short continuation titles, validation
+rules, contact sets, and optional-field behavior are unchanged. Existing
+statement sources require no edit, but their header spacing, line breaks, and
+pagination should be reviewed.
+
+Statement headings change with them. \cmd{section*} and \cmd{subsection*} were
+\opt{article}'s: \cmd{Large} --- 17.28\,pt under this class's 12\,pt default,
+outside the project's type scale --- set in whichever family \opt{bodyfont}
+selected, with \opt{article}'s own display skips. They now use the shared sans
+heading role, the \cmd{CDossierSizeSection} and \cmd{CDossierSizeBody} steps,
+and the prose heading rhythm, so a statement heading matches the section
+heading in every other class. Existing statements need no source edit and keep
+working, but headings are smaller, sans, and more tightly bound to the text
+under them, so pagination should be reviewed. \cmd{CDossierSection} and
+\cmd{CDossierSubsection} are added as the class's own names for the same two
+levels and are the preferred spelling going forward.
+
+\subsubsection{Build twice, and ignore the first pass}
+
+All four classes now suppress the folio on a single-page document and print
+\texttt{Page N of M} on a multi-page one. Both decisions need the document's
+final page count, which \LaTeX{} only knows from the auxiliary file written by
+the previous run. The resume and CV page-break policy also records list lengths
+there.
+
+A first build from a clean tree therefore shows a folio on a one-page document
+and provisional breaks, and settles on the next run. This is not a regression
+to report; it is the same second pass that cross-references and
+\texttt{Page N of M} have always needed. \texttt{latexmk} already reruns. A
+single bare \texttt{lualatex} invocation does not --- if you script your own
+build, run it twice.
+
+\subsection{\texttt{v0.4.0}: XeLaTeX to LuaLaTeX}
+\label{sec:upgrade-v0-4-0}
+
+\texttt{v0.4.0} makes LuaLaTeX the sole supported engine. XeLaTeX and pdfLaTeX
+now stop with a fatal error from \opt{careerdossier-typography}:
+
+\begin{plaincode}
+CareerDossierTeX requires LuaLaTeX.
+Compile with lualatex, not xelatex or pdflatex.
+\end{plaincode}
+
+There is no compatibility mode and no option to bypass the guard. Stay on
+\texttt{v0.2.1} if you cannot move to LuaLaTeX.
+
+\subsubsection{What does not change}
+
+Classes, class options, profile keys, public commands, environments, paper
+size, and theme are unchanged. An existing document that does not contain
+XeTeX-specific preamble code needs no edit beyond the build command. The one
+exception to ``page design is unchanged'' is step 5.
+
+\subsubsection{1. Change the build command}
+
+\begin{plaincode}
+# Before
+latexmk -xelatex -interaction=nonstopmode -halt-on-error \
+  examples/industry/resume-english.tex
+
+# After
+latexmk -lualatex -interaction=nonstopmode -halt-on-error \
+  examples/industry/resume-english.tex
+\end{plaincode}
+
+Update editor and CI configuration too. In TeXShop, TeXworks, VS Code (LaTeX
+Workshop), or Overleaf, select LuaLaTeX as the typesetting engine. A stale
+\file{latexmkrc}, \file{.vscode/settings.json}, or CI workflow still passing
+\texttt{-xelatex} is the most common cause of the engine error after upgrading.
+
+\subsubsection{2. Remove XeTeX-only preamble code}
+
+\cmd{XeTeXgenerateactualtext} and other \texttt{\textbackslash XeTeX\ldots}
+primitives do not exist under LuaTeX and raise ``undefined control sequence''.
+
+\begin{latexcode}
+% Before
+\XeTeXgenerateactualtext=1
+
+% After: delete it. CareerDossierTeX never enabled this from v0.2.1 onward,
+% and LuaHBTeX does not need it: interword spaces are real in the text layer.
+\end{latexcode}
+
+Guards of the form \verb|\ifXeTeX ... \fi| should be deleted or inverted to
+\cmd{ifLuaTeX}. \opt{iftex} still provides both.
+
+\subsubsection{3. Check fonts if you overrode them}
+
+CareerDossierTeX resolves TeX Gyre Termes and TeX Gyre Heros \textbf{by file
+name} through \opt{luaotfload}, so the default build does not depend on
+OS-installed fonts. Documents that called \cmd{setmainfont} with a system font
+\emph{name} that resolved through fontconfig under XeLaTeX may resolve
+differently under \opt{luaotfload}.
+
+If you override fonts, recompile and check the log for font substitutions and
+missing glyphs before trusting the output.
+
+\subsubsection{4. Re-check pagination}
+
+LuaHBTeX's line breaking is not byte-identical to XeTeX's. Page breaks can
+shift by a line in long documents. Review multi-page CVs and two-page resumes
+after upgrading rather than assuming identical pagination.
+
+\subsubsection{5. Review the academic CV and letter page furniture}
+
+\texttt{v0.4.0} changes the running headers and folios of two documents so
+that a CV and an academic cover letter sent together look like one set.
+\textbf{No source edit is required}; only rendered output changes.
+
+Affects \opt{careerdossier-cv} and \opt{careerdossier-letter} with
+\opt{family=academic}. The industry letter and the resume are
+\textbf{unaffected}: the industry letter keeps its \texttt{v0.1} empty page
+style, and the resume still prints no folio.
+
+\begin{longtable}{@{}L{0.34\textwidth}L{0.30\textwidth}L{0.30\textwidth}@{}}
+\toprule
+& \textbf{Before (\texttt{v0.2.x})} & \textbf{After (\texttt{v0.4.0})} \\
+\midrule
+\endhead
+CV folio & \texttt{Page 2} & \texttt{Page 2 of 2} \\
+CV running header (page 2+) & \texttt{Name --- Curriculum Vitae} & unchanged \\
+Academic letter running header & \emph{none} & \texttt{Name --- Cover Letter}
+  from page 2 \\
+Academic letter folio & \texttt{Name} at left, \texttt{Page 2 of 2} at right &
+  centered \texttt{Page 2 of 2} \\
+\bottomrule
+\end{longtable}
+
+The academic letter's name has moved, not disappeared: it is in the running
+header from page two, and the letterhead and signature block already carried it
+on page one. On a single-page letter the old footer was a third occurrence.
+
+\textbf{What to check after upgrading:}
+
+\begin{itemize}
+  \item Multi-page academic CVs and letters, to confirm the new furniture looks
+        right with your own name and content lengths. A long name in the
+        running header is the case most worth a glance.
+  \item Any tooling that parsed your PDFs' footer text. A \textbf{CV} footer
+        extracted as \texttt{Page 1} and now extracts as
+        \texttt{Page 1 of 2}. An \textbf{academic letter} footer used to
+        contain the name as well as the folio, and now contains only
+        \texttt{Page 1 of 2}. How that name appeared in extracted text varied
+        with the extractor, the name's length, and the resulting gap: some
+        extracted \texttt{Ada Lovelace Page 1 of 1} as a single line, others
+        put the name on its own line above the folio. Either way the name is no
+        longer in the footer, so a script keying on it will need updating. This
+        is the same class of breakage as the \texttt{doi:} to \texttt{DOI:}
+        extraction change in \texttt{v0.2.1}.
+\end{itemize}
+
+If you enable tagged structure (step 6), both the running header and the folio
+are marked as layout artifacts, so screen readers skip them rather than reading
+page furniture into the document's prose. Untagged output is unaffected, since
+it carries no structure tree either way.
+
+\subsubsection{6. Optional: enable tagged structure}
+
+\texttt{v0.4.0} adds opt-in tagged semantic structure. It is off by default and
+requires no migration. To try it, add \cmd{DocumentMetadata} before
+\cmd{documentclass}:
+
+\begin{latexcode}
+\DocumentMetadata{lang=en, tagging=on}
+\documentclass{careerdossier-resume}
+\end{latexcode}
+
+Tagged output is a tested preview for the five fixture profiles only and
+carries no PDF/UA, WCAG, or ATS conformance claim;
+section~\ref{sec:tagging} states its scope.
+
 \section{Further reading}
 
 These live in the repository rather than in this manual, because each is about
@@ -2984,7 +3878,6 @@ the project rather than about writing a document with it.
 \endhead
 \file{README.md} & overview, installation, and a short quick start \\
 \file{CHANGELOG.md} & release history and user-visible changes \\
-\file{docs/MIGRATION.md} & what changed between releases, and what needs a source edit \\
 \file{ARCHITECTURE.md} & module boundaries, internal design, and the calibrated ratios behind the tokens \\
 \file{docs/ATS-EXTRACTION.md} & design guidance for ATS-safe output and text extraction \\
 \file{docs/ROADMAP.md} & release phases, non-goals, and what is deferred \\
