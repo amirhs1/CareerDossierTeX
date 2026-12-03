@@ -1,13 +1,7 @@
 % resume-valid.tex — smoke fixture: a supported resume must build cleanly.
 % Exercises the header, a section, an entry with all keys, and a bullet list.
 \documentclass[fontsize=10pt, margin=normal]{careerdossier-resume}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Data Scientist},
-  email    = {ada@example.com},
-  location = {Toronto, ON},
-  github   = {github.com/ada},
-}
+\input{profile-contact-full.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection{Experience}
