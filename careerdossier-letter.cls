@@ -70,7 +70,8 @@
     'fontsize'~(10pt,~11pt,~12pt),~'margin'~(normal,~narrow),~
     'paper'~(letter,~a4),~'bodyfont'~(serif,~sans),~
     'medium'~(print,~screen),~and~
-    'muted'~(italic,~gray,~both,~plain).~Language~and~theme~cannot~be~set~here.
+    'muted'~(italic,~gray,~both,~plain).~Language,~theme,~and~named~font~
+    combinations~cannot~be~set~here.
   }
 
 %% l3keys' own choice error reports that the value is not one of a fixed set

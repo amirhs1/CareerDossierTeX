@@ -75,7 +75,8 @@
     'bodyfont'~(serif,~sans),~
     'medium'~(print,~screen),~
     'muted'~(italic,~gray,~both,~plain),~and~
-    'entrymeta'~(column,~inline,~leader).~Language~and~theme~cannot~be~set~here.
+    'entrymeta'~(column,~inline,~leader).~Language,~theme,~and~named~font~
+    combinations~cannot~be~set~here.
   }
 
 \keys_define:nn { cdossier / resume }
