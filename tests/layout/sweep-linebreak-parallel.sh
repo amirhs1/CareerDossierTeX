@@ -15,7 +15,7 @@
 # A sweep costs one LuaLaTeX build per fixture per body size per margin, per
 # value. The fixture corpus is 36 discovered fixtures x 3 sizes x 2 margins =
 # 216 builds for ONE value; the nine-arm sweep that produced the
-# \CDossierEmergencyStretch table in docs/ARCHITECTURE.md is 1,944 builds.
+# \CDossierEmergencyStretch table in ARCHITECTURE.md is 1,944 builds.
 # Serially that is ~35-40 minutes at ~0.9s per build. sweep-linebreak.sh is
 # deliberately single-threaded -- the right default for the one- or two-value
 # checks that are the common case -- so this exists for the large runs.

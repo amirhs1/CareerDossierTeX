@@ -3,7 +3,7 @@
 #
 # The documentation set navigates by cross-document links, and #259 made that
 # load-bearing: `docs/API.md` and `docs/MIGRATION.md` now point at
-# `docs/ARCHITECTURE.md` for mechanisms they used to restate. A pointer that
+# `ARCHITECTURE.md` for mechanisms they used to restate. A pointer that
 # resolves to nothing is worse than the duplication it replaced — the reader
 # lands at the top of a 2,200-line file with no derivation in sight.
 #

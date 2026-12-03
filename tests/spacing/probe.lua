@@ -5,7 +5,7 @@
 --
 --   structural  the explicit glue and kerns a token asks for, excluding TeX's
 --               interline glue. This is what `tests/smoke/statement-section-gap.tex'
---               asserts equals the token, and what `docs/ARCHITECTURE.md'
+--               asserts equals the token, and what `ARCHITECTURE.md'
 --               tabulates as a ratio of the body baseline.
 --
 --   optical     the ink-to-ink white a reader actually sees: the structural gap

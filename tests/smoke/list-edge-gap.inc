@@ -3,7 +3,7 @@
 %
 % The tokens are documented as the sole owners of the vertical
 % distance between a list and the content around it, and the vertical-rhythm
-% table in docs/ARCHITECTURE.md reports their values as those distances (#176).
+% table in ARCHITECTURE.md reports their values as those distances (#176).
 % LaTeX's `\list' adds `\partopsep' on top of `topsep' whenever the list opens
 % a new paragraph, and the `article' default is a fixed 3 pt that no CDossier
 % token owns and that does not rescale with `fontsize'. Without an explicit

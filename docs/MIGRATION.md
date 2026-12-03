@@ -70,7 +70,7 @@ or one. No source edit is required unless you pass `density`, but do not ship
 an upgraded document without looking at it.
 
 The measured characters per line for every combination are tabulated in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#careerdossier-tokenssty), and the manual
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#careerdossier-tokenssty), and the manual
 says when to override the resume's deliberately long one.
 
 On US Letter paper, `margin=narrow` increases the physical text block from the
@@ -631,7 +631,7 @@ unaffected.
 
 A source edit is required only in a document that reads or sets this token by
 name. The rename moves no value — see the type scale in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#careerdossier-tokenssty) — and
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#careerdossier-tokenssty) — and
 `\CDossierEntryTitleStyle` and every other size or style token keep their names
 ([#269](https://github.com/amirhs1/CareerDossierTeX/issues/269)).
 
@@ -697,7 +697,7 @@ After:
     ... \CDossierMutedStyle ...
 
 Why the role moved is in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#careerdossier-componentssty).
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#careerdossier-componentssty).
 
 ## [0.7.0] - 2026-08-04
 
@@ -737,7 +737,7 @@ To restore the `v0.6.0` spacing, set the changed tokens back after
 | `\CDossierLetterSignatureGapSkip` | 2.25 | 2.00 |
 
 The resolved values are in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#vertical-rhythm). A full restore also
+[`ARCHITECTURE.md`](../ARCHITECTURE.md#vertical-rhythm). A full restore also
 restores defects that several of these tokens had.
 
 ### Three vertical-spacing tokens retired, two added

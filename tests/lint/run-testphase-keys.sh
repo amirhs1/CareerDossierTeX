@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-testphase-keys.sh — LaTeX Lab testphase keys stay in their owner (#478)
 #
-# `docs/ARCHITECTURE.md', "Testphase interfaces stay behind one wrapper", sets
+# `ARCHITECTURE.md', "Testphase interfaces stay behind one wrapper", sets
 # the rule this enforces: an unstable LaTeX Lab testphase interface is reached
 # only through a CDossier-owned wrapper in `careerdossier-components.sty'. The
 # stable tagpdf expl3 API (`\tag_...') is exempt and is not checked here.
@@ -78,7 +78,7 @@ else
     printf '%s\n' "$hits" | sed "s|^$root/||; s/^/  /"
     echo
     echo "  Each line above names a LaTeX Lab testphase key outside $owner."
-    echo "  Reach it through the wrapper there instead; see docs/ARCHITECTURE.md,"
+    echo "  Reach it through the wrapper there instead; see ARCHITECTURE.md,"
     echo "  \"Testphase interfaces stay behind one wrapper\"."
     fail=1
   else

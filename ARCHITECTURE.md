@@ -3,12 +3,12 @@
 For people changing the code: which module owns which concern, why the
 boundaries fall where they do, and how the pieces load. It is the reference for
 deciding *where* a change belongs. What each public name does belongs in
-the PDF manual, [`../doc/careerdossier.tex`](../doc/careerdossier.tex); which
-release a change belongs to, in [`ROADMAP.md`](ROADMAP.md); and what a release
-has to satisfy before it ships, in
-[`CONTRIBUTING.md`](../CONTRIBUTING.md#release-contributions) and
-[`RELEASE-CHECKLIST.md`](RELEASE-CHECKLIST.md#release-checklist). This file
-restates none of them.
+the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex); which
+release a change belongs to, in [`docs/ROADMAP.md`](docs/ROADMAP.md); and what
+a release has to satisfy before it ships, in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#release-contributions) and
+[`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md#release-checklist).
+This file restates none of them.
 
 ## What this file enforces
 
@@ -617,8 +617,8 @@ a late, confusing font error appears. LuaLaTeX is the supported engine.
 ## Public and internal surfaces
 
 `CONTRIBUTING.md`, "Coding conventions", owns the naming and interface rules;
-[`API.md`](API.md#stability-policy) owns what publishing a name commits the
-project to. Neither is restated here. What belongs to this document is which
+[`docs/API.md`](docs/API.md#stability-policy) owns what publishing a name
+commits the project to. Neither is restated here. What belongs to this document is which
 surface owns what:
 
 - The manual, `doc/careerdossier.tex`, describes every public name.

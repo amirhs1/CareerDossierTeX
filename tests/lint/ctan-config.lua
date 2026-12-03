@@ -287,7 +287,7 @@ local function audit(cfg)
   -- 6. Every file of the Work reaches the archive.
   --
   --    `sourcefiles' is two globs. A new module lands in manifest.txt, in
-  --    docs/ARCHITECTURE.md, and in the version lint, and if it were ever named
+  --    ARCHITECTURE.md, and in the version lint, and if it were ever named
   --    outside the careerdossier-* pattern it would land in no archive at all,
   --    silently. This is the check that would notice.
   do

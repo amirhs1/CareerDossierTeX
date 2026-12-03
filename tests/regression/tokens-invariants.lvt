@@ -53,7 +53,7 @@
 % former 0.4375 the record pair met the 2:1 floor and still left 28-46% less
 % white below its rule than a prose section leaves below its heading. The record section is calibrated against the prose
 % heading-to-body white instead, which `make review-spacing' measures (see
-% docs/ARCHITECTURE.md, "Vertical rhythm"). What this test pins for it are the
+% ARCHITECTURE.md, "Vertical rhythm"). What this test pins for it are the
 % orderings that keep the rule part of its heading and keep a list from reading
 % as a section: the relations the record section's below-token must satisfy,
 % below.
@@ -104,7 +104,7 @@
     %% The rule belongs to the heading above it only while the heading-to-rule
     %% gap stays unambiguously smaller than the rule-to-content gap: at 1:2 the
     %% rule starts to read as a divider floating between two blocks
-    %% (docs/ARCHITECTURE.md, "Vertical rhythm"). Strict, with no rounding
+    %% (ARCHITECTURE.md, "Vertical rhythm"). Strict, with no rounding
     %% tolerance: 1:2 is the failure, not the boundary case.
     \cdossiertest_invariant:nn
       { 2 ~ x ~ RecordSectionRuleGapSkip < RecordSectionBelowSkip }
@@ -114,7 +114,7 @@
           < { \CDossierRecordSectionBelowSkip }
       }
     %% Both list edges stay below the gap under a section heading, or entering a
-    %% list would look like entering a section (docs/ARCHITECTURE.md, "Vertical
+    %% list would look like entering a section (ARCHITECTURE.md, "Vertical
     %% rhythm"; #191, #206).
     \cdossiertest_invariant:nn
       { RecordListEdgeAboveSkip < RecordSectionBelowSkip }

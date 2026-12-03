@@ -26,7 +26,7 @@
 % one worth reading closely. An entry with a location but no organization opens
 % its second line with the location, so a separator emitted unconditionally
 % would put one at the start of a line with nothing before it — the same stray
-% separator docs/ARCHITECTURE.md, "What this file enforces", forbids for the
+% separator ARCHITECTURE.md, "What this file enforces", forbids for the
 % contact line's `|'. That shape must report no marker for its second line.
 %
 % Why the marker and not the character: \pdffakespace's own effect is a real
