@@ -37,9 +37,10 @@
 #   1. macOS ships GNU make 3.81, which has no `--output-sync`. Under `-j` the
 #      suites interleave their output line by line and "which suite
 #      failed" stops being answerable from the transcript.
-#   2. `make -j check` would also fan out *inside* `examples`, whose six
-#      sub-targets all latexmk into $(EXAMPLES_BUILD_DIR). That is a collision
-#      this script does not have, because it dispatches `examples` whole.
+#   2. `make -j check` would also fan out *inside* a target with
+#      sub-targets, as it did inside `examples`, whose six sub-targets all
+#      latexmk into $(EXAMPLES_BUILD_DIR), until #780 dispatched
+#      `example-test` in its place. This script dispatches each target whole.
 #   3. There is nowhere in a makefile to put the accounting assertion below.
 #
 # WHAT IT ASSERTS BEYOND THE SUITES
@@ -510,10 +511,10 @@ warm_font_cache() { fanout_warm_fonts "$scratch"; }
 #   biber: extracting arm64 binary with lipo failed (wstatus=256)
 #
 # or, having exec'd a half-written file, `cannot execute thin binary (errno=8)`.
-# Three dispatched targets invoke biber — bibliography-test, links, and examples
-# (through academic-bibliography) — so under fan-out they collide, a different
-# pair of them failing each run, which is what makes it read as a flaky fixture
-# rather than as infrastructure. Serial `make check` never sees it, so that path
+# Three dispatched targets invoke biber — bibliography-test, links, and
+# example-test (through cv-bibliography) — so under fan-out they collide, a
+# different pair of them failing each run, which is what makes it read as a
+# flaky fixture rather than as infrastructure. Serial `make check` never sees it, so that path
 # was always sound; only this path needed fixing.
 #
 # Warming the cache before dispatch is the obvious fix and is not one: measured,
@@ -597,7 +598,7 @@ probe_biber_extraction() {
     printf 'check-parallel: biber could not unpack itself (exit %s).\n' \
       "$status" >&2
     printf 'The three targets that need it (bibliography-test, links,\n' >&2
-    printf 'examples) would fail deep inside latexmk instead. Nothing was\n' >&2
+    printf 'example-test) would fail deep inside latexmk instead. Nothing was\n' >&2
     printf 'dispatched.\n' >&2
     printf 'Probe cache: %s\n' "$dir/par-*" >&2
     printf 'Shared cache used by the serial path: %s\n' "${TMPDIR:-/tmp}/par-*" >&2
