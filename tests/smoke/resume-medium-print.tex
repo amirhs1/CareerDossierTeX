@@ -4,11 +4,7 @@
 % running header is asserted on rendered pages by
 % tests/layout/resume-two-page.
 \documentclass[fontsize=10pt, margin=normal, medium=print]{careerdossier-resume}
-\CDossierSetup{
-  name     = {Ada Lovelace},
-  headline = {Data Scientist},
-  email    = {ada@example.com},
-}
+\input{profile-data-scientist.inc}
 \begin{document}
 \MakeCDossierHeader
 \CDossierSection{Experience}
