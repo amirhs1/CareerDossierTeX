@@ -2,7 +2,7 @@
 # run-manual-names.sh — the PDF manual's names and version (#263)
 #
 # The manual (doc/careerdossier.tex) became the authored reference for the
-# public interface when docs/API.md was reduced to a pointer. Two of that
+# public interface when the Markdown API reference was reduced to a pointer. Two of that
 # issue's acceptance criteria are assertions about it rather than prose:
 #
 #   "Every public name documented in the manual exists in the source; no

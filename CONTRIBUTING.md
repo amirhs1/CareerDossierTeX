@@ -677,8 +677,8 @@ pull request bodies stay as written.
 - validation behavior changes;
 - a public warning or error changes meaningfully.
 
-The manual is the interface reference; `docs/API.md` is a pointer to it plus the
-stability policy (#263). Build it with `make manual`, and read the built PDF
+The manual is the interface reference, and its section "Compatibility" holds
+the stability policy authors rely on (#263). Build it with `make manual`, and read the built PDF
 rather than the source before deciding the wording reads correctly.
 `make lint` fails if the manual documents a private LaTeX3 name, documents a
 public name that appears in no file of the Work, or declares a release the Work
@@ -763,10 +763,22 @@ private also takes a line in `tests/lint/manual-retired-names.txt`, with the
 release: the manual-name lint accepts a removed name only inside this section,
 and only when that list declares it.
 
+The stability policy adds two requirements to the shape above:
+
+- A deprecation entry names the old name, the new name, the release that
+  deprecated it, the release that removes it, and the edit a document needs.
+- A recipe that restores earlier output quotes a literal value, never a token
+  the same release moves. `v0.7.0`'s recipe for keeping the earlier header
+  spacing first read `\CDossierProseParSkip`, which the same release halved, so
+  it restored half the spacing it claimed to
+  ([#185](https://github.com/amirhs1/CareerDossierTeX/issues/185), recorded in
+  [#259](https://github.com/amirhs1/CareerDossierTeX/issues/259)); the
+  recipe now writes the value out, `7.25pt` at `fontsize=12pt`.
+
 A toolchain break is not an API rename and does not take that shape: the
 `v0.4.0` XeLaTeX-to-LuaLaTeX change is written as an upgrade guide, the
-manual's "`v0.4.0`: XeLaTeX to LuaLaTeX", instead. The stability policy both serve is in
-[`docs/API.md`](docs/API.md#stability-policy).
+manual's "`v0.4.0`: XeLaTeX to LuaLaTeX", instead. The stability policy both serve is the
+manual's section "Compatibility".
 
 ### Update `CHANGELOG.md` when:
 
@@ -810,8 +822,75 @@ A public API change should answer:
 - Can it be tested with a minimal example?
 - Does it create unnecessary future compatibility obligations?
 
-Which release may carry a breaking change, and what a deprecation owes, is in
-[`docs/API.md`, "Stability policy"](docs/API.md#stability-policy).
+The stability policy is the manual's section "Compatibility": it is the
+promise authors read, and it owns what is public, which release may carry which
+change, and the deprecation cycle. The rules below are the contributor's side
+of it.
+
+### Before and after `v1.0.0`
+
+The policy governs the interface `v1.0.0` freezes, and only its deprecation
+cycle waits for the freeze. What `v1.0.0` itself may still change at once is
+what [#710](https://github.com/amirhs1/CareerDossierTeX/issues/710) audits
+for.
+
+### Renaming a private name
+
+The manual's rule for what is public is the one
+[#242](https://github.com/amirhs1/CareerDossierTeX/issues/242) settled: three
+public-prefixed names that nobody had meant to publish were public all the
+same, so making them private took an upgrade-notes entry, like any other
+removal.
+
+A private name owes users nothing, although the Work's own files call one
+another's private names: the coupling is internal to the Work, not an
+interface. A private rename is still not free of risk. Outside `\ExplSyntaxOn`
+a private name never runs, with no error
+([PR #250](https://github.com/amirhs1/CareerDossierTeX/pull/250)), so a call
+site the rename missed fails silently. Regression coverage, not a deprecation
+cycle, is what protects those call sites. Each Work file's header also declares
+which of its private names other Work files use, and `make lint` fails a call
+across modules that the owner does not declare (`tests/README.md`,
+"Module-graph lint"), so a call site in another file that a rename missed fails
+there too.
+
+### Where the rules come from
+
+Four changes before `v1.0.0` set the practice these rules describe. Each was
+recorded in the upgrade notes, and none had a policy to follow.
+
+- `v0.6.0` removed `density=compact|standard` from the resume and the CV, so
+  passing it stops with an unknown-option error
+  ([#141](https://github.com/amirhs1/CareerDossierTeX/issues/141),
+  [#142](https://github.com/amirhs1/CareerDossierTeX/issues/142)), and changed
+  every class's type sizes, spacing, and default size or margin, so every
+  document reflowed. Its upgrade notes kept the two apart: a source edit only
+  where a document passes `density`, a reflow in every document.
+- `v0.7.0` renamed seventeen of the twenty-two vertical-spacing tokens onto one
+  grammar, `\CDossier<Family><Scope><Position>Skip`
+  ([#203](https://github.com/amirhs1/CareerDossierTeX/issues/203)), with a
+  table from each old name to its new one and no value changed. The same
+  release retuned seventeen ratios, recorded in an entry of its own with a
+  table of old and new values.
+- [PR #237](https://github.com/amirhs1/CareerDossierTeX/pull/237), in
+  `v0.7.0`, retired `\CDossierSharedHeaderAboveSkip`, a token that could not
+  change output at any value. Setting it became an undefined-control-sequence
+  error, and its entry says to delete the setting.
+- [#242](https://github.com/amirhs1/CareerDossierTeX/issues/242), in
+  [PR #250](https://github.com/amirhs1/CareerDossierTeX/pull/250), made three
+  public-prefixed names private, each with an upgrade-notes entry. PR #250
+  found the `\ExplSyntaxOn` trap described above.
+
+What the rules keep from them: an upgrade-notes entry for every change to a
+public name, the edit shown before and after, and a notice of reflow kept apart
+from the notice of a source edit. Where the rules depart: each of the four
+removed the old name or option in the release that changed it, with no warning,
+which the policy allowed before `v1.0.0`. After `v1.0.0` the same change
+follows the manual's deprecation cycle, because from then on public commands,
+keys, options, and documented behaviour are to be treated as stable. The
+table's row for an error on input that was ignored before came from
+[#690](https://github.com/amirhs1/CareerDossierTeX/issues/690), the first such
+fix.
 
 ## Pull requests
 
