@@ -1035,7 +1035,8 @@ The build workflow should:
   through shellcheck: the `actionlint` job (#782);
 - run every committed automated suite under `tests/` that applies to the active
   milestone;
-- compile every supported example;
+- compile every supported example: the `examples` matrix job, one entry per
+  class, each reporting under its own check name (#782);
 - fail when compilation fails;
 - upload PDFs and logs as artifacts;
 - record the tested toolchain beside the output it produced, and fail when the
@@ -1093,6 +1094,14 @@ A number written here instead would be wrong on the day someone adds a check.
 That is not hypothetical: this paragraph said sixteen, named `manual` as the job
 that was deliberately not yet required, and was falsified within the hour when
 the maintainer required it (#451).
+
+A required context is a job's display name. In a matrix job that is each
+entry's `name:`, which defaults to the job id with the matrix values in
+parentheses. The `examples` matrix sets `name: ${{ matrix.check }}`, so its
+entries report as `resume`, `letter`, `cv`, `academic-letter`, and
+`statement`, the names the separate jobs had. Renaming an entry renames a
+required check: change the ruleset in the same window, or every pull request
+waits on a name that no longer reports.
 
 `Protect Main` covers branches only. A second ruleset, which targets tags,
 covers the release tags (`v*`); read its rules the same way, by its target and
