@@ -1031,6 +1031,8 @@ The build workflow should:
   over the message of every commit the pull request adds: the `trailers` job
   (#782). It also fails a commit with no `Assisted-by:` trailer, which the
   hook alone would pass; merge commits are exempt from both;
+- run actionlint over every workflow file, including each `run:` block
+  through shellcheck: the `actionlint` job (#782);
 - run every committed automated suite under `tests/` that applies to the active
   milestone;
 - compile every supported example;
@@ -1113,11 +1115,18 @@ the `toolchain-record` artifact. Its "Record toolchain versions" step, in
 item on it is required: a recorded command that fails or finds nothing fails
 the job. Read that artifact to learn which release a digest resolves to.
 
-The `lint` job pins shellcheck, which `make lint` runs over the harness: it
-installs one Ubuntu package version from the runner's signed archive and fails
-unless that release is the one that runs, and its record step prints it. The
-job's `env:` holds the pin and says how to move it. A local `make lint` runs
-whatever shellcheck is installed.
+Two tools are pinned by version, in `build.yml`'s workflow-level `env:`,
+which says how to move each:
+
+- shellcheck, which `make lint` runs over the harness and actionlint over each
+  `run:` block. The `lint` and `actionlint` jobs install one Ubuntu package
+  version from the runner's signed archive, and fail unless that release is
+  the one that runs; each prints it. A local `make lint` runs whatever
+  shellcheck is installed.
+- actionlint, which the `actionlint` job downloads from its GitHub release and
+  checks against a pinned SHA-256 before unpacking, taken from the release's
+  checksums file and matching GitHub's asset digest. The job prints its
+  version and fails unless it is the pinned one.
 
 Poppler and MuPDF are the exception to pinning: the jobs that extract text
 install them from the container's Debian archive with `apt-get`, unpinned. The
