@@ -337,6 +337,7 @@ LINTS := tests/lint/run.sh \
          tests/lint/run-text-guards.sh \
          tests/lint/run-runner-helpers.sh \
          tests/lint/run-update-baselines.sh \
+         tests/lint/run-assertion-tables.sh \
          tests/lint/run-list-remnant.sh \
          tests/lint/run-smoke-verdicts.sh \
          tests/lint/run-commit-msg-hook.sh \

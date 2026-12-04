@@ -51,9 +51,11 @@ description: Write or change a test under tests/: an l3build regression test, a 
    `latex3/latex2e` `base/testfiles/` as a worked corpus.
 7. `\TYPE` the measured value, not the token's definition: `tests/README.md`,
    "Spacing tokens: reporting a value is not rendering a gap".
-8. Name a fixture for the assertions it should get: `*two-page*`, `*-valid`,
-   `*-bad-*`, and `-ua2` select them (`tests/README.md`, "The suites"). A
-   misnamed fixture asserts less than it appears to.
+8. Give a fixture the assertions it should get. In the layout, tagging,
+   extraction, and links suites, add its entries to the suite's
+   `assertions.txt`; elsewhere `*-valid`, `*-bad-*`, and `-ua2` select them
+   (`tests/README.md`, "The suites"). A fixture left out of its table, or
+   misnamed, asserts less than it appears to.
 9. Take each expected value from documented behaviour, a page a person
    inspected, an independent implementation, or a reproducible computation,
    and name it in the commit's `Ground-truth-source:` trailer (`AGENTS.md`,

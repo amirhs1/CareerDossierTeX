@@ -56,11 +56,17 @@ under `tests/`:
 | `tests/examples/` | the property runner over the shipped examples; no fixtures and no baselines |
 | `tests/tagging/` | tagged, untagged, and `-ua2` fixtures with `*.structure.txt` and `*.mupdf.txt` baselines; `reports/` is generated |
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
-| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison) |
+| `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison), `assertions.sh` (which fixture gets which assertion, from a suite's `assertions.txt`) |
 | `tests/check-parallel.sh` | the `make check` driver |
 
-Fixture names are load-bearing: `*two-page*` selects the multi-page assertions,
-`*-valid`/`*-bad-*` select the smoke verdict, and `-ua2` marks the UA-2 variant.
+Some fixture names are load-bearing: `*-valid`/`*-bad-*` select the smoke
+verdict, and `-ua2` marks the UA-2 variant. Which assertions a layout,
+tagging, extraction, or links fixture gets is not in its name: each of those
+suites keeps an `assertions.txt`, one `<fixture> <key> [<value>]` entry per
+line, read through `tests/lib/assertions.sh` (#781). A runner refuses a table
+that names a fixture no longer on disk, so a renamed fixture fails the run
+until its entries follow it, and then keeps every assertion it had. The
+assertion-table lint checks the same before any suite builds.
 `.inc`/`.inc.tex` files are shared bodies included by several fixtures, so one
 edit moves every fixture that includes it.
 
@@ -641,9 +647,10 @@ and `*-missing-*.tex` must fail with the expected diagnostic, and
 
 `make layout` — `tests/layout/run.sh` compiles the stress fixtures and asserts
 page-level properties: no overfull boxes, correct furniture and folios,
-`*two-page*` fixtures actually spanning two pages, no split hyphenated word
-across a break, and the page-fill floor. `tests/layout/page-break-check.awk` and
-`page-fill.awk` do the log parsing. `*keeptogether*` fixtures also assert that no
+`two-page` fixtures actually spanning two pages, no split hyphenated word
+across a break, and the page-fill floor; `tests/layout/assertions.txt` names
+the fixtures each assertion covers. `tests/layout/page-break-check.awk` and
+`page-fill.awk` do the log parsing. `keep-together` fixtures also assert that no
 heading is stranded and that no split list leaves a single typeset line on a
 page; `list-remnant.awk` counts a lone item's lines from the hanging indent its
 continuation lines start at. `letter-blank-fields` is built a second time with
@@ -1266,6 +1273,15 @@ pattern regenerates nothing; a pattern that selects nothing fails; off macOS,
 without `mutool` or without `l3build`, every selected baseline that platform
 cannot write is named with its reason; with every tool nothing is named; and a
 runner that fails fails the run.
+
+### Assertion-table lint
+
+`tests/lint/run-assertion-tables.sh` — drives `tests/lib/assertions.sh` over a
+throwaway table, so it needs no TeX. A table that names a fixture not on disk,
+uses a key the runner does not know, lists a fixture with no key, or is missing
+or empty is refused, with the entry's line; lookups return a fixture's values
+whole and in table order. Then it loads each suite's real `assertions.txt` with
+the keys that suite's runner passes, so a renamed fixture fails here first.
 
 ### List-remnant lint
 

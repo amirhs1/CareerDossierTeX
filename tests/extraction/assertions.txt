@@ -1,0 +1,25 @@
+# The extraction suite's assertion table: which fixture gets which assertion
+# beyond the baseline comparison every fixture gets. One entry per line,
+# `<fixture> <key> [<value>]'; tests/lib/assertions.sh reads it, and the run
+# stops if an entry names a fixture that is not here. Rename a fixture and its
+# entries in the same change.
+#
+#   contact-wrap           wrapped contact lines keep every item whole and
+#                          leave no orphan separator
+#   pdf-title <text>       the PDF Title field, exactly
+#   pdf-title-note <text>  what the passing line says the title uses
+#   pdf-author <text>      the PDF Author field, exactly
+
+resume-contact-wrap        contact-wrap
+
+statement-diversity-title  pdf-title       Statement of Contributions to Equity, Diversity, Inclusion, and Accessibility – Ada Lovelace
+statement-diversity-title  pdf-title-note  the full diversity-statement title
+statement-diversity-title  pdf-author      Ada Lovelace
+
+statement-interest         pdf-title       Statement of Interest – Ada Lovelace
+statement-interest         pdf-title-note  the full statement title
+statement-interest         pdf-author      Ada Lovelace
+
+statement-optional         pdf-title       Teaching Statement – Ada Lovelace
+statement-optional         pdf-title-note  the full statement title
+statement-optional         pdf-author      Ada Lovelace
