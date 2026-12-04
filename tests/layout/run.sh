@@ -8,11 +8,11 @@
 #   - it produces no overfull boxes (long URLs break; long headings wrap);
 #   - every one-page document suppresses page furniture, while every multi-page
 #     document emits a folio throughout and a running header after page one;
-#   - a fixture named *two-page* actually spans at least two pages;
-#   - no *two-page* fixture splits a hyphenated word across a page break, and
-#     no letter or statement fixture strands a single line of a paragraph at a
-#     page boundary (#171, via page-break-check.awk);
-#   - no *keeptogether* fixture strands a heading from its material, or splits
+#   - a `two-page' fixture actually spans at least two pages;
+#   - no `two-page' fixture splits a hyphenated word across a page break, and
+#     no `prose-breaks' one, a letter or a statement, strands a single line of
+#     a paragraph at a page boundary (#171, via page-break-check.awk);
+#   - no `keep-together' fixture strands a heading from its material, or splits
 #     a list leaving a single typeset line of it on a page (#145, #564,
 #     the latter via list-remnant.awk);
 #   - no page a policy governs falls below `$page_fill_min` of its goal, read
@@ -92,6 +92,15 @@ cd "$here" || exit 1
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+
+# Which fixture gets which assertion: assertions.txt, read once here (#781).
+# A table that names a fixture no longer on disk stops the run before any
+# build, so a renamed fixture cannot quietly lose its assertions.
+# shellcheck source=tests/lib/assertions.sh
+. "$root/tests/lib/assertions.sh"
+assertions_load "$here/assertions.txt" "$here" a4-paper running-label \
+  page-one-label-once contact-wrap blank-fields keep-together orphan-probe \
+  two-page prose-breaks || exit 2
 
 # Fixture selection (#359).
 #
@@ -552,24 +561,21 @@ layout_fixture() {
   pages="${pages:-0}"
   echo "  pages: $pages"
 
-  # Every *-a4-* wrapper must produce an actual ISO A4 media box. This catches
+  # Every a4-paper fixture must produce an actual ISO A4 media box. This catches
   # a class accepting the public option but silently retaining Letter paper.
   #
   # pdfinfo's output is captured before it is matched (#398). Piped
   # straight into `grep -Eq`, grep's early exit hands pdfinfo a SIGPIPE and
   # `pipefail` turns a match into a non-zero pipeline — reported here as the
   # wrong paper size, about a document with the right one.
-  case "$base" in
-    *-a4-*)
-      paper_re='^Page( +[0-9]+)? size:.*\(A4\)$'
-      paper_label='A4'; paper_wrong='WRONG PAPER SIZE: expected A4'
-      ;;
-    *)
-      paper_re='^Page( +[0-9]+)? size:.*\(letter\)$'
-      paper_label='default Letter'
-      paper_wrong='WRONG DEFAULT PAPER SIZE: expected Letter'
-      ;;
-  esac
+  if assertions_has "$base" a4-paper; then
+    paper_re='^Page( +[0-9]+)? size:.*\(A4\)$'
+    paper_label='A4'; paper_wrong='WRONG PAPER SIZE: expected A4'
+  else
+    paper_re='^Page( +[0-9]+)? size:.*\(letter\)$'
+    paper_label='default Letter'
+    paper_wrong='WRONG DEFAULT PAPER SIZE: expected Letter'
+  fi
   if ! command -v pdfinfo >/dev/null 2>&1; then
     echo "  pdfinfo absent: cannot verify $paper_label media box"; fail=1
   else
@@ -608,20 +614,11 @@ layout_fixture() {
       medium_screen=1
     fi
 
-    furniture_label=""
-    case "$base" in
-      resume-*)           furniture_label="Resume" ;;
-      cv-*)               furniture_label="Curriculum Vitae" ;;
-      letter-*)           furniture_label="Cover Letter" ;;
-      statement-interest-long-fields-two-page)
-        furniture_label="Statement of Interest"
-        ;;
-      statement-*)        furniture_label="Computational Reliability" ;;
-    esac
+    furniture_label="$(assertions_get "$base" running-label)"
 
     furniture_fail=0
     page_one_label_count=0
-    if [ "$base" = "statement-interest-long-fields-two-page" ]; then
+    if assertions_has "$base" page-one-label-once; then
       # The display title and running title are intentionally identical. Page
       # one must contain the display title once, not a second copy in a header.
       page_one_label_count=1
@@ -710,26 +707,25 @@ layout_fixture() {
       echo "  multi-page folios and running headers present"
     fi
 
-    case "$base" in
-      resume-contact-wrap-*)
-        contact_text="$(text_extract "$out/$base.pdf" -layout)"
-        text_matches "$contact_text" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
-        if [ "$state" -eq 0 ]; then
-          echo "  ORPHAN CONTACT SEPARATOR"; fail=1
-        elif [ "$state" -ne 1 ]; then
-          echo "  UNCHECKABLE CONTACT SEPARATORS: no -layout text for $base"; fail=1
-        else
-          echo "  wrapped contact lines have no orphan separators"
+    if assertions_has "$base" contact-wrap; then
+      contact_text="$(text_extract "$out/$base.pdf" -layout)"
+      text_matches "$contact_text" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
+      if [ "$state" -eq 0 ]; then
+        echo "  ORPHAN CONTACT SEPARATOR"; fail=1
+      elif [ "$state" -ne 1 ]; then
+        echo "  UNCHECKABLE CONTACT SEPARATORS: no -layout text for $base"; fail=1
+      else
+        echo "  wrapped contact lines have no orphan separators"
+      fi
+      contact_item_fail=0
+      while IFS= read -r item; do
+        text_contains "$contact_text" "$item"; state=$?
+        if [ "$state" -eq 1 ]; then
+          echo "  SPLIT CONTACT ITEM: $item"; fail=1; contact_item_fail=1
+        elif [ "$state" -ne 0 ]; then
+          echo "  UNCHECKABLE CONTACT ITEM: $item"; fail=1; contact_item_fail=1
         fi
-        contact_item_fail=0
-        while IFS= read -r item; do
-          text_contains "$contact_text" "$item"; state=$?
-          if [ "$state" -eq 1 ]; then
-            echo "  SPLIT CONTACT ITEM: $item"; fail=1; contact_item_fail=1
-          elif [ "$state" -ne 0 ]; then
-            echo "  UNCHECKABLE CONTACT ITEM: $item"; fail=1; contact_item_fail=1
-          fi
-        done <<'EOF'
+      done <<'EOF'
 alexandria.montgomery.fitzgerald@a-very-long-department.example.org
 +1 416 555 0142
 Greater Toronto Regional Office, Ontario, Canada
@@ -739,21 +735,20 @@ github.com/alexandria-montgomery-fitzgerald
 scholar.google.com/citations?user=AlexandriaMontgomery
 ORCID: 0000-0002-1825-0097
 EOF
-        if [ "$contact_item_fail" -eq 0 ]; then
-          echo "  every contact item remains on one visual line"
-        fi
-        ;;
-      letter-blank-fields)
-        # A second build with three fields blanked, compared with this one
-        # (#689); see letter_blank_fields above.
-        letter_blank_fields "$tex" "$base" || fail=1
-        ;;
-    esac
+      if [ "$contact_item_fail" -eq 0 ]; then
+        echo "  every contact item remains on one visual line"
+      fi
+    fi
+    if assertions_has "$base" blank-fields; then
+      # A second build with three fields blanked, compared with this one
+      # (#689); see letter_blank_fields above.
+      letter_blank_fields "$tex" "$base" || fail=1
+    fi
 
     # Keep-together page-break policy (#145). These fixtures place
     # headings and bullet lists across a page boundary on purpose.
-    case "$base" in
-      *keeptogether*)
+    case " $(assertions_keys "$base") " in
+      *" keep-together "*)
         if [ "$pages" -lt 2 ]; then
           echo "  EXPECTED a page break to exercise, got $pages page(s)"
           fail=1
@@ -765,14 +760,14 @@ EOF
         # (#562, #564). A page carrying one item of the split list is
         # legal when that item wraps, so the lone item's lines are counted,
         # from the hanging indent its continuation rows start at; see
-        # list-remnant.awk. The *-orphan* fixtures mark the list under test so
+        # list-remnant.awk. The `orphan-probe' fixtures mark the list under test so
         # its items can be counted apart from the filler bullets sharing the
         # same page; the remaining fixtures hold a single list, so every bullet
         # belongs to it.
-        case "$base" in
-          *-orphan*) item_pattern='^• Probe' ;;
-          *)         item_pattern='^•' ;;
-        esac
+        item_pattern='^•'
+        if assertions_has "$base" orphan-probe; then
+          item_pattern='^• Probe'
+        fi
         for (( n = 1; n <= pages; n++ )); do
           # Any status but 0 means the page was not read, or the lone item's
           # indent could not be, and either must not report "no orphaned
@@ -845,7 +840,7 @@ EOF
     # applied before the heading, so this is the failure mode that bound exists
     # to prevent and it needs asserting rather than eyeballing.
     #
-    # This runs for every fixture, not only the *keeptogether* ones, and needs no
+    # This runs for every fixture, not only the `keep-together' ones, and needs no
     # per-fixture bookkeeping: the section titles are read out of the source the
     # fixture typesets, so a fixture that gains a section is covered the moment
     # it does. The KEEPTOGETHER directives cannot do this job — they assert the
@@ -1066,8 +1061,8 @@ EOF
     fi
   fi
 
-  case "$base" in
-    *two-page*)
+  case " $(assertions_keys "$base") " in
+    *" two-page "*)
       if [ "$pages" -lt 2 ]; then
         echo "  EXPECTED at least two pages, got $pages"; fail=1
       else
@@ -1088,10 +1083,8 @@ EOF
       # sentence punctuation exactly as an unfinished prose line does, so a
       # paragraph-remnant assertion is not meaningful over that content.
       if command -v pdftotext >/dev/null 2>&1; then
-        case "$base" in
-          letter-*|statement-*) prose=1 ;;
-          *)                    prose=0 ;;
-        esac
+        prose=0
+        assertions_has "$base" prose-breaks && prose=1
 
         typo_fail=0
         findings="$(pdftotext -bbox "$out/$base.pdf" - \

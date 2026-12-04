@@ -110,12 +110,10 @@ check_group_universe() {
     base="$(basename "$file" .tex)"
     resolved=()
     for suffix in -untagged -ua2 -body.inc; do
-      case "$base" in
-        *"$suffix")
-          remainder="${base%"$suffix"}"
-          group_is_listed "$remainder" && resolved+=("$remainder")
-          ;;
-      esac
+      if [[ "$base" == *"$suffix" ]]; then
+        remainder="${base%"$suffix"}"
+        group_is_listed "$remainder" && resolved+=("$remainder")
+      fi
     done
     group_is_listed "$base" && resolved+=("$base")
 

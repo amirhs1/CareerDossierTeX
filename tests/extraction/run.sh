@@ -58,6 +58,14 @@ mkdir -p "$out" || exit 1
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
 
+# Which fixture gets which assertion beyond its baselines: assertions.txt,
+# read once here (#781). A table that names a fixture no longer on disk stops
+# the run before any build, so a renamed fixture cannot quietly lose them.
+# shellcheck source=tests/lib/assertions.sh
+. "$root/tests/lib/assertions.sh"
+assertions_load "$here/assertions.txt" "$here" contact-wrap pdf-title \
+  pdf-title-note pdf-author || exit 2
+
 # Fixture selection (#359). The pattern is a shell glob matched anywhere
 # in the basename, so `resume` behaves as a substring search and `statement-*`
 # anchors at the start; it is left unquoted in the `case` below for that reason.
@@ -246,7 +254,7 @@ for tex in "${fixtures[@]}"; do
   # performs it, rather than on some later run against the blessed file.
   check_wellformed "poppler, this run" "$got" || fail=1
 
-  if [ "$base" = "resume-contact-wrap" ]; then
+  if assertions_has "$base" contact-wrap; then
     contact_text="$(text_extract "$out/$base.pdf" -layout | runner_normalize)"
     text_matches "$contact_text" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
     if [ "$state" -eq 0 ]; then
@@ -280,54 +288,23 @@ EOF
   fi
 
   # The statement class derives PDF identity from the full page-one title, not
-  # the abbreviated running title. Pin both fields on the focused statement
-  # fixture; pdfinfo ships with the same Poppler dependency as pdftotext.
-  case "$base" in
-    statement-diversity-title)
-      expected_pdf_title="Statement of Contributions to Equity, Diversity, Inclusion, and Accessibility – Ada Lovelace"
-      pdf_title="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Title:[[:space:]]*//p')"
-      pdf_author="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Author:[[:space:]]*//p')"
-      if [ "$pdf_title" != "$expected_pdf_title" ]; then
-        echo "  WRONG PDF TITLE: $pdf_title"; fail=1
-      else
-        echo "  PDF title uses the full diversity-statement title"
-      fi
-      if [ "$pdf_author" != "Ada Lovelace" ]; then
-        echo "  WRONG PDF AUTHOR: $pdf_author"; fail=1
-      else
-        echo "  PDF author uses the profile name"
-      fi
-      ;;
-    statement-interest)
-      expected_pdf_title="Statement of Interest – Ada Lovelace"
-      pdf_title="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Title:[[:space:]]*//p')"
-      pdf_author="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Author:[[:space:]]*//p')"
-      if [ "$pdf_title" != "$expected_pdf_title" ]; then
-        echo "  WRONG PDF TITLE: $pdf_title"; fail=1
-      else
-        echo "  PDF title uses the full statement title"
-      fi
-      if [ "$pdf_author" != "Ada Lovelace" ]; then
-        echo "  WRONG PDF AUTHOR: $pdf_author"; fail=1
-      else
-        echo "  PDF author uses the profile name"
-      fi
-      ;;
-    statement-*)
-      pdf_title="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Title:[[:space:]]*//p')"
-      pdf_author="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Author:[[:space:]]*//p')"
-      if [ "$pdf_title" != "Teaching Statement – Ada Lovelace" ]; then
-        echo "  WRONG PDF TITLE: $pdf_title"; fail=1
-      else
-        echo "  PDF title uses the full statement title"
-      fi
-      if [ "$pdf_author" != "Ada Lovelace" ]; then
-        echo "  WRONG PDF AUTHOR: $pdf_author"; fail=1
-      else
-        echo "  PDF author uses the profile name"
-      fi
-      ;;
-  esac
+  # the abbreviated running title. Pin both fields on the statement fixtures
+  # the table names; pdfinfo ships with the same Poppler dependency as
+  # pdftotext.
+  if expected_pdf_title="$(assertions_get "$base" pdf-title)"; then
+    pdf_title="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Title:[[:space:]]*//p')"
+    pdf_author="$(pdfinfo "$out/$base.pdf" | sed -n 's/^Author:[[:space:]]*//p')"
+    if [ "$pdf_title" != "$expected_pdf_title" ]; then
+      echo "  WRONG PDF TITLE: $pdf_title"; fail=1
+    else
+      echo "  PDF title uses $(assertions_get "$base" pdf-title-note)"
+    fi
+    if [ "$pdf_author" != "$(assertions_get "$base" pdf-author)" ]; then
+      echo "  WRONG PDF AUTHOR: $pdf_author"; fail=1
+    else
+      echo "  PDF author uses the profile name"
+    fi
+  fi
 
   if [ "$update" -eq 1 ]; then
     printf '%s\n' "$got" > "$exp"; echo "  baseline updated: $exp"

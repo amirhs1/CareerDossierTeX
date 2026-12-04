@@ -1,0 +1,59 @@
+# The tagging suite's assertion table: which profile gets which assertion,
+# and the values those assertions expect. One entry per line,
+# `<fixture> <key> [<value>]'; tests/lib/assertions.sh reads it, and the run
+# stops if an entry names a fixture that is not here. Rename a fixture and its
+# entries in the same change.
+#
+#   section-roles         a /section heading, role-mapped to /H1
+#   lists                 a semantic list, its items, and their bodies
+#   sections <n>          how many Sect divisions enclose its section headings
+#   heading-title <text>  a section heading that records its text as /T
+#   identity-title <text> the identity heading's /T: the fixture's `name'
+#   title-line <text>     the statement's title line, a heading of its own
+#   running-title <text>  page two's running header: the title ...
+#   running-label <text>  ... and the label after it
+#   inline-join <spec>    an entry heading's row, `separated::glued::' (#767)
+#   separator <spec>      a letter's row, `separated|glued'
+
+resume           section-roles
+resume           lists
+resume           sections        2
+resume           heading-title   Additional Experience
+resume           identity-title  Tagged Industry Resume
+resume           running-title   Tagged Industry Resume
+resume           running-label   Resume
+resume           inline-join     Engineer 2024–2026::Engineer2024–2026::
+resume           inline-join     Example Labs Toronto::Example LabsToronto::
+resume           inline-join     Senior Engineer 2022–2024::Senior Engineer2022–2024::
+resume           inline-join     Example Services Ottawa::Example ServicesOttawa::
+
+cv               section-roles
+cv               lists
+cv               sections        2
+cv               heading-title   Teaching Experience
+cv               identity-title  Tagged Academic CV
+cv               running-title   Tagged Academic CV
+cv               running-label   Curriculum Vitae
+cv               inline-join     Researcher 2023–2026::Researcher2023–2026::
+cv               inline-join     Example University Toronto::Example UniversityToronto::
+cv               inline-join     Instructor 2025::Instructor2025::
+
+letter           sections        0
+letter           identity-title  Tagged Industry Letter
+letter           running-title   Tagged Industry Letter
+letter           running-label   Cover Letter
+letter           separator       Casey Reader Example Company|Casey ReaderExample Company
+
+academic-letter  sections        0
+academic-letter  identity-title  Tagged Academic Letter
+academic-letter  running-title   Tagged Academic Letter
+academic-letter  running-label   Cover Letter
+academic-letter  separator       Jordan Reader Example University|Jordan ReaderExample University
+
+statement        section-roles
+statement        sections        2
+statement        heading-title   Future Programme
+statement        identity-title  Tagged Research Statement
+statement        title-line      Research Statement
+statement        running-title   Tagged Research Statement
+statement        running-label   Research Programme

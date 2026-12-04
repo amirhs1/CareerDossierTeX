@@ -1,0 +1,155 @@
+# The layout suite's assertion table: which fixture gets which assertion.
+# One entry per line, `<fixture> <key> [<value>]'; tests/lib/assertions.sh
+# reads it, and the run stops if an entry names a fixture that is not here.
+# Rename a fixture and its entries in the same change.
+#
+#   a4-paper             the first page's media box is A4 (else Letter)
+#   running-label <text> the running label its header carries
+#   page-one-label-once  page one shows the label once: the display title
+#                        and the running title are the same words
+#   contact-wrap         wrapped contact lines keep every item whole and
+#                        leave no orphan separator
+#   blank-fields         a second build with three fields blanked (#689)
+#   keep-together        the keep-together page-break checks (#145)
+#   orphan-probe         the list under test is the bullets that open `Probe'
+#   two-page             at least two pages, and the page-break checks (#171)
+#   prose-breaks         the club and widow checks too: letter and statement
+cv-a4-sans-body-two-page                     a4-paper
+cv-a4-sans-body-two-page                     running-label Curriculum Vitae
+cv-a4-sans-body-two-page                     two-page
+cv-a4-two-page                               a4-paper
+cv-a4-two-page                               running-label Curriculum Vitae
+cv-a4-two-page                               two-page
+cv-default-two-page                          running-label Curriculum Vitae
+cv-default-two-page                          two-page
+cv-itemize-wide-label                        running-label Curriculum Vitae
+cv-keeptogether-bodyless                     running-label Curriculum Vitae
+cv-keeptogether-bodyless                     keep-together
+cv-keeptogether-orphan-oneline               running-label Curriculum Vitae
+cv-keeptogether-orphan-oneline               keep-together
+cv-keeptogether-orphan-oneline               orphan-probe
+cv-keeptogether                              running-label Curriculum Vitae
+cv-keeptogether                              keep-together
+cv-long-fields                               running-label Curriculum Vitae
+cv-publication-labels                        running-label Curriculum Vitae
+cv-screen-two-page                           running-label Curriculum Vitae
+cv-screen-two-page                           two-page
+cv-two-page                                  running-label Curriculum Vitae
+cv-two-page                                  two-page
+letter-a4-sans-body-two-page                 a4-paper
+letter-a4-sans-body-two-page                 running-label Cover Letter
+letter-a4-sans-body-two-page                 two-page
+letter-a4-sans-body-two-page                 prose-breaks
+letter-a4-two-page                           a4-paper
+letter-a4-two-page                           running-label Cover Letter
+letter-a4-two-page                           two-page
+letter-a4-two-page                           prose-breaks
+letter-academic-a4-sans-body-two-page        a4-paper
+letter-academic-a4-sans-body-two-page        running-label Cover Letter
+letter-academic-a4-sans-body-two-page        two-page
+letter-academic-a4-sans-body-two-page        prose-breaks
+letter-academic-a4-two-page                  a4-paper
+letter-academic-a4-two-page                  running-label Cover Letter
+letter-academic-a4-two-page                  two-page
+letter-academic-a4-two-page                  prose-breaks
+letter-academic-long                         running-label Cover Letter
+letter-academic-two-page                     running-label Cover Letter
+letter-academic-two-page                     two-page
+letter-academic-two-page                     prose-breaks
+letter-blank-fields                          running-label Cover Letter
+letter-blank-fields                          blank-fields
+letter-default-two-page                      running-label Cover Letter
+letter-default-two-page                      two-page
+letter-default-two-page                      prose-breaks
+letter-keeptogether-closing-two-page         running-label Cover Letter
+letter-keeptogether-closing-two-page         keep-together
+letter-keeptogether-closing-two-page         two-page
+letter-keeptogether-closing-two-page         prose-breaks
+letter-long-fields                           running-label Cover Letter
+letter-one-page                              running-label Cover Letter
+letter-screen-two-page                       running-label Cover Letter
+letter-screen-two-page                       two-page
+letter-screen-two-page                       prose-breaks
+letter-two-page                              running-label Cover Letter
+letter-two-page                              two-page
+letter-two-page                              prose-breaks
+resume-a4-sans-body-two-page                 a4-paper
+resume-a4-sans-body-two-page                 running-label Resume
+resume-a4-sans-body-two-page                 two-page
+resume-a4-two-page                           a4-paper
+resume-a4-two-page                           running-label Resume
+resume-a4-two-page                           two-page
+resume-body-link-10pt-narrow                 running-label Resume
+resume-body-link-10pt-normal                 running-label Resume
+resume-body-link-11pt-narrow                 running-label Resume
+resume-body-link-11pt-normal                 running-label Resume
+resume-body-link-12pt-narrow                 running-label Resume
+resume-body-link-12pt-normal                 running-label Resume
+resume-contact-wrap-10pt-narrow              running-label Resume
+resume-contact-wrap-10pt-narrow              contact-wrap
+resume-contact-wrap-10pt-normal              running-label Resume
+resume-contact-wrap-10pt-normal              contact-wrap
+resume-contact-wrap-11pt-narrow              running-label Resume
+resume-contact-wrap-11pt-narrow              contact-wrap
+resume-contact-wrap-11pt-normal              running-label Resume
+resume-contact-wrap-11pt-normal              contact-wrap
+resume-contact-wrap-12pt-narrow              running-label Resume
+resume-contact-wrap-12pt-narrow              contact-wrap
+resume-contact-wrap-12pt-normal              running-label Resume
+resume-contact-wrap-12pt-normal              contact-wrap
+resume-default-two-page                      running-label Resume
+resume-default-two-page                      two-page
+resume-emergency-stretch                     running-label Resume
+resume-itemize-wide-label                    running-label Resume
+resume-keeptogether-bodyless                 running-label Resume
+resume-keeptogether-bodyless                 keep-together
+resume-keeptogether-empty-section            running-label Resume
+resume-keeptogether-empty-section            keep-together
+resume-keeptogether-list                     running-label Resume
+resume-keeptogether-list                     keep-together
+resume-keeptogether-listguard-wrapped-tagged running-label Resume
+resume-keeptogether-listguard-wrapped-tagged keep-together
+resume-keeptogether-listguard-wrapped        running-label Resume
+resume-keeptogether-listguard-wrapped        keep-together
+resume-keeptogether-orphan-first             running-label Resume
+resume-keeptogether-orphan-first             keep-together
+resume-keeptogether-orphan-first             orphan-probe
+resume-keeptogether-orphan                   running-label Resume
+resume-keeptogether-orphan                   keep-together
+resume-keeptogether-orphan                   orphan-probe
+resume-keeptogether-overflow-entry           running-label Resume
+resume-keeptogether-overflow-entry           keep-together
+resume-keeptogether                          running-label Resume
+resume-keeptogether                          keep-together
+resume-link-decoration-screen                running-label Resume
+resume-long-fields                           running-label Resume
+resume-screen-two-page                       running-label Resume
+resume-screen-two-page                       two-page
+resume-section-need-entry-led                running-label Resume
+resume-section-need-subsection-led           running-label Resume
+resume-section-need                          running-label Resume
+resume-subsection-need                       running-label Resume
+resume-summary-prose                         running-label Resume
+resume-two-page                              running-label Resume
+resume-two-page                              two-page
+statement-a4-sans-body-two-page              a4-paper
+statement-a4-sans-body-two-page              running-label Computational Reliability
+statement-a4-sans-body-two-page              two-page
+statement-a4-sans-body-two-page              prose-breaks
+statement-a4-two-page                        a4-paper
+statement-a4-two-page                        running-label Computational Reliability
+statement-a4-two-page                        two-page
+statement-a4-two-page                        prose-breaks
+statement-default-two-page                   running-label Computational Reliability
+statement-default-two-page                   two-page
+statement-default-two-page                   prose-breaks
+statement-interest-long-fields-two-page      running-label Statement of Interest
+statement-interest-long-fields-two-page      page-one-label-once
+statement-interest-long-fields-two-page      two-page
+statement-interest-long-fields-two-page      prose-breaks
+statement-screen-two-page                    running-label Computational Reliability
+statement-screen-two-page                    two-page
+statement-screen-two-page                    prose-breaks
+statement-two-page                           running-label Computational Reliability
+statement-two-page                           two-page
+statement-two-page                           prose-breaks

@@ -61,6 +61,12 @@ skipped=""
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# Which fixture is built which way: assertions.txt (#781). A table that names
+# a fixture no longer on disk stops the run, so a renamed bibliography fixture
+# cannot quietly lose its Biber build.
+# shellcheck source=tests/lib/assertions.sh
+. "$root/tests/lib/assertions.sh"
+assertions_load "$here/assertions.txt" "$here" biber-build || exit 2
 fanout_warm_fonts "$root/build/glyph-guard/links" || exit 1
 
 have_biber=1
@@ -83,30 +89,27 @@ for tex in *.tex; do
   base="${tex%.tex}"
   echo "== $tex =="
 
-  case "$base" in
-    *bibliography*)
-      if [ "$have_biber" -eq 0 ]; then
-        echo "  SKIPPED: needs latexmk and Biber"
-        skipped="$skipped $base"
-        continue
-      fi
-      # These two fixtures are the only ones latexmk builds; runner_latexmk
-      # passes -g, so an earlier PDF in $out is never judged in their place.
-      if ! runner_latexmk "$out/$base.stdout" -outdir="$out" "$tex"; then
-        echo "  BUILD FAILED (see $out/$base.log and $out/$base.blg)"; fail=1; continue
-      fi
-      ;;
-    *)
-      # Two passes: the letter families resolve their total-page footer from
-      # the .aux, and a first-pass PDF can carry a stale line breaking.
-      runner_lualatex 2 "$out/$base.stdout" -output-directory="$out" "$tex"
-      case "$?" in
-        0) ;;
-        1) echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue ;;
-        *) echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue ;;
-      esac
-      ;;
-  esac
+  if assertions_has "$base" biber-build; then
+    if [ "$have_biber" -eq 0 ]; then
+      echo "  SKIPPED: needs latexmk and Biber"
+      skipped="$skipped $base"
+      continue
+    fi
+    # These two fixtures are the only ones latexmk builds; runner_latexmk
+    # passes -g, so an earlier PDF in $out is never judged in their place.
+    if ! runner_latexmk "$out/$base.stdout" -outdir="$out" "$tex"; then
+      echo "  BUILD FAILED (see $out/$base.log and $out/$base.blg)"; fail=1; continue
+    fi
+  else
+    # Two passes: the letter families resolve their total-page footer from
+    # the .aux, and a first-pass PDF can carry a stale line breaking.
+    runner_lualatex 2 "$out/$base.stdout" -output-directory="$out" "$tex"
+    case "$?" in
+      0) ;;
+      1) echo "  COMPILE FAILED (see $out/$base.log)"; fail=1; continue ;;
+      *) echo "  RERUN FAILED (see $out/$base.log)"; fail=1; continue ;;
+    esac
+  fi
 
   # An overfull line is the other way a link can misbehave under a hostile
   # measure, and it would otherwise hide here: with no stretch available TeX

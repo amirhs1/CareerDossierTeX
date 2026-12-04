@@ -194,11 +194,12 @@ discover_fixtures() {
   for f in "$here"/*.tex; do
     base="$(basename "$f" .tex)"
     grep -q '^\\documentclass\|^\\input{' "$f" || continue
-    case "$base" in
-      *-1[012]pt-normal|*-1[012]pt-narrow) stem="${base%-1[012]pt-*}" ;;
-      *-1[012]pt)                          stem="${base%-1[012]pt}" ;;
-      *)                                   stem="" ;;
-    esac
+    stem=""
+    if [[ "$base" == *-1[012]pt-normal || "$base" == *-1[012]pt-narrow ]]; then
+      stem="${base%-1[012]pt-*}"
+    elif [[ "$base" == *-1[012]pt ]]; then
+      stem="${base%-1[012]pt}"
+    fi
     if [ -n "$stem" ]; then
       case " $seen_family " in
         *" $stem "*) continue ;;
