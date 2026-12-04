@@ -1140,6 +1140,14 @@ by digest. The commit SHA is immutable by construction; the workflow verifies
 the checked-out commit matches the pin before building, and fails rather than
 silently building an unpinned `HEAD` if a fetch ever resolved differently.
 
+It pins what builds veraPDF too, in its workflow-level `env:` (#782): the
+Temurin JDK and Apache Maven, each a tarball checked against its publisher's
+checksum before unpacking, with both versions asserted; and the veraPDF
+library version, which veraPDF-apps' pom gives only as a range. Its local
+Maven repository is cached with `actions/cache`, keyed on every one of those
+pins, so a moved pin starts a fresh cache; the build prints whether the
+cache hit.
+
 ### Bumping the pinned TeX Live image
 
 1. Resolve the new digest:
