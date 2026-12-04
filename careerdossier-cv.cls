@@ -404,7 +404,9 @@
 %% The numbered list takes the same two paths as CDossierItemize, and for the
 %% same two reasons: LaTeX Lab's emulation parses `leftmargin' as a dimension
 %% and cannot accept enumitem's `*' calculation, and it places the closing edge
-%% from `cdossier-closing-edge' rather than from `\@topsepadd'. CDossierItemize
+%% from the block template's own keys rather than from `\@topsepadd', so the
+%% tagged list opens through \__cdossier_components_tagged_list_begin:nn (#852),
+%% which names those keys where they are owned. CDossierItemize
 %% gained the first branch with the calibrated token system and this list did
 %% not, so until now it had no tagged path at all (#218 and #193).
 %%
@@ -511,8 +513,8 @@
       { \l__cdossier_cv_publications_last_int }
     \tag_if_active:TF
       {
-        \begin { enumerate }
-          [
+        \__cdossier_components_tagged_list_begin:nn { enumerate }
+          {
             label      = \textbf { \arabic*) } ,
             leftmargin =
               \dim_eval:n
@@ -522,12 +524,9 @@
                 } ,
             labelwidth = \l__cdossier_cv_publication_label_width_dim ,
             labelsep   = \CDossierListLabelSep ,
-            topsep     = \CDossierRecordListEdgeAboveSkip ,
-            cdossier-closing-edge = \CDossierRecordListEdgeBelowSkip ,
             itemsep    = \CDossierRecordItemSepSkip ,
             parsep     = 0pt ,
-            partopsep  = 0pt ,
-          ]
+          }
       }
       {
         \begin { enumerate }
