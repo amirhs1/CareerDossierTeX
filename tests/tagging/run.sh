@@ -72,6 +72,16 @@ root="$(cd "$here/../.." && pwd)"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
 
+# Which profile gets which assertion, and the values they expect:
+# assertions.txt, read once here (#781). A table that names a fixture no
+# longer on disk stops the run before any build, so a renamed profile cannot
+# quietly lose its assertions.
+# shellcheck source=tests/lib/assertions.sh
+. "$root/tests/lib/assertions.sh"
+assertions_load "$here/assertions.txt" "$here" section-roles lists sections \
+  heading-title identity-title title-line running-title running-label \
+  inline-join separator || exit 2
+
 work="${TMPDIR:-/tmp}/careerdossier-tagging-$$"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"
@@ -436,12 +446,12 @@ check_structure() {
   grep -qa '/Artifact<</Type /Layout>> BDC' "$pdf" \
     || record_failure "$base has no Layout artifact"
 
-  if [ "$base" = resume ] || [ "$base" = cv ] || [ "$base" = statement ]; then
+  if assertions_has "$base" section-roles; then
     grep -qa '/S /section' "$pdf" || record_failure "$base has no semantic section heading"
     grep -Fqa '/section [/H1' "$pdf" || record_failure "$base section is not role-mapped to H1"
   fi
 
-  if [ "$base" = resume ] || [ "$base" = cv ]; then
+  if assertions_has "$base" lists; then
     grep -qa '/S /itemize' "$pdf" || record_failure "$base has no semantic list"
     grep -qa '/S /item ' "$pdf" || record_failure "$base has no semantic list item"
     grep -qa '/S /itembody' "$pdf" || record_failure "$base has no semantic list-item body"
@@ -470,14 +480,11 @@ check_structure() {
 # suite has it as a prefix, so a plain count is exact.
 check_section_divisions() {
   local base="$1" pdf="$2"
-  local expected sections
+  local expected sections title
 
-  case "$base" in
-    resume|cv|statement) expected=2 ;;
-    # The letters are continuous prose with no sectioning at all.
-    letter|academic-letter) expected=0 ;;
-    *) return ;;
-  esac
+  # Two for resume, CV, and statement; none for the letters, which are
+  # continuous prose with no sectioning at all.
+  expected="$(assertions_get "$base" sections)" || return
 
   sections="$(grep -oaF '/S /Sect' "$pdf" | wc -l | tr -d '[:space:]')"
   [ "$sections" -eq "$expected" ] \
@@ -491,11 +498,9 @@ check_section_divisions() {
   # A PDF text string is stored as UTF-16BE hex with a byte-order mark, not as
   # readable characters, so the expected form is encoded rather than written
   # out; grepping for the plain words would match nothing and pass vacuously.
-  case "$base" in
-    resume)  check_heading_title "$base" "$pdf" 'Additional Experience' ;;
-    cv)      check_heading_title "$base" "$pdf" 'Teaching Experience' ;;
-    statement) check_heading_title "$base" "$pdf" 'Future Programme' ;;
-  esac
+  while IFS= read -r title; do
+    check_heading_title "$base" "$pdf" "$title"
+  done < <(assertions_get "$base" heading-title)
 }
 
 # The identity heading is the document's /H1 -- it outranks every
@@ -510,24 +515,17 @@ check_section_divisions() {
 # the document and this the only check that sees it.
 check_identity_title() {
   local base="$1" pdf="$2"
-  local name
+  local name title
 
-  case "$base" in
-    resume)          name='Tagged Industry Resume' ;;
-    cv)              name='Tagged Academic CV' ;;
-    letter)          name='Tagged Industry Letter' ;;
-    academic-letter) name='Tagged Academic Letter' ;;
-    statement)       name='Tagged Research Statement' ;;
-    *) return ;;
-  esac
+  name="$(assertions_get "$base" identity-title)" || return
 
   check_heading_title "$base" "$pdf" "$name"
 
   # The statement's title line is a depth-2 heading of its own, rendered by the
   # class rather than by \CDossierSection, so it needs naming separately.
-  if [ "$base" = statement ]; then
-    check_heading_title "$base" "$pdf" 'Research Statement'
-  fi
+  while IFS= read -r title; do
+    check_heading_title "$base" "$pdf" "$title"
+  done < <(assertions_get "$base" title-line)
 }
 
 check_heading_title() {
@@ -618,58 +616,16 @@ check_two_page_furniture() {
   page_two="$(text_page "$pdf" 2)"
   require_text_line "$page_one" "Page 1 of 2" "$base page one has no folio"
 
-  case "$base" in
-    cv)
-      running_label="Curriculum Vitae"
-      running_title="Tagged Academic CV"
-      require_text "$page_two" "Tagged Academic CV" \
-        "cv page two has no running header"
-      require_text "$page_two" "$running_label" \
-        "cv page two has no running label"
-      require_text_line "$page_two" "Page 2 of 2" \
-        "cv page two has no folio"
-      ;;
-    academic-letter)
-      running_label="Cover Letter"
-      running_title="Tagged Academic Letter"
-      require_text "$page_two" "Tagged Academic Letter" \
-        "academic-letter page two has no running header"
-      require_text "$page_two" "$running_label" \
-        "academic-letter page two has no running label"
-      require_text_line "$page_two" "Page 2 of 2" \
-        "academic-letter page two has no folio"
-      ;;
-    statement)
-      running_label="Research Programme"
-      running_title="Tagged Research Statement"
-      require_text "$page_two" "Tagged Research Statement" \
-        "statement page two has no running header"
-      require_text "$page_two" "$running_label" \
-        "statement page two has no running label"
-      require_text_line "$page_two" "Page 2 of 2" \
-        "statement page two has no folio"
-      ;;
-    resume)
-      running_label="Resume"
-      running_title="Tagged Industry Resume"
-      require_text "$page_two" "Tagged Industry Resume" \
-        "resume page two has no running header"
-      require_text "$page_two" "$running_label" \
-        "resume page two has no running label"
-      require_text_line "$page_two" "Page 2 of 2" \
-        "resume page two has no folio"
-      ;;
-    letter)
-      running_label="Cover Letter"
-      running_title="Tagged Industry Letter"
-      require_text "$page_two" "Tagged Industry Letter" \
-        "letter page two has no running header"
-      require_text "$page_two" "$running_label" \
-        "letter page two has no running label"
-      require_text_line "$page_two" "Page 2 of 2" \
-        "letter page two has no folio"
-      ;;
-  esac
+  running_label="$(assertions_get "$base" running-label)"
+  running_title="$(assertions_get "$base" running-title)"
+  if [ -n "$running_label" ] && [ -n "$running_title" ]; then
+    require_text "$page_two" "$running_title" \
+      "$base page two has no running header"
+    require_text "$page_two" "$running_label" \
+      "$base page two has no running label"
+    require_text_line "$page_two" "Page 2 of 2" \
+      "$base page two has no folio"
+  fi
 
   # Over the whole running-header line, not the bare label. The resume's label
   # is a substring of its own identity name -- page one opens with `Tagged
@@ -1291,29 +1247,15 @@ tagging_profile() {
   # cells are separate elements (#767), so its rows are checked on the joined
   # text, as "separated::glued::" with no barred form under `column'; the
   # letters' rows are one run each, as "separated|glued".
-  case "$base" in
-    resume)
-      check_structure_text_inline_joins resume \
-        'Engineer 2024–2026::Engineer2024–2026::' \
-        'Example Labs Toronto::Example LabsToronto::' \
-        'Senior Engineer 2022–2024::Senior Engineer2022–2024::' \
-        'Example Services Ottawa::Example ServicesOttawa::'
-      ;;
-    cv)
-      check_structure_text_inline_joins cv \
-        'Researcher 2023–2026::Researcher2023–2026::' \
-        'Example University Toronto::Example UniversityToronto::' \
-        'Instructor 2025::Instructor2025::'
-      ;;
-    letter)
-      check_structure_text_separators letter \
-        'Casey Reader Example Company|Casey ReaderExample Company'
-      ;;
-    academic-letter)
-      check_structure_text_separators academic-letter \
-        'Jordan Reader Example University|Jordan ReaderExample University'
-      ;;
-  esac
+  local joins=() spec
+  while IFS= read -r spec; do
+    joins+=("$spec")
+  done < <(assertions_get "$base" inline-join)
+  [ "${#joins[@]}" -eq 0 ] \
+    || check_structure_text_inline_joins "$base" "${joins[@]}"
+  while IFS= read -r spec; do
+    check_structure_text_separators "$base" "$spec"
+  done < <(assertions_get "$base" separator)
   check_untagged "$base"
   check_display_doc_title "$base"
   check_visual_equivalence "$base"

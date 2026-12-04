@@ -1,0 +1,10 @@
+# The links suite's table: which fixture is built which way. One entry per
+# line, `<fixture> <key> [<value>]'; tests/lib/assertions.sh reads it, and the
+# run stops if an entry names a fixture that is not here. Rename a fixture and
+# its entries in the same change.
+#
+#   biber-build   built by latexmk with Biber, and skipped without them;
+#                 every other fixture takes two LuaLaTeX passes
+
+cv-bibliography-links             biber-build
+cv-bibliography-urlmuskip-raised  biber-build
