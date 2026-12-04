@@ -15,6 +15,23 @@ name: verapdf-scheduled
 #     see #94 for how this pin was chosen and why the commit SHA is
 #     preferred over the tag's tarball. veraPDF-apps publishes tags but no
 #     release assets, so there is no prebuilt binary to pin instead.
+#   actions/cache          v6.1.0
+#   Temurin JDK            25.0.5.1+2, linux x64 tarball checked by SHA-256
+#   Apache Maven           3.9.16, binary tarball checked by SHA-512
+#   veraPDF library        1.30.4, for both of veraPDF-apps' version ranges
+#
+# The JDK and Maven (#782) replace Debian's floating `default-jdk` and `maven`,
+# at the versions those gave the last run before the pin (OpenJDK 25.0.5,
+# Maven 3.9.16; run 46486653789). Each tarball's checksum is the one its
+# publisher gives: the release's .sha256.txt for Temurin, which matches
+# GitHub's asset digest, and Apache's .sha512 for Maven. Move a version, its
+# URL, and its checksum together.
+#
+# veraPDF-apps' pom takes the veraPDF library and validation modules as the
+# ranges [1.30.0,1.31.0), so the same commit would build against whatever
+# 1.30.x was newest. The build fixes both to VERAPDF_LIBRARY_VERSION, the
+# version the range resolved to in run 47235834674; the 1.30.4 poms below
+# them name fixed versions.
 
 on:
   schedule:
@@ -28,6 +45,16 @@ on:
 
 permissions:
   contents: read
+
+env:
+  VERAPDF_PIN: 7d9b5c3f709846ab83f86ca1a538b24eac2d3f72
+  JDK_URL: https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+  JDK_SHA256: 760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0
+  JDK_VERSION: 25.0.5.1
+  MAVEN_VERSION: 3.9.16
+  VERAPDF_LIBRARY_VERSION: 1.30.4
+  MAVEN_URL: https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.tar.gz
+  MAVEN_SHA512: 831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6
 
 # The job's timeout is several times its measured run, which builds veraPDF
 # from source and finished in under 6 minutes; see "Job timeouts" in
@@ -45,16 +72,53 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install build and extraction tooling
+      - name: Install git, curl, and the extraction tooling
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git maven default-jdk poppler-utils mupdf-tools
+            git curl ca-certificates poppler-utils mupdf-tools
 
-      - name: Build veraPDF from the pinned commit
+      # Each tarball is checked against its pinned checksum before it is
+      # unpacked; a mismatch stops the job here.
+      - name: Install the pinned JDK and Maven
         run: |
           set -euo pipefail
-          pin=7d9b5c3f709846ab83f86ca1a538b24eac2d3f72
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools/jdk" "$tools/maven"
+          curl -fsSL --retry 3 -o "$tools/jdk.tar.gz" "$JDK_URL"
+          echo "$JDK_SHA256  $tools/jdk.tar.gz" | sha256sum -c -
+          tar -xzf "$tools/jdk.tar.gz" -C "$tools/jdk" --strip-components=1
+          curl -fsSL --retry 3 -o "$tools/maven.tar.gz" "$MAVEN_URL"
+          echo "$MAVEN_SHA512  $tools/maven.tar.gz" | sha512sum -c -
+          tar -xzf "$tools/maven.tar.gz" -C "$tools/maven" --strip-components=1
+          echo "JAVA_HOME=$tools/jdk" >> "$GITHUB_ENV"
+          echo "$tools/jdk/bin" >> "$GITHUB_PATH"
+          echo "$tools/maven/bin" >> "$GITHUB_PATH"
+
+      - name: Record the JDK and Maven, and fail unless they are the pins
+        run: |
+          set -eu
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version"
+          mvn -B -version | tee "$RUNNER_TEMP/mvn-version"
+          grep -q "\"$JDK_VERSION\"" "$RUNNER_TEMP/java-version"
+          grep -q "^Apache Maven $MAVEN_VERSION " "$RUNNER_TEMP/mvn-version"
+
+      # actions/cache v6.1.0: https://github.com/actions/cache/releases/tag/v6.1.0
+      # The local Maven repository. Its key names every input that decides
+      # what it holds, so a moved pin starts a fresh cache.
+      - name: Restore the Maven repository cache
+        id: m2
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: verapdf-m2-${{ env.VERAPDF_PIN }}-lib${{ env.VERAPDF_LIBRARY_VERSION }}-jdk${{ env.JDK_VERSION }}-mvn${{ env.MAVEN_VERSION }}
+
+      - name: Build veraPDF from the pinned commit
+        env:
+          CACHE_HIT: ${{ steps.m2.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          pin="$VERAPDF_PIN"
 
           git init --quiet verapdf-src
           git -C verapdf-src remote add origin \
@@ -72,7 +136,18 @@ jobs:
           # executable it produces, not to publish artifacts into a local
           # repository. Tests are skipped because this job is validating our
           # fixtures with veraPDF, not re-validating veraPDF itself.
-          (cd verapdf-src && mvn -q -B -DskipTests clean package)
+          echo "Maven cache hit: ${CACHE_HIT:-false}; files in ~/.m2/repository before the build: $(find ~/.m2/repository -type f 2>/dev/null | wc -l)"
+          # maven.repo.local is explicit: in this container Java's user.home
+          # is /root, from /etc/passwd, while $HOME, and the cache's `~`, is
+          # /github/home, so Maven's default would miss the cache.
+          (cd verapdf-src && mvn -q -B -DskipTests \
+            -Dmaven.repo.local="$HOME/.m2/repository" \
+            -Dverapdf.library.version="$VERAPDF_LIBRARY_VERSION" \
+            -Dverapdf.validation.version="$VERAPDF_LIBRARY_VERSION" \
+            clean package)
+          # The veraPDF jars in the local repository, as group/artifact/version.
+          echo "veraPDF jars in the Maven repository:"
+          find ~/.m2/repository/org/verapdf -name '*.jar' | sed "s|^$HOME/.m2/repository/||" | sort
 
           # The source build produces the fat CLI jar in cli/target, not a
           # ready-to-run "verapdf" launcher script. Create a minimal wrapper
