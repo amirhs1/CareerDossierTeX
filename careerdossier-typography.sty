@@ -222,11 +222,31 @@
 %% Wrapping the run in its own text structure restores the paragraph role such
 %% content carried before it was boxed, so a boxed value and an unboxed one
 %% reach the structure tree the same way.
+%%
+%% The structure is the one the kernel itself uses for a paragraph's text, and
+%% LaTeX Lab has renamed it: `text' became `text-block' in latex-lab-namespace
+%% v0.8l, 2026-07-29 (#852). A TeX Live without the new name rejects it, and
+%% one without the old name warns `tag text is not known' and leaves the run
+%% outside the namespace, so the name is chosen once, at the start of the
+%% document, when the namespaces are loaded. `\tag_if_tag_known:nTF', the
+%% public test, arrived later than the rename (tagpdf 1.0f, 2026-09-21); a
+%% tagpdf without it predates the new name, and keeps `text'.
+\tl_new:N \g__cdossier_typography_text_tag_tl
+\tl_gset:Nn \g__cdossier_typography_text_tag_tl { text }
+\AddToHook { begindocument }
+  {
+    \cs_if_exist:NT \tag_if_tag_known:nTF
+      {
+        \tag_if_tag_known:nT { text-block }
+          { \tl_gset:Nn \g__cdossier_typography_text_tag_tl { text-block } }
+      }
+  }
 \cs_new_protected:Npn \__cdossier_typography_text_content:n #1
   {
     \tag_if_active:TF
       {
-        \tag_struct_begin:n { tag = text }
+        \exp_args:Ne \tag_struct_begin:n
+          { tag = \tl_use:N \g__cdossier_typography_text_tag_tl }
         \tag_mc_begin:n { }
         #1
         \tag_mc_end:

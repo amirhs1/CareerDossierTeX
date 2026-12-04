@@ -194,9 +194,11 @@ which Poppler's reading order imposes rather than this design (#219, #230).
 
 The tagged path reaches the same closing edge by a different route (#193):
 LaTeX Lab's block templates leave `\@topsepadd` at 0 pt, so
-`careerdossier-components.sty` declares one `cdossier-closing-edge` key that
-sets LaTeX Lab's own two closing keys instead. "Testphase interfaces stay
-behind one wrapper", below, states the rule that keeps those keys there.
+`careerdossier-components.sty` opens a tagged record list through one function,
+`\__cdossier_components_tagged_list_begin:nn`, that sets LaTeX Lab's own
+opening and closing keys from the two record-list tokens instead (#852).
+"Testphase interfaces stay behind one wrapper", below, states the rule that
+keeps those keys there.
 
 ##### Record and prose section headings render alike
 
@@ -247,13 +249,19 @@ floor that the other heading pairs meet; `tokens-invariants.lvt` explains why.
 
 An unstable LaTeX Lab *testphase* interface is reached only through a
 CDossier-owned wrapper in `careerdossier-components.sty` (#478). The closing
-edge above is the worked case. LaTeX Lab's block-template keys `end-vspace` and
-`end-extra-vspace` appear there and nowhere else, behind the one
-`cdossier-closing-edge` key the classes use. If a later LaTeX Lab renames or
-withdraws them, that key becomes a no-op that still consumes its value: a tagged
-build warns once and keeps LaTeX Lab's own closing spacing instead of stopping
-at an unknown-key error. One file changes when the interface does, not every
-class.
+edge above is the worked case. LaTeX Lab's block-template vertical-space keys
+appear there and nowhere else, inside the one function the classes call to open
+a tagged record list. If a later LaTeX Lab renames or withdraws one of them, a
+tagged build stops at an unknown-key error; the weekly
+`texlive-latest-scheduled` workflow is meant to show that before a TeX Live
+update reaches the pinned image. One file changes when the interface does, not
+every class.
+
+Until #852 a `\SetEnumitemKey` key stood in for the closing keys, behind a guard
+that kept a tagged build going without them. The guard looked the keys up in
+l3keys, and LaTeX's template code stopped storing them there, so it reported
+them missing while they were offered; a guard that cannot see the interface it
+guards is worse than a loud failure, which is why it was not replaced.
 
 The rule names a tier, not every tagging call. The tagpdf expl3 API
 (`\tag_if_active:TF`, `\tag_struct_begin:n`, `\tag_mc_begin:n`, and the rest of
