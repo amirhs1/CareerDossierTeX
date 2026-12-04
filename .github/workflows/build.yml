@@ -604,31 +604,99 @@ jobs:
             build/layout/*.stdout
           if-no-files-found: warn
 
-  resume:
+  # The example documents, one matrix job per class (#782). The entries differ
+  # only in the make target and the artifacts it leaves, so one job body serves
+  # all five.
+  #
+  # Each entry's `check` is its job's name, and a job's name is the status
+  # check context `Protect Main` requires. The five names are the ones the
+  # separate jobs reported before this matrix, so the ruleset needed no change.
+  # Renaming an entry renames a required check: a pull request then waits on
+  # the old name, which never reports again, until the ruleset changes with it
+  # (CONTRIBUTING.md, "What actually gates a merge").
+  #
+  # fail-fast is off: the jobs were independent before, and one example failing
+  # must not cancel the others' results.
+  examples:
+    name: ${{ matrix.check }}
     needs: changes
     # Fail-safe docs-only guard; see the `changes` job.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: resume
+            what: the resume example
+            targets: resume
+            artifact: resume-artifacts
+            paths: |
+              build/examples/resume-english.pdf
+              build/examples/resume-english.log
+          - check: letter
+            what: the cover-letter example
+            targets: letter
+            artifact: letter-artifacts
+            paths: |
+              build/examples/letter-industry.pdf
+              build/examples/letter-industry.log
+          - check: cv
+            what: the academic CV examples
+            targets: academic-cv academic-bibliography
+            artifact: academic-cv-artifacts
+            paths: |
+              build/examples/cv-academic.pdf
+              build/examples/cv-academic.log
+              build/examples/cv-bibliography.pdf
+              build/examples/cv-bibliography.log
+              build/examples/cv-bibliography.blg
+          - check: academic-letter
+            what: the academic letter example
+            targets: academic-letter
+            artifact: academic-letter-artifacts
+            paths: |
+              build/examples/letter-academic.pdf
+              build/examples/letter-academic.log
+          - check: statement
+            what: all six statement examples
+            targets: statements
+            artifact: statement-artifacts
+            paths: |
+              build/examples/research-statement.pdf
+              build/examples/research-statement.log
+              build/examples/teaching-statement.pdf
+              build/examples/teaching-statement.log
+              build/examples/teaching-philosophy-statement.pdf
+              build/examples/teaching-philosophy-statement.log
+              build/examples/diversity-statement.pdf
+              build/examples/diversity-statement.log
+              build/examples/artist-statement.pdf
+              build/examples/artist-statement.log
+              build/examples/statement-of-purpose.pdf
+              build/examples/statement-of-purpose.log
     steps:
       # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Build the resume example
-        run: make resume
+      - name: Build ${{ matrix.what }}
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          # Unquoted on purpose: the cv entry names two targets.
+          # shellcheck disable=SC2086
+          make $TARGETS
       # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
-      - name: Upload resume PDF and log
+      - name: Upload the PDFs and logs of ${{ matrix.what }}
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: resume-artifacts
-          path: |
-            build/examples/resume-english.pdf
-            build/examples/resume-english.log
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
           if-no-files-found: warn
-
   # The PDF manual CTAN requires. It is not in `make check`'s target set --
   # that list is the test suites, and this is a documentation artifact --
   # so this job is the only automated thing that would notice the manual failing
@@ -659,31 +727,6 @@ jobs:
             build/manual/careerdossier.log
           if-no-files-found: warn
 
-  letter:
-    needs: changes
-    # Fail-safe docs-only guard; see the `changes` job.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
-    steps:
-      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build the cover-letter example
-        run: make letter
-      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
-      - name: Upload cover-letter PDF and log
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: letter-artifacts
-          path: |
-            build/examples/letter-industry.pdf
-            build/examples/letter-industry.log
-          if-no-files-found: warn
-
   # The Biber fixture is its own job for discoverability, not for speed. Unlike
   # the #190 split of `smoke` and `layout` -- multi-minute suites where a
   # separate runner buys real wall clock -- the fixture itself takes ~15s, so
@@ -693,7 +736,7 @@ jobs:
   # exercised this path, when `cv` had in fact run it since #69. A named job
   # answers that from the checks list alone, and it is the second toolchain
   # that tells a local Biber fault apart from a general one. Fold it back into
-  # `cv` if the runner is ever worth more than that.
+  # the `cv` entry of `examples` if the runner is ever worth more than that.
   bibliography:
     needs: changes
     # Fail-safe docs-only guard; see the `changes` job.
@@ -832,91 +875,3 @@ jobs:
       - name: Link-annotation action-type fixtures
         run: make annotations
       # No artifact upload, for the reason given under `metadata` above.
-
-  cv:
-    needs: changes
-    # Fail-safe docs-only guard; see the `changes` job.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
-    steps:
-      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build the academic CV examples
-        run: make academic-cv academic-bibliography
-      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
-      - name: Upload academic CV PDFs and logs
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: academic-cv-artifacts
-          path: |
-            build/examples/cv-academic.pdf
-            build/examples/cv-academic.log
-            build/examples/cv-bibliography.pdf
-            build/examples/cv-bibliography.log
-            build/examples/cv-bibliography.blg
-          if-no-files-found: warn
-
-  academic-letter:
-    needs: changes
-    # Fail-safe docs-only guard; see the `changes` job.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
-    steps:
-      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build the academic letter example
-        run: make academic-letter
-      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
-      - name: Upload academic letter PDF and log
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: academic-letter-artifacts
-          path: |
-            build/examples/letter-academic.pdf
-            build/examples/letter-academic.log
-          if-no-files-found: warn
-
-  statement:
-    needs: changes
-    # Fail-safe docs-only guard; see the `changes` job.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    container: texlive/texlive@sha256:d39efa547acfa518072600315280f92357ca8e0b9e295e09b6ccd5f5d82a1373
-    steps:
-      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build all six statement examples
-        run: make statements
-      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
-      - name: Upload statement PDFs and logs
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: statement-artifacts
-          path: |
-            build/examples/research-statement.pdf
-            build/examples/research-statement.log
-            build/examples/teaching-statement.pdf
-            build/examples/teaching-statement.log
-            build/examples/teaching-philosophy-statement.pdf
-            build/examples/teaching-philosophy-statement.log
-            build/examples/diversity-statement.pdf
-            build/examples/diversity-statement.log
-            build/examples/artist-statement.pdf
-            build/examples/artist-statement.log
-            build/examples/statement-of-purpose.pdf
-            build/examples/statement-of-purpose.log
-          if-no-files-found: warn
