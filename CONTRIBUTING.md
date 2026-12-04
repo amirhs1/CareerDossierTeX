@@ -1044,6 +1044,13 @@ The build workflow should:
 - keep its commands locally reproducible where practical;
 - pin every container and third-party action to an immutable reference.
 
+One workflow is the exception, on purpose: `texlive-latest-scheduled.yml`
+runs every TeX suite in `CHECK_TARGETS` on the unpinned
+`texlive/texlive:latest` each week, and by hand, so upstream TeX Live drift
+shows up before a digest bump (#782). It runs on no pull request or push, so
+it is never a required check; a red run is a report to read, not a defect in
+the commit it ran on. Its step summary lists each suite's result.
+
 Broader gates are later-phase targets: a CI matrix (current TeX Live, optionally
 the oldest supported release, a scheduled pre-release job); mandatory failure on
 new unexpected warnings, missing/substituted font faces, semantic extraction
@@ -1150,20 +1157,22 @@ cache hit.
 
 ### Bumping the pinned TeX Live image
 
-1. Resolve the new digest:
+1. Read the latest `texlive-latest-scheduled` run: its step summary says
+   which suites pass on `texlive/texlive:latest`, the image a bump moves to.
+2. Resolve the new digest:
 
    ```bash
    docker buildx imagetools inspect texlive/texlive:latest --format '{{.Manifest.Digest}}'
    ```
 
-2. Replace the digest in every `container:` line in
+3. Replace the digest in every `container:` line in
    `.github/workflows/build.yml` and `.github/workflows/verapdf-scheduled.yml`,
    and update the date comment at the top of each. `make lint` runs
    `tests/lint/run-texlive-digest.sh`, which fails while two workflows, or two
    jobs, name different digests.
-3. Push the branch and read the `toolchain-record` artifact to confirm the
+4. Push the branch and read the `toolchain-record` artifact to confirm the
    TeX Live release the digest resolved to; record it in the PR.
-4. Inspect the full suite. A bump is expected to be behavior-neutral. If a
+5. Inspect the full suite. A bump is expected to be behavior-neutral. If a
    `.tlg` baseline or an extraction reference changes, that is a finding to
    investigate and report — never regenerate a baseline merely to turn the
    suite green (see `tests/README.md`, "Baselines are load-bearing").

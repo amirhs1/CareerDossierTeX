@@ -1,0 +1,109 @@
+name: texlive-latest-scheduled
+
+# Early warning of upstream TeX Live drift (#782). Every other TeX job runs in
+# the texlive/texlive image pinned by digest in build.yml, so an upstream
+# change to a package, a font, or LuaTeX reaches this repository only when
+# someone bumps the digest (CONTRIBUTING.md, "Bumping the pinned TeX Live
+# image"). This job runs the same suites on texlive/texlive:latest once a
+# week, so a change that would break them shows up before the bump.
+#
+# It is non-gating by construction: it runs on a schedule and by hand, never on
+# a pull request or a push, so it never reports a status on a commit and can
+# never be a required check. A red run is a report to read, not a defect in
+# the commit it ran on; the digest in build.yml is unchanged by it.
+#
+# Pinned dependencies. The container is unpinned on purpose: `:latest` is
+# what this job exists to test, and `make lint`'s digest check reads only
+# `texlive/texlive@sha256:` references. Every action is pinned by commit SHA.
+#
+#   texlive/texlive        :latest, deliberately unpinned
+#   actions/checkout       v7.0.1
+#   actions/upload-artifact v7.0.1
+
+on:
+  schedule:
+    # Weekly, Wednesday 06:00 UTC, two days after verapdf-scheduled.yml.
+    - cron: '0 6 * * 3'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# The suites below run one after another, each under four minutes in its own
+# build.yml job, so the run is measured in tens of minutes; the timeout is
+# several times that. The checkout keeps no credentials, as "Checkout
+# credentials" in build.yml explains.
+jobs:
+  texlive-latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: texlive/texlive:latest
+    steps:
+      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # The same two packages the extraction, tagging, layout, bibliography,
+      # and links jobs in build.yml install.
+      - name: Install poppler-utils and mupdf-tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends poppler-utils mupdf-tools
+
+      - name: Record the TeX Live this run used
+        run: |
+          set -eu
+          tlmgr --version
+          lualatex --version | head -1
+          pdftotext -v 2>&1 | head -1
+
+      # Every suite in the Makefile's CHECK_TARGETS but `lint`, which compiles
+      # nothing, needs shellcheck, and runs on every pull request in build.yml.
+      # The list is read from the Makefile, so a new suite joins this job
+      # without an edit here. Each target runs even after another fails, so a
+      # red run names every suite that drifted, in the step summary.
+      - name: Run every TeX suite on texlive/texlive:latest
+        run: |
+          set -u
+          # `$(CHECK_TARGETS)` is make syntax, for make to expand.
+          # shellcheck disable=SC2016
+          targets=$(printf 'print-check-targets:\n\t@echo $(CHECK_TARGETS)\n' \
+            | make --no-print-directory -s -f Makefile -f - print-check-targets)
+          echo "CHECK_TARGETS: $targets"
+          failed=""
+          {
+            echo "## TeX suites on texlive/texlive:latest"
+            echo
+            echo "| Target | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for t in $targets; do
+            [ "$t" = lint ] && continue
+            echo "::group::make $t"
+            if make "$t"; then
+              result=passed
+            else
+              result=FAILED
+              failed="$failed $t"
+            fi
+            echo "::endgroup::"
+            echo "make $t: $result"
+            echo "| \`$t\` | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [ -n "$failed" ]; then
+            echo "TEX LIVE LATEST DRIFT: these suites failed:$failed"
+            exit 1
+          fi
+          echo "TEX LIVE LATEST: every suite passed"
+
+      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
+      - name: Upload the logs and diffs of a drifted run
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: texlive-latest-logs
+          path: |
+            build/**/*.log
+            build/**/*.diff
+          if-no-files-found: warn
