@@ -330,8 +330,32 @@ jobs:
             echo "a tool is not at its pinned version" >&2
             exit 1
           fi
+      # A clean run prints nothing, so first prove that this actionlint, with
+      # this shellcheck, rejects a known-bad workflow: one job with no
+      # `runs-on`, and one `run:` block with an unquoted variable, which
+      # shellcheck reports as SC2086. A silent pass below then means clean.
+      - name: actionlint rejects a known-bad workflow
+        run: |
+          set -u
+          bad="$RUNNER_TEMP/known-bad.yml"
+          # The planted `$UNQUOTED` must reach the file unexpanded.
+          # shellcheck disable=SC2016
+          printf '%s\n' 'on: push' 'jobs:' '  bad:' '    steps:' \
+            '      - run: echo $UNQUOTED' > "$bad"
+          status=0
+          actionlint -no-color "$bad" > "$RUNNER_TEMP/known-bad.out" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/known-bad.out"
+          if [ "$status" -ne 1 ] \
+            || ! grep -q 'runs-on' "$RUNNER_TEMP/known-bad.out" \
+            || ! grep -q 'SC2086' "$RUNNER_TEMP/known-bad.out"; then
+            echo "actionlint exited $status and did not report both planted errors" >&2
+            exit 1
+          fi
+          echo "actionlint rejected the known-bad workflow, as it should"
       - name: actionlint over .github/workflows
-        run: actionlint
+        run: |
+          ls .github/workflows
+          actionlint
 
   # Commit trailers (#782). The `commit-msg` hook runs only in a clone that
   # turned it on, and not for `git commit --no-verify` or the web editor, so
