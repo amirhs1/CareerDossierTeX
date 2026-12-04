@@ -129,7 +129,11 @@ jobs:
           # repository. Tests are skipped because this job is validating our
           # fixtures with veraPDF, not re-validating veraPDF itself.
           echo "Maven cache hit: ${CACHE_HIT:-false}; files in ~/.m2/repository before the build: $(find ~/.m2/repository -type f 2>/dev/null | wc -l)"
-          (cd verapdf-src && mvn -q -B -DskipTests clean package)
+          # maven.repo.local is explicit: in this container Java's user.home
+          # is /root, from /etc/passwd, while $HOME, and the cache's `~`, is
+          # /github/home, so Maven's default would miss the cache.
+          (cd verapdf-src && mvn -q -B -DskipTests \
+            -Dmaven.repo.local="$HOME/.m2/repository" clean package)
           # The veraPDF artifacts Maven resolved, as group/artifact/version.
           echo "Resolved veraPDF artifacts:"
           find ~/.m2/repository/org/verapdf -name '*.pom' | sed "s|^$HOME/.m2/repository/||" | sort
