@@ -1,0 +1,19 @@
+% resume-header-note.tex — smoke fixture (#857): a resume whose profile sets
+% `note' must build cleanly, with the note as a header line below the contact
+% line.
+\documentclass[fontsize=10pt, margin=normal]{careerdossier-resume}
+\input{profile-header-note.inc}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Experience}
+\begin{CDossierEntry}[
+  title        = {Store Associate},
+  organization = {Example Market},
+  location     = {Toronto, ON},
+  dates        = {2024--Present}
+]
+  \begin{CDossierItemize}
+    \item Opened and closed the store on evening and weekend shifts.
+  \end{CDossierItemize}
+\end{CDossierEntry}
+\end{document}

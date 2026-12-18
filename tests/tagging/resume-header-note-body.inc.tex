@@ -1,0 +1,15 @@
+% resume-header-note-body.inc.tex — the body resume-header-note.tex and
+% resume-header-note-ua2.tex share (#857): a header with the optional `note'
+% line below the contact line, and one paragraph.
+\documentclass{careerdossier-resume}
+\CDossierSetup{
+  name={Tagged Header Note},
+  email={note@example.test},
+  phone={+1 555 0106},
+  note={Available evenings and weekends}
+}
+\begin{document}
+\MakeCDossierHeader
+The only paragraph of this fixture; the note line above is what it exists to
+pin.
+\end{document}

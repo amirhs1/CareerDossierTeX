@@ -1,0 +1,24 @@
+% cv-header-note.tex — extraction fixture (#857): cv-contact-optional.tex
+% with the optional `note' profile field set. The header must extract in the
+% order name, headline, contact line, note, and nothing else may move: the
+% baseline is cv-contact-optional.expected.txt with one line,
+% the note, inserted after the contact line.
+\documentclass{careerdossier-cv}
+\CDossierSetup{
+  name     = {Ada Lovelace},
+  headline = {Researcher in Analytical Computing},
+  email    = {ada@example.com},
+  scholar  = {scholar.google.com/citations?user=ada},
+  orcid    = {0000-0002-1825-0097},
+  note     = {Available evenings and weekends},
+}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Research}
+\begin{CDossierEntry}[title = {Research Fellow}, organization = {Example Institute}, location = {Toronto, ON}, dates = {2024--Present}]
+  \begin{CDossierItemize}
+    \item Developed reproducible computational methods.
+    \item Supervised student research projects.
+  \end{CDossierItemize}
+\end{CDossierEntry}
+\end{document}
