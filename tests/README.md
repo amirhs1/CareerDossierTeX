@@ -1300,10 +1300,12 @@ fixture file and before any compile, so the lint needs no TeX (#695).
 
 ### Commit-message hook lint
 
-`tests/lint/run-commit-msg-hook.sh` — runs `.githooks/commit-msg` over four
-fixture messages: an AI-assisted commit with a fixed role and a commit with no
-trailers are accepted; a free-text `Assisted-by:` role and an AI
-`Co-authored-by:` line are rejected. A missing fixture, or an exit status other
+`tests/lint/run-commit-msg-hook.sh` — runs `.githooks/commit-msg` over seven
+fixture messages: an AI-assisted commit with a fixed role, a commit with no
+trailers, and a commit made without AI, `Assisted-by: none`, are accepted; a
+free-text `Assisted-by:` role, an AI `Co-authored-by:` line, and the near
+misses `Assisted-by: None used` and `Assisted-by: none (review)` are rejected
+(#855). A missing fixture, or an exit status other
 than 0 or 1, fails the lint rather than counting as a rejection.
 
 ### Docs-only classifier lint
