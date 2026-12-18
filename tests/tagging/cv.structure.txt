@@ -1,26 +1,26 @@
-1	0	section	Tagged Academic CV
-1	1	text	Research Engineer
+1	0	section-heading	Tagged Academic CV
+1	1	text-block	Research Engineer
 1	2	Link	cv@example.test
-1	3	text	+1 555 0101
+1	3	text-block	+1 555 0101
 1	4	Link	example.test/cv
-1	5	subsection	Research Experience
-1	6	text	
-1	7	text	
-1	8	text	Researcher 
-1	9	text	2023–2026
-1	10	text	Example University 
-1	11	text	Toronto
+1	5	subsection-heading	Research Experience
+1	6	text-block	
+1	7	text-block	
+1	8	text-block	Researcher 
+1	9	text-block	2023–2026
+1	10	text-block	Example University 
+1	11	text-block	Toronto
 1	12	itemlabel	•
-1	13	text	First CV achievement in source order.
+1	13	text-block	First CV achievement in source order.
 1	14	itemlabel	•
-1	15	text	Second CV achievement with a meaningful 
+1	15	text-block	Second CV achievement with a meaningful 
 1	16	Link	research link
-1	17	text	.
-2	0	subsection	Teaching Experience
-2	1	text	
-2	2	text	
-2	3	text	Instructor 
-2	4	text	2025
-2	5	text	Example University
+1	17	text-block	.
+2	0	subsection-heading	Teaching Experience
+2	1	text-block	
+2	2	text-block	
+2	3	text-block	Instructor 
+2	4	text-block	2025
+2	5	text-block	Example University
 2	6	itemlabel	•
-2	7	text	Second-page CV content after the running header.
+2	7	text-block	Second-page CV content after the running header.
