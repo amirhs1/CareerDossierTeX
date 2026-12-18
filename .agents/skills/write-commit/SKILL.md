@@ -33,7 +33,8 @@ description: Write and make a commit in this project's format, on a branch that 
      supplies. Otherwise leave it out.
    - Trailers: one block, after a blank line, with no blank line in it and
      nothing after it; a `Refs: #<issue>` line may open it. Pick each trailer
-     and the role as AGENTS.md, "Provenance", defines them.
+     and the role as AGENTS.md, "Provenance", defines them. Never write
+     `Assisted-by: none`: it is for a commit made without any AI tool.
 4. Write the message to a file outside the repository, by absolute path, and
    commit from it: `git commit -F <message file>`. Never add an AI
    `Co-authored-by:` line, and never use `--no-verify`; if the `commit-msg`
