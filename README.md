@@ -50,7 +50,7 @@ CareerDossierTeX separates personal information from document content and presen
 | Statement documents | Supported | Default interest type plus six specialized types; calibrated header/prose rhythm and shared multi-page furniture apply |
 | Manual publication lists | Supported | No BibLaTeX or Biber required |
 | External bibliography | Optional | Fixed BibLaTeX/Biber profile |
-| Shared profile metadata | Supported | Includes optional Scholar, ORCID, affiliation, and document-language fields |
+| Shared profile metadata | Supported | Includes optional Scholar, ORCID, affiliation, header-note, and document-language fields |
 | Language | English | Farsi, bilingual, and RTL support is dropped |
 | Engine | LuaLaTeX | XeLaTeX and pdfLaTeX are unsupported and error early |
 | Tagged PDF | Opt-in preview | Off by default; see [Tagged PDF](#tagged-pdf-opt-in-preview) |
@@ -205,6 +205,8 @@ Save personal metadata in `examples/profiles/profile-english.tex`:
 ```
 
 Optional fields may be omitted. Contact separators should adjust automatically when a field is missing.
+
+`note = {Available evenings and weekends}` adds one line of free text below the contact line in the resume, cover-letter, and CV headers; without it, the header ends at the contact line.
 
 `linkedin`, `github`, and `scholar` also accept a bare handle — `linkedin = {example}` displays and links `linkedin.com/in/example`. See the manual for the accepted forms per key.
 

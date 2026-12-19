@@ -879,6 +879,7 @@ from it, so that an address is corrected in one place.
 \key{scholar} & No & Google Scholar identifier, profile path, or URL \\
 \key{orcid} & No & ORCID identifier or profile URL \\
 \key{affiliation} & No & Current institution, organization, studio, or independent-practice description \\
+\key{note} & No & One short line of free text, such as availability or a work-authorization note, printed by \cmd{MakeCDossierHeader} below the contact line \\
 \key{language} & No & Language the document is written in, as a language tag such as \texttt{en-GB} or \texttt{fr-CA}, for the PDF's \texttt{/Lang}; \texttt{en} when absent (section~\ref{sec:language}) \\
 \bottomrule
 \end{longtable}
@@ -1338,13 +1339,29 @@ Numbered sectioning and levels below \cmd{subsection} are inherited from
 
 \subsection{\cmd{MakeCDossierHeader}}
 
-Renders the resume or CV identity block from the shared profile. It validates
-\key{name}; sets the name, optional headline, and contact line on the calibrated
-type scale; renders \key{headline} only when present and leaves no gap behind
-when it is absent; renders the available contact fields, inserting separators
-only between rendered fields that remain on the same visual line; creates links
-for the supported contact fields; prefixes the text labels of
+Renders the resume or CV identity block from the shared profile; the cover
+letter's sender identity is the same block. It validates \key{name}; sets the
+name, optional headline, contact line, and optional note on the calibrated type
+scale; renders \key{headline} only when present and leaves no gap behind when
+it is absent; renders the available contact fields, inserting separators only
+between rendered fields that remain on the same visual line; creates links for
+the supported contact fields; prefixes the text labels of
 section~\ref{sec:contactlabels} when enabled; and adds no page numbers.
+
+\key{note} is one line of free text below the contact line, set in the contact
+line's style. The toolkit adds no link or heading to it, and a long
+note wraps like any paragraph. When \key{note} is absent the block ends at the
+contact line, with no gap left behind. The statement header does not print it.
+
+\begin{latexcode}
+\CDossierSetup{
+  name     = {Ada Example},
+  email    = {ada@example.com},
+  location = {Waterloo, Ontario},
+  note     = {Available evenings and weekends}
+}
+\MakeCDossierHeader
+\end{latexcode}
 
 \subsection{\cmd{MakeCDossierLetterhead} and \cmd{MakeCDossierClosing}}
 
@@ -1618,6 +1635,36 @@ supported ways to go lower.
 
 When the list crosses a page boundary it is never split so that a single item
 stands alone on either side; a list longer than a page still breaks normally.
+
+\subsection{Standard \env{itemize} and \env{enumerate}}
+\label{sec:standard-lists}
+
+A standard \env{itemize} or \env{enumerate} builds in all four classes, but the
+toolkit does not style it. In the resume, the CV, the letter, and the statement
+alike, it keeps the \textsf{article} class's list indentation and spacing for
+the body size. It reads none of the list tokens that \env{CDossierItemize}
+uses, section~\ref{sec:itemize}, and it has none of that environment's
+page-break policy, so a single item can stand alone at a page boundary.
+
+In the resume and the CV, use \env{CDossierItemize} for the bullets under an
+entry, so that they share the document's list spacing. The letter and the
+statement have no toolkit list environment; a standard list is the only list
+there, with the defaults above.
+
+In the letter and the statement, a standard list takes no optional key list.
+Either line below stops an untagged build with an error:
+
+\begin{latexcode}
+\begin{itemize}[label=--]
+\begin{enumerate}[label=(\alph*)]
+\end{latexcode}
+
+For \env{itemize} the error reads
+\verb|Something's wrong--perhaps a missing \item|. A build with \opt{tagging=on},
+section~\ref{sec:tagging}, accepts the same source, because LaTeX's tagging code
+reads the key list itself. A letter or a statement that builds tagged can
+therefore fail untagged: leave the key list out, or build the untagged document
+as well.
 
 \subsection{Manual publications}
 \label{sec:publications}
