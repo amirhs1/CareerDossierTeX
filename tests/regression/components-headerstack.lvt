@@ -246,4 +246,23 @@
   \TYPE{body-two}
 }
 
+% #857: name, contact line, note. The note is a later line, so the boundary
+% above it is the meta gap, by the positional rule above; the name gap and the
+% boundary below the stack are the ones `gaps-without-headline' records.
+\TEST{gaps-with-note}{
+  \CDossierSetup{headline = {}, note = {Available evenings and weekends}}
+  \cdossiertestTraceAddvspace
+  \MakeCDossierHeader
+  \par
+}
+
+% #857: a blank note unsets the field, and the stack is the one
+% `gaps-without-headline' records: no line, and no gap, is left behind.
+\TEST{gaps-without-note}{
+  \CDossierSetup{headline = {}, note = {}}
+  \cdossiertestTraceAddvspace
+  \MakeCDossierHeader
+  \par
+}
+
 \END

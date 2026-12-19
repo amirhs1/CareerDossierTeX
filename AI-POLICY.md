@@ -30,7 +30,8 @@ each part was checked, is described in the README.
   know which model was used, write `not recorded`; don't guess.
 - Every commit in a pull request, other than a merge commit, ends with an
   `Assisted-by:` trailer, from maintainers and outside contributors alike;
-  CI's `trailers` job fails a commit without one. Add `Checks-run:` only for
+  CI's `trailers` job fails a commit without one. A commit made without any
+  AI tool says so: `Assisted-by: none`. Add `Checks-run:` only for
   a check actually run, with its observed result. Add `Ground-truth-source:`
   only when a commit adds or changes a reference value, naming its
   independent source.

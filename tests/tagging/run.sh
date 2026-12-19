@@ -157,6 +157,7 @@ groups=(
   resume-linkdecoration
   resume-default-medium
   letter-recipient-address
+  resume-header-note
   cv-subsection
   cv-publication-numbering
   resume-displaydoctitle-off
@@ -1457,6 +1458,24 @@ fi
 return "$fail"
 }
 
+# The header's `note' line (#857). Outside the loop for the same reason as
+# letter-recipient-address: one page, no continuation furniture. The structure
+# baseline is the assertion -- the note is a text element after the contact
+# items, and the name stays the stack's only heading.
+tagging_resume_header_note() {
+local fail=0
+echo "== resume-header-note =="
+if compile_fixture resume-header-note.tex resume-header-note; then
+  check_structure_text resume-header-note
+
+  if [ "$have_verapdf" -eq 1 ]; then
+    compile_fixture resume-header-note-ua2.tex resume-header-note-ua2 \
+      && validate_ua2 resume-header-note
+  fi
+fi
+return "$fail"
+}
+
 # The second heading level (#337). Outside the five-document loop for the
 # same reason as the fixtures above: one page, no continuation furniture.
 #
@@ -1623,6 +1642,7 @@ unit_for_group() {
     resume-linkdecoration)      printf 'tagging_resume_linkdecoration' ;;
     resume-default-medium)      printf 'tagging_resume_default_medium' ;;
     letter-recipient-address)   printf 'tagging_letter_recipient_address' ;;
+    resume-header-note)         printf 'tagging_resume_header_note' ;;
     cv-subsection)              printf 'tagging_cv_subsection' ;;
     cv-publication-numbering)   printf 'tagging_cv_publication_numbering' ;;
     resume-displaydoctitle-off) printf 'tagging_resume_displaydoctitle_off' ;;

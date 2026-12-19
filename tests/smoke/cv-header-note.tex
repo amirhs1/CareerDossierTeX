@@ -1,0 +1,19 @@
+% cv-header-note.tex — smoke fixture (#857): an academic CV whose profile sets
+% `note' must build cleanly, with the note as a header line below the contact
+% line.
+\documentclass[fontsize=12pt, margin=narrow]{careerdossier-cv}
+\input{profile-header-note.inc}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Academic Appointments}
+\begin{CDossierEntry}[
+  title        = {Research Fellow},
+  organization = {Example Institute},
+  location     = {Toronto, ON},
+  dates        = {2024--Present}
+]
+  \begin{CDossierItemize}
+    \item Developed reproducible methods for scientific computing.
+  \end{CDossierItemize}
+\end{CDossierEntry}
+\end{document}

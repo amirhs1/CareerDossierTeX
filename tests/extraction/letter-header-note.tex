@@ -1,0 +1,28 @@
+% letter-header-note.tex — extraction fixture (#857): letter-recipient-optional.tex
+% with the optional `note' profile field set. The header must extract in the
+% order name, headline, contact line, note, and nothing else may move: the
+% baseline is letter-recipient-optional.expected.txt with one line,
+% the note, inserted after the contact line.
+\documentclass{careerdossier-letter}
+\CDossierSetup{
+  name     = {Ada Lovelace},
+  headline = {Data Scientist},
+  email    = {ada@example.com},
+  location = {Toronto, ON},
+  github   = {github.com/ada},
+  note     = {Available evenings and weekends},
+}
+\CDossierLetterSetup{
+  date                   = {14 July 2026},
+  recipient-name         = {Hiring Manager},
+  recipient-organization = {Example Organization},
+  salutation             = {Dear Hiring Manager,},
+}
+\begin{document}
+\MakeCDossierLetterhead
+
+I am writing to apply for the Data Scientist position. My work combines
+reproducible analytical pipelines and accessible public-facing services.
+
+\MakeCDossierClosing
+\end{document}
