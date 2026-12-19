@@ -2,14 +2,19 @@
 %
 % Two contracts, neither visible in any gap measurement.
 %
-% 1. Nothing is emitted after the section rule (#333). The penalty that used to
+% 1. Nothing is emitted after the section rule while the page has room for
+%    \CDossierSectionNeedLines lines (#333, #859). The penalty that used to
 %    sit there forbade the break without bounding what it committed: the keep ran
 %    to the next legal breakpoint, wherever that fell, and because every vertical
 %    token is rigid and the classes are \raggedbottom, page badness is constant,
 %    so the page builder could not weigh that keep against the hole it opened.
-%    The keep is now a requirement applied *before* the heading — see
-%    \CDossierSectionNeedLines — which bounds it and leaves the boundaries inside
-%    the section legal.
+%    The keep is now bounded by \CDossierSectionNeedLines: only with fewer than
+%    that many lines left does the rule end with an infinite penalty, so the
+%    heading is placed only with its first unbreakable block (#859), and
+%    otherwise the boundaries inside the section stay legal. The layout
+%    fixtures resume-section-need*.tex exercise the bounded path on a real
+%    page; the probes here run at the top of the document, where \pagegoal is
+%    \maxdimen and the bound never applies.
 %    That \raggedbottom is inherited from `article.cls' rather than set by the
 %    toolkit, and is asserted per class by the `tokens-*-defaults' baselines; the
 %    comment at \CDossierClubPenalty in careerdossier-tokens.sty is where it is
@@ -84,7 +89,8 @@
 
 % The rule is drawn inside an \hbox, so the heading and the rule are the two
 % boxes here. What matters is that nothing separates the rule from the glue that
-% follows it: no penalty is emitted after the rule in either shape.
+% follows it: with room on the page, no penalty is emitted after the rule in
+% either shape.
 \TEST{section-rule-emits-no-penalty}{
   \setbox9=\vbox{\CDossierSection{Education}}
   \cdossiertestNodes{empty-section}

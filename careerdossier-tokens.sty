@@ -164,9 +164,19 @@
 \int_set:Nn \CDossierListInteriorPenalty { 9997 }
 
 %% CDossierSectionNeedLines is the section heading's keep, expressed as a bound
-%% instead of a prohibition (#333). A section heading is placed only when
-%% at least this many lines of body leading remain on the page; otherwise the
-%% page breaks *before* the heading and the heading opens the next one.
+%% instead of an unconditional prohibition (#333). With at least this many lines
+%% of body leading left on the page, a section heading is placed freely. With
+%% fewer, it is placed only together with its first unbreakable block -- the
+%% material up to the section's first legal breakpoint -- and when that block
+%% does not fit, the page breaks *before* the heading and the heading opens the
+%% next one with it (#859). careerdossier-components.sty owns the mechanism.
+%%
+%% A short section is the case that tells the two readings apart. Until #859
+%% the bound was a requirement: fewer than nine lines left moved the heading,
+%% so a section shorter than nine lines in total moved even when all of it
+%% fitted, and a last section of two items, 67pt against 106pt left, became a
+%% page of its own. Now its first unbreakable block is the whole section, and
+%% the section stays wherever it fits.
 %%
 %% Nine lines is what the heading commits before the section's first legal
 %% breakpoint, glue included (#733). The check runs before the heading's own
@@ -189,15 +199,20 @@
 %% largest of the four; 4, the value before #733, stranded every shape, and 7
 %% and 8 still stranded the last one.
 %%
-%% The price falls on the commoner shape: a section that opens with an entry
-%% moves to the next page with up to 2.25 lines more room than it needed, and
-%% the page it leaves is that much shorter.
+%% With at least that much room every shape's block fits, so no keep is
+%% needed and none is set; below it, the keep commits the block and no more.
+%% Until #859 the price of the bound fell on the commoner shape: a section
+%% that opened with an entry moved to the next page with up to 2.25 lines more
+%% room than it needed. A heading now moves only when its block does not fit.
 %%
-%% This replaces a keep with no ceiling at all, so it can only commit less
-%% material to a page than the penalty it succeeds, never more. It is a count of
-%% lines rather than a dimension because it is a statement about content -- the
-%% same nine lines at every fontsize -- and \CDossierBodyLeading supplies the
-%% measure at the point of use.
+%% The bound is what keeps that keep bounded. It is set only when fewer than
+%% this many lines remain, so the hole it can leave when the heading moves is
+%% below nine lines however large the block; the unconditional keep it
+%% replaced had no ceiling at all.
+%%
+%% It is a count of lines rather than a dimension because it is a statement
+%% about content -- the same nine lines at every fontsize -- and
+%% \CDossierBodyLeading supplies the measure at the point of use.
 \int_new:N \CDossierSectionNeedLines
 \int_set:Nn \CDossierSectionNeedLines { 9 }
 

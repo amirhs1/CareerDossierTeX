@@ -12,10 +12,11 @@
 % that has to keep working.
 %
 % The document runs to two pages so the bounded keep from #333 is exercised on a
-% real page rather than only in a \vbox: a section heading is placed only when
-% \CDossierSectionNeedLines lines remain, and the boundaries inside a section
-% stay legal, so the page fills to the last entry that fits instead of dumping
-% the whole section.
+% real page rather than only in a \vbox: with fewer than
+% \CDossierSectionNeedLines lines left, a section heading is placed only with
+% its first unbreakable block (#859), and otherwise the boundaries inside a
+% section stay legal, so the page fills to the last entry that fits instead of
+% dumping the whole section.
 %
 % The directives below are the issue-#145 guarantees that had to survive removing
 % the penalty after the rule — a section heading still reaches the first entry it
@@ -23,18 +24,14 @@
 % KEEPTOGETHER: Certificates ||| Professional Certificate in Accessible Document Production
 % KEEPTOGETHER: Ph.D. in Computer Science ||| University of Toronto
 %
-% Accepted page fill below the global floor (#733). Page one fills 84.0% of
-% its goal and leaves 115.31pt blank: that space is less than the nine lines
-% \CDossierSectionNeedLines requires, so the empty "Reserved" section and the
-% "Education" section after it both open page two. It is declared here rather
-% than tuned away by changing this content, so that the next change to the
-% bound sees it. At the earlier bound of 4 this page filled 99.6%. At 7 and 8
-% it filled 88.3%, and "Reserved" ended the page alone: an empty section that
-% fits, followed by one that does not, is a shape the bound does not cover.
-%
-% Delete this line if a later change closes the hole. The runner fails a
-% declaration that is no longer needed, so nothing has to remember to.
-% PAGEFILLFLOOR: 84
+% The empty "Reserved" section arrives with 115.31pt left, less than the nine
+% lines \CDossierSectionNeedLines asks for. Its keep holds it to the
+% "Education" heading after it, so the two travel as one block: from #733 until
+% #859 both opened page two and page one filled 84.0%, declared here as an
+% accepted floor; since #859 the block fits, both end page one, and it fills
+% 99.1%. Under the forced break, at bounds of 7 and 8, "Reserved" ended the
+% page alone: an empty section that fits, followed by one that does not, is
+% the shape the keep has to carry across.
 \documentclass[fontsize=11pt, margin=narrow, medium=print]{careerdossier-resume}
 \input{profile-data-scientist.inc}
 \begin{document}

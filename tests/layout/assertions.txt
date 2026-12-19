@@ -128,6 +128,10 @@ resume-long-fields                           running-label Resume
 resume-screen-two-page                       running-label Resume
 resume-screen-two-page                       two-page
 resume-section-need-entry-led                running-label Resume
+resume-section-need-short-fits               running-label Resume
+resume-section-need-short-fits               pages 1
+resume-section-need-short-moves              running-label Resume
+resume-section-need-short-moves              pages 2
 resume-section-need-subsection-led           running-label Resume
 resume-section-need                          running-label Resume
 resume-subsection-need                       running-label Resume
