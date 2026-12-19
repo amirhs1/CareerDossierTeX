@@ -14,6 +14,8 @@
 #   orphan-probe         the list under test is the bullets that open `Probe'
 #   two-page             at least two pages, and the page-break checks (#171)
 #   prose-breaks         the club and widow checks too: letter and statement
+#   pages <n>            exactly <n> pages: for a fixture whose page count is
+#                        the claim, not a side effect of its content (#859)
 cv-a4-sans-body-two-page                     a4-paper
 cv-a4-sans-body-two-page                     running-label Curriculum Vitae
 cv-a4-sans-body-two-page                     two-page

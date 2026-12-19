@@ -9,6 +9,7 @@
 #   - every one-page document suppresses page furniture, while every multi-page
 #     document emits a folio throughout and a running header after page one;
 #   - a `two-page' fixture actually spans at least two pages;
+#   - a `pages <n>' fixture has exactly <n> pages (#859);
 #   - no `two-page' fixture splits a hyphenated word across a page break, and
 #     no `prose-breaks' one, a letter or a statement, strands a single line of
 #     a paragraph at a page boundary (#171, via page-break-check.awk);
@@ -100,7 +101,7 @@ cd "$here" || exit 1
 . "$root/tests/lib/assertions.sh"
 assertions_load "$here/assertions.txt" "$here" a4-paper running-label \
   page-one-label-once contact-wrap blank-fields keep-together orphan-probe \
-  two-page prose-breaks || exit 2
+  two-page prose-breaks pages || exit 2
 
 # Fixture selection (#359).
 #
@@ -560,6 +561,18 @@ layout_fixture() {
            | grep -oE '\(([0-9]+) page' | grep -oE '[0-9]+' | tail -1)"
   pages="${pages:-0}"
   echo "  pages: $pages"
+
+  # A fixture whose claim is its page count states it (#859). The page-fill
+  # floor below also fails a page that a section need-check ended early, but
+  # only when the hole it leaves exceeds the floor's margin; the extra page that
+  # break starts is the defect, and this states it directly.
+  if expected_pages="$(assertions_get "$base" pages)"; then
+    if [ "$pages" != "$expected_pages" ]; then
+      echo "  EXPECTED exactly $expected_pages page(s), got $pages"; fail=1
+    else
+      echo "  page count as declared: $pages"
+    fi
+  fi
 
   # Every a4-paper fixture must produce an actual ISO A4 media box. This catches
   # a class accepting the public option but silently retaining Letter paper.
