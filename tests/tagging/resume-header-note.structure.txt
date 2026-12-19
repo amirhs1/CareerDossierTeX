@@ -1,5 +1,5 @@
-1	0	section	Tagged Header Note
+1	0	section-heading	Tagged Header Note
 1	1	Link	note@example.test
-1	2	text	+1 555 0106
-1	3	text	Available evenings and weekends
-1	4	text	The only paragraph of this fixture; the note line above is what it exists to pin.
+1	2	text-block	+1 555 0106
+1	3	text-block	Available evenings and weekends
+1	4	text-block	The only paragraph of this fixture; the note line above is what it exists to pin.
