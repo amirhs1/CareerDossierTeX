@@ -1056,12 +1056,15 @@
 \dim_new:N \l__cdossier_components_headingdepth_dim
 
 %% ---------------------------------------------------------------------------
-%% \__cdossier_components_section_need: -- the section heading's keep, as a
-%% bound (#333).
+%% \__cdossier_components_heading_need:N -- a heading's keep, as a bound
+%% (#333).
 %%
-%% Called in vertical mode immediately before a section heading contributes
-%% anything. If fewer than \CDossierSectionNeedLines lines of body leading remain
-%% on the current page, the page ends here and the heading opens the next one.
+%% Called in vertical mode immediately before a heading contributes anything.
+%% If fewer than #1 lines of body leading remain on the current page, the page
+%% ends here and the heading opens the next one. The subsection calls it with
+%% \CDossierSubsectionNeedLines; the section, since #859, uses the same test to
+%% decide whether to keep its heading with its first block instead (see
+%% \__cdossier_components_section_need: below).
 %% Otherwise nothing is contributed at all, and every boundary the section goes
 %% on to create stays a legal breakpoint.
 %%
@@ -1086,22 +1089,75 @@
 %% ---------------------------------------------------------------------------
 %% #337 generalised the body to take the bound as an argument, so the
 %% second heading level states its own line count (\CDossierSubsectionNeedLines)
-%% through the same code rather than through a second copy of it. The
-%% section-specific name is kept because both record classes call it.
+%% through the same code rather than through a second copy of it. #859 split
+%% the test out as \__cdossier_components_room_short:NT, so the section can
+%% act on it differently.
 \int_const:Nn \c__cdossier_components_forcebreak_int { -10000 }
-\cs_new_protected:Npn \__cdossier_components_heading_need:N #1
+\prg_new_protected_conditional:Npnn \__cdossier_components_room_short:N #1
+  { T }
   {
-    \dim_compare:nNnF { \tex_pagegoal:D } = { \c_max_dim }
+    \dim_compare:nNnTF { \tex_pagegoal:D } = { \c_max_dim }
+      { \prg_return_false: }
       {
-        \dim_compare:nNnT
+        \dim_compare:nNnTF
           { \tex_pagegoal:D - \tex_pagetotal:D } <
           { #1 \CDossierBodyLeading }
-          { \penalty \c__cdossier_components_forcebreak_int }
+          { \prg_return_true: }
+          { \prg_return_false: }
       }
   }
+\cs_new_protected:Npn \__cdossier_components_heading_need:N #1
+  {
+    \__cdossier_components_room_short:NT #1
+      { \penalty \c__cdossier_components_forcebreak_int }
+  }
 
+%% ---------------------------------------------------------------------------
+%% \__cdossier_components_section_need: -- the section heading's keep (#333,
+%% #859).
+%%
+%% Called where \__cdossier_components_heading_need:N would be, with
+%% \CDossierSectionNeedLines, and asking the same question: are fewer than
+%% that many lines of body leading left? It answers it differently. It
+%% contributes nothing here, and arms a keep instead: the section rule, and a
+%% subsection that opens the section, end with an infinite penalty rather than
+%% a breakpoint, so the heading cannot be placed without the material up to
+%% the section's first legal breakpoint -- its first unbreakable block.
+%%
+%% The page builder then decides, as it does for every other keep. Every
+%% vertical token is rigid and every class is \raggedbottom, so every
+%% candidate break short of an overfull page costs the same, and TeX takes the
+%% last one that fits. If the heading's block fits, that is after the block
+%% and the heading stays; if not, the last legal break is the one before the
+%% heading, and the heading opens the next page with its block, as the forced
+%% break used to send it.
+%%
+%% The forced break this replaces (#333) moved the heading whenever fewer than
+%% nine lines remained, so a short section that fitted whole -- a last section
+%% of two items, measured at 67pt against 106pt left -- moved anyway, and at
+%% the end of a document that was a page holding only that section (#859).
+%% The keep cannot leave a larger hole than that break did: it is armed only
+%% when fewer than \CDossierSectionNeedLines lines remain, and the hole it
+%% leaves, when it moves the heading, is that remainder. With room for the
+%% bound the keep is not armed, because the largest block a heading commits is
+%% below nine lines (careerdossier-tokens.sty), and the boundaries inside the
+%% section stay legal, as #333 made them.
+%%
+%% The infinite penalty is a private constant and not
+%% \CDossierHeadingKeepPenalty, for the reason the forced break above is
+%% (#726): a document that lowers the heading keep must not turn this keep
+%% into a suggestion. The flag is global because the subsection that may read
+%% it is a separate command, and a document may group its parts; the next
+%% section heading clears it before anything else can read it.
+%% ---------------------------------------------------------------------------
+\int_const:Nn \c__cdossier_components_nobreak_int { 10000 }
+\bool_new:N \g__cdossier_components_section_keep_bool
 \cs_new_protected:Npn \__cdossier_components_section_need:
-  { \__cdossier_components_heading_need:N \CDossierSectionNeedLines }
+  {
+    \bool_gset_false:N \g__cdossier_components_section_keep_bool
+    \__cdossier_components_room_short:NT \CDossierSectionNeedLines
+      { \bool_gset_true:N \g__cdossier_components_section_keep_bool }
+  }
 
 %% ---------------------------------------------------------------------------
 %% \__cdossier_components_section_is_empty:TF -- "nothing has been typeset since
@@ -1178,10 +1234,15 @@
       }
     \par
     \nointerlineskip
-    %% No penalty here any more (#333). A `\penalty
-    %% \CDossierHeadingKeepPenalty' at this point forbids the break after the
-    %% rule without bounding what it thereby commits to the page -- the keep
-    %% runs to the next legal breakpoint, wherever that happens to fall.
+    \bool_if:NT \g__cdossier_components_section_keep_bool
+      { \penalty \c__cdossier_components_nobreak_int }
+    %% No penalty here unless the page is short of room (#333, #859). A
+    %% `\penalty \CDossierHeadingKeepPenalty' at this point, always, forbade
+    %% the break after the rule without bounding what it thereby committed to
+    %% the page -- the keep runs to the next legal breakpoint, wherever that
+    %% happens to fall. Armed only when fewer than \CDossierSectionNeedLines
+    %% lines remain, the same keep is bounded by that remainder: see
+    %% \__cdossier_components_section_need:.
     %%
     %% It also leaked (#340). With no content after it, the penalty was
     %% left sitting immediately before the gap glue below, and a break at glue is
@@ -1190,11 +1251,9 @@
     %% between them, so an empty section made its own closing boundary illegal to
     %% break at. Three consecutive empty sections left zero legal breakpoints.
     %%
-    %% The keep now sits *before* the heading, as a requirement rather than a
-    %% prohibition: \__cdossier_components_section_need: refuses to place the
-    %% heading unless \CDossierSectionNeedLines lines remain. That bounds it, and
-    %% it leaves every boundary inside the section legal, so a page fills to the
-    %% last entry that fits instead of dumping the whole section.
+    %% With room for the bound, nothing is emitted, so every boundary inside
+    %% the section stays legal and a page fills to the last entry that fits
+    %% instead of dumping the whole section.
     %% The rule-to-content gap must be *this* token, not this token
     %% plus whatever leading space the following block contributes (#168). `\vspace'
     %% cannot deliver that: `\@vspace' appends `\vskip\z@skip', so the following
@@ -1259,19 +1318,30 @@
 %% `\raggedbottom' every class inherits, short-page candidates all cost the same,
 %% so this restores the breakpoint without making it attractive, and the
 %% need-check above is what bounds the heading.
+%%
+%% One exception (#859): a subsection that opens a section whose keep is
+%% armed -- fewer than \CDossierSectionNeedLines lines were left at the section
+%% heading -- ends with that keep's infinite penalty instead, because a break
+%% here would leave the section heading and this one at the foot of the page.
+%% Only the opening subsection reads the flag, and it clears it, so a run of
+%% empty subsections after it keeps its breakpoints.
 %% ---------------------------------------------------------------------------
 \cs_new_protected:Npn \__cdossier_components_subsection:n #1
   {
     \par
     \__cdossier_components_section_is_empty:F
       {
+        \bool_gset_false:N \g__cdossier_components_section_keep_bool
         \__cdossier_components_heading_need:N \CDossierSubsectionNeedLines
         \addvspace { \CDossierRecordSubsectionAboveSkip }
       }
     \__cdossier_typography_division_begin:n { 3 }
     \__cdossier_typography_heading:nnn { 3 } { #1 }
       { { \CDossierSectionStyle \CDossierSizeBody #1 \par } }
-    \penalty \c_zero_int
+    \bool_if:NTF \g__cdossier_components_section_keep_bool
+      { \penalty \c__cdossier_components_nobreak_int }
+      { \penalty \c_zero_int }
+    \bool_gset_false:N \g__cdossier_components_section_keep_bool
     \addvspace { \CDossierRecordSubsectionBelowSkip }
   }
 

@@ -1,0 +1,68 @@
+% resume-section-need-short-moves.tex — a short last section that does
+% not fit moves with its heading (#859, keeping #145 and #733).
+%
+% The companion of resume-section-need-short-fits.tex: the same short
+% "Languages" section, 67.0pt of heading, rule, and two one-line items, but
+% after nineteen bodiless filler entries, which leave 43.13pt (3.2 lines of
+% 13.6pt leading) at its heading. The section cannot fit, so it opens page two
+% with its heading. A fix that placed a short section by its height must not
+% place it here.
+%
+% Measured at f5ad3f8: with \CDossierSectionNeedLines = 0, "Languages" is the
+% last line on page one, a stranded heading, and its items open page two. The
+% runner rebuilds this fixture with the heading bounds at 0 and requires the
+% check to report it stranded (#744), so the fixture tells "bound working"
+% apart from "section happened to fit".
+%
+% Re-derive the count if the filler, the fontsize, or the margin changes; the
+% figure is a property of this exact content.
+% STRANDCONTROL: Languages
+\documentclass[fontsize=11pt, margin=narrow, medium=print]{careerdossier-resume}
+\input{profile-data-scientist.inc}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Experience}
+\begin{CDossierEntry}[title = {Data Role 1}, organization = {Organization 1}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 2}, organization = {Organization 2}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 3}, organization = {Organization 3}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 4}, organization = {Organization 4}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 5}, organization = {Organization 5}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 6}, organization = {Organization 6}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 7}, organization = {Organization 7}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 8}, organization = {Organization 8}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 9}, organization = {Organization 9}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 10}, organization = {Organization 10}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 11}, organization = {Organization 11}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 12}, organization = {Organization 12}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 13}, organization = {Organization 13}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 14}, organization = {Organization 14}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 15}, organization = {Organization 15}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 16}, organization = {Organization 16}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 17}, organization = {Organization 17}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 18}, organization = {Organization 18}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\begin{CDossierEntry}[title = {Data Role 19}, organization = {Organization 19}, location = {Toronto, ON}, dates = {2011--2012}]
+\end{CDossierEntry}
+\CDossierSection{Languages}
+\begin{CDossierItemize}
+  \item English, native.
+  \item French, professional working proficiency.
+\end{CDossierItemize}
+\end{document}

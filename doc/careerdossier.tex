@@ -2313,33 +2313,44 @@ every boundary set after the assignment.
 \cmd{CDossierListInteriorPenalty} is deliberately below it, so a list longer than
 a page can still break somewhere in its middle.
 
-When a section or subsection heading lacks the room its bound below requires,
-the class forces a page break before it. No token sets that break: lowering
-any of the three penalties leaves it forced.
+When a subsection heading lacks the room its bound below requires, the class
+forces a page break before it; when a section heading does, the class forbids
+the break after its rule, as described below. No token sets either: lowering
+any of the three penalties leaves the break forced and the keep in place.
 
 All three are integers, and are set the way the two bounds below are.
 
 \subsection{\cmd{CDossierSectionNeedLines}}
 
-The section heading's keep, expressed as a bound. A section heading is placed
-only when at least this many lines of body leading remain on the page;
-otherwise the page breaks before the heading and the heading opens the next one.
-It defaults to \texttt{9}, which is what the heading commits before the
-section's first point where the page may break, the space around the heading
-and its rule included. That material is the heading and its rule, then any
-subsection that opens the section, then the two lines of the first entry
-heading, then that entry's first two lines of body, which the list and the
-club penalty keep together. At \texttt{10pt} it measures 8.15 lines when the
-section opens with a subsection and 6.75 lines when it opens with an entry. A
-smaller bound lets the heading be placed and then leaves it alone at the foot
-of the page.
+The section heading's keep, expressed as a bound. With at least this many
+lines of body leading left on the page, a section heading is placed like any
+other line. With fewer, it is placed only if the section's first unbreakable
+block fits with it: the material up to the section's first point where the page
+may break. If that block does not fit, the page breaks before the heading and
+the heading opens the next page with it.
 
-A section that opens with an entry therefore moves to the next page with up to
-about two lines more room than it needed. A document in which no section
-opens with a subsection needs no more than \texttt{7}:
+It defaults to \texttt{9}, which covers what the heading commits before that
+point, the space around the heading and its rule included. That material is
+the heading and its rule, then any subsection that opens the section, then the
+two lines of the first entry heading, then that entry's first two lines of
+body, which the list and the club penalty keep together. At \texttt{10pt} it
+measures 8.15 lines when the section opens with a subsection and 6.75 lines
+when it opens with an entry. A smaller bound lets the heading be placed and
+then leaves it alone at the foot of the page.
+
+A section whose whole content is shorter than that, such as a last section of
+two one-line items, is all one block, so it stays on the page wherever it fits
+whole.
+
+Lowering the bound changes nothing until it falls below the block a section
+commits, and from there it leaves headings alone at the foot of the page: at
+\texttt{7}, a document in which no section opens with a subsection paginates
+as it does at \texttt{9}. Raising it extends the keep to a taller first block,
+such as a table, and a heading it moves can then leave that much more of the
+page empty:
 
 \begin{latexcode}
-\int_set:Nn \CDossierSectionNeedLines { 7 }
+\int_set:Nn \CDossierSectionNeedLines { 12 }
 \end{latexcode}
 
 It is a count of lines rather than a dimension, because it is a statement about
@@ -2354,7 +2365,7 @@ additionally require that entry's first line of body, because the entry heading
 already carries its own keep down to it.
 
 A subsection that opens its section directly is exempt from this bound: the
-section's own requirement already placed that material, and testing it a second
+section's own keep already covers that material, and testing it a second
 time could only break the page between a section heading and the subsection
 immediately under it --- the stranded heading the bound exists to prevent.
 
