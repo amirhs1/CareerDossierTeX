@@ -658,8 +658,8 @@
 %% and it hid a defect: which token guarded the boundary below the name depended
 %% on whether an optional field two lines further down happened to be present.
 %%
-%% The stack is public (#224). \MakeCDossierHeader renders a fixed
-%% three-line identity block, but the statement needs up to six lines whose
+%% The stack is public (#224). \MakeCDossierHeader renders a fixed identity
+%% block of up to four lines, but the statement needs up to six lines whose
 %% extra ones *interleave* with it -- its title sits between the name and the
 %% contact line -- so neither an append-only hook nor a split into "identity,
 %% then metadata" preserves the reading order. The statement therefore composed
@@ -824,10 +824,12 @@
 %% ---------------------------------------------------------------------------
 %% Identity block.
 %%
-%% A centered block of name, optional headline, and the contact line, shared by
-%% the resume header and the cover-letter sender identity. Requires `name`.
-%% A thin wrapper over the public header stack above: it owns the validation and
-%% the choice of the three lines, and nothing else.
+%% A centered block of name, optional headline, the contact line, and an
+%% optional note, shared by the resume header, the CV header, and the
+%% cover-letter sender identity. Requires `name`. A thin wrapper over the public
+%% header stack above: it owns the validation and the choice of the lines, and
+%% nothing else. An optional line is pushed only when its field is set, so an
+%% absent headline or note leaves no line and no gap (#857).
 %% ---------------------------------------------------------------------------
 %% The name is the document identity and outranks every other
 %% heading, so it is depth 1 of the shared heading primitive -- the only line
@@ -875,6 +877,18 @@
         \CDossierSizeSmall
         \__cdossier_components_contactparagraph:
       }
+    %% The note (#857) is free text in the contact line's style, never a
+    %% heading: it carries no structure of its own and is tagged as text.
+    \CDossierIfFieldTF { note }
+      {
+        \CDossierHeaderLine
+          {
+            \CDossierBodyStyle
+            \CDossierSizeSmall
+            \CDossierPrintField { note }
+          }
+      }
+      { }
     \CDossierHeaderEnd
   }
 

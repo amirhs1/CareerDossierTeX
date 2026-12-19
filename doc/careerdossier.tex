@@ -879,6 +879,7 @@ from it, so that an address is corrected in one place.
 \key{scholar} & No & Google Scholar identifier, profile path, or URL \\
 \key{orcid} & No & ORCID identifier or profile URL \\
 \key{affiliation} & No & Current institution, organization, studio, or independent-practice description \\
+\key{note} & No & One short line of free text, such as availability or a work-authorization note, printed by \cmd{MakeCDossierHeader} below the contact line \\
 \key{language} & No & Language the document is written in, as a language tag such as \texttt{en-GB} or \texttt{fr-CA}, for the PDF's \texttt{/Lang}; \texttt{en} when absent (section~\ref{sec:language}) \\
 \bottomrule
 \end{longtable}
@@ -1338,13 +1339,29 @@ Numbered sectioning and levels below \cmd{subsection} are inherited from
 
 \subsection{\cmd{MakeCDossierHeader}}
 
-Renders the resume or CV identity block from the shared profile. It validates
-\key{name}; sets the name, optional headline, and contact line on the calibrated
-type scale; renders \key{headline} only when present and leaves no gap behind
-when it is absent; renders the available contact fields, inserting separators
-only between rendered fields that remain on the same visual line; creates links
-for the supported contact fields; prefixes the text labels of
+Renders the resume or CV identity block from the shared profile; the cover
+letter's sender identity is the same block. It validates \key{name}; sets the
+name, optional headline, contact line, and optional note on the calibrated type
+scale; renders \key{headline} only when present and leaves no gap behind when
+it is absent; renders the available contact fields, inserting separators only
+between rendered fields that remain on the same visual line; creates links for
+the supported contact fields; prefixes the text labels of
 section~\ref{sec:contactlabels} when enabled; and adds no page numbers.
+
+\key{note} is one line of free text below the contact line, set in the contact
+line's style. The toolkit adds no link or heading to it, and a long
+note wraps like any paragraph. When \key{note} is absent the block ends at the
+contact line, with no gap left behind. The statement header does not print it.
+
+\begin{latexcode}
+\CDossierSetup{
+  name     = {Ada Example},
+  email    = {ada@example.com},
+  location = {Waterloo, Ontario},
+  note     = {Available evenings and weekends}
+}
+\MakeCDossierHeader
+\end{latexcode}
 
 \subsection{\cmd{MakeCDossierLetterhead} and \cmd{MakeCDossierClosing}}
 

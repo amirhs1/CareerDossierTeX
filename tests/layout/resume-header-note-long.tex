@@ -1,0 +1,29 @@
+% resume-header-note-long.tex — layout stress (#857): a `note' long enough to
+% wrap onto a second line at 10pt with narrow margins must stay within the text
+% block and produce no overfull box. The note is one centered header line below
+% the contact line; a wrapped note is still that one line, broken by TeX.
+\documentclass[fontsize=10pt, margin=narrow]{careerdossier-resume}
+\CDossierSetup{
+  name     = {Ada Lovelace},
+  headline = {Store Associate},
+  email    = {ada@example.com},
+  phone    = {+1 416 555 0142},
+  location = {Kitchener--Waterloo--Cambridge Regional Municipality, Ontario},
+  note     = {Available for evening, overnight, and weekend shifts at every
+              regional location; able to start within two weeks of an offer,
+              and to work statutory holidays when they are scheduled in advance},
+}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Experience}
+\begin{CDossierEntry}[
+  title        = {Store Associate},
+  organization = {Example Market},
+  location     = {Waterloo, ON},
+  dates        = {2024--Present}
+]
+  \begin{CDossierItemize}
+    \item Opened and closed the store on evening and weekend shifts.
+  \end{CDossierItemize}
+\end{CDossierEntry}
+\end{document}

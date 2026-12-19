@@ -1,0 +1,29 @@
+% resume-header-note.tex — extraction fixture (#857): resume-contact-optional.tex
+% with the optional `note' profile field set. The header must extract in the
+% order name, headline, contact line, note, and nothing else may move: the
+% baseline is resume-contact-optional.expected.txt with one line,
+% the note, inserted after the contact line.
+\documentclass[fontsize=10pt, margin=narrow]{careerdossier-resume}
+\CDossierSetup{
+  name     = {Ada Lovelace},
+  headline = {Data Scientist},
+  email    = {ada@example.com},
+  location = {Toronto, ON},
+  github   = {github.com/ada},
+  note     = {Available evenings and weekends},
+}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Experience}
+\begin{CDossierEntry}[
+  title        = {Senior Data Scientist},
+  organization = {Example Corp},
+  location     = {Toronto, ON},
+  dates        = {2024--Present}
+]
+  \begin{CDossierItemize}
+    \item Built a reproducible analytical workflow used across teams.
+    \item Led a migration to a governed reporting pipeline.
+  \end{CDossierItemize}
+\end{CDossierEntry}
+\end{document}

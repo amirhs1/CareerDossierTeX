@@ -207,4 +207,14 @@
   \cdossiertestOrcid{https://www.orcid.org/0000-0002-1825-0097}
 }
 
+% #857: `note' is a profile field like `affiliation': accepted by
+% \CDossierSetup, trimmed, and unset again by a blank value.
+\TEST{note-is-a-trimmed-shared-profile-field}{
+  \CDossierSetup{ note = { Available evenings and weekends } }
+  \CDossierIfFieldTF{note}{\TYPE{note-present}}{\TYPE{note-absent}}
+  \TYPE{[\CDossierFieldValue{note}]}
+  \CDossierSetup{ note = {} }
+  \CDossierIfFieldTF{note}{\TYPE{note-present}}{\TYPE{note-absent}}
+}
+
 \END

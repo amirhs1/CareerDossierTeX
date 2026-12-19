@@ -133,6 +133,7 @@ allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOf
 # so neither substring may contain one.
 cases=(
   "resume-valid pass"
+  "resume-header-note pass"
   "resume-12pt pass"
   "resume-sans-body pass"
   "resume-sans-body-tagged pass"
@@ -181,6 +182,7 @@ cases=(
   "manual-example-statement-artist pass"
   "manual-example-statement-purpose pass"
   "cv-valid pass"
+  "cv-header-note pass"
   "cv-sans-body pass"
   "cv-shared-profile pass"
   "cv-section-leading pass"
@@ -217,6 +219,7 @@ cases=(
   "cv-biblatex-missing-given fail|nonblank 'given' key."
   "cv-biblatex-missing-dependency fail|optional dependency"
   "letter-valid pass"
+  "letter-header-note pass"
   "letter-custom-geometry pass"
   "letter-academic-valid pass"
   "letter-industry-10pt pass"
