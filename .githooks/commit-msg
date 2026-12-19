@@ -12,7 +12,8 @@
 # - an Assisted-by:, Checks-run:, or Ground-truth-source: line sits outside
 #   the final paragraph, where git does not read it as a trailer;
 # - an Assisted-by: value is not "<tool>, <model id or not recorded> (<role>)",
-#   with one of the roles below and no free detail;
+#   with one of the roles below and no free detail, nor exactly "none", which
+#   a commit made without any AI tool writes: Assisted-by: none;
 # - a Co-authored-by: line names Claude, Anthropic, Codex, OpenAI, or Copilot.
 # Messages starting with Merge or Revert, which git writes, pass. fixup!,
 # squash!, and amend! messages are checked: an autosquash can carry them
@@ -103,8 +104,8 @@ END {
 
   for (t = 1; t <= count; t++) {
     sub(/[ \t]+$/, "", value[t])
-    if (tkey[t] == "Assisted-by" && value[t] !~ format)
-      problem("Assisted-by: \"" value[t] "\" is not \"<tool>, <model id or not recorded> (<role>)\" with one role: plan, partial implementation, full implementation, review, refactor, or transcription")
+    if (tkey[t] == "Assisted-by" && value[t] !~ format && value[t] != "none")
+      problem("Assisted-by: \"" value[t] "\" is not \"<tool>, <model id or not recorded> (<role>)\" with one role: plan, partial implementation, full implementation, review, refactor, or transcription; a commit made without any AI tool writes Assisted-by: none")
   }
 
   for (i = 1; i <= n; i++)

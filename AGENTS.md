@@ -373,6 +373,8 @@ gives a commit message's subject and body.
     entered, moved, formatted, or committed it without adding content.
 - Template text adapted only by deletion is `transcription`; once you add
   words, it is `partial implementation`.
+- `Assisted-by: none` is the value for a commit a person made without any AI
+  tool. Never write it on a commit you make or help to make.
 - `Checks-run: <check actually run> — <observed result>`, one line per check
   you ran. Running a check is not independent verification.
 - Add `Ground-truth-source: <independent source of a reference value>` only

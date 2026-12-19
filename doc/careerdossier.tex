@@ -1636,6 +1636,36 @@ supported ways to go lower.
 When the list crosses a page boundary it is never split so that a single item
 stands alone on either side; a list longer than a page still breaks normally.
 
+\subsection{Standard \env{itemize} and \env{enumerate}}
+\label{sec:standard-lists}
+
+A standard \env{itemize} or \env{enumerate} builds in all four classes, but the
+toolkit does not style it. In the resume, the CV, the letter, and the statement
+alike, it keeps the \textsf{article} class's list indentation and spacing for
+the body size. It reads none of the list tokens that \env{CDossierItemize}
+uses, section~\ref{sec:itemize}, and it has none of that environment's
+page-break policy, so a single item can stand alone at a page boundary.
+
+In the resume and the CV, use \env{CDossierItemize} for the bullets under an
+entry, so that they share the document's list spacing. The letter and the
+statement have no toolkit list environment; a standard list is the only list
+there, with the defaults above.
+
+In the letter and the statement, a standard list takes no optional key list.
+Either line below stops an untagged build with an error:
+
+\begin{latexcode}
+\begin{itemize}[label=--]
+\begin{enumerate}[label=(\alph*)]
+\end{latexcode}
+
+For \env{itemize} the error reads
+\verb|Something's wrong--perhaps a missing \item|. A build with \opt{tagging=on},
+section~\ref{sec:tagging}, accepts the same source, because LaTeX's tagging code
+reads the key list itself. A letter or a statement that builds tagged can
+therefore fail untagged: leave the key list out, or build the untagged document
+as well.
+
 \subsection{Manual publications}
 \label{sec:publications}
 
