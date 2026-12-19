@@ -217,9 +217,15 @@ as git would give it.
 | `commitfixture-no-trailers.txt` | accepted |
 | `commitfixture-free-role.txt` | rejected |
 | `commitfixture-ai-coauthor.txt` | rejected |
+| `commitfixture-no-ai.txt` | accepted |
+| `commitfixture-none-used.txt` | rejected |
+| `commitfixture-none-role.txt` | rejected |
 
 `-free-role.txt` is the case that made the hook necessary: both AI-assisted
 commits on `main` before #573 gave a sentence as the `Assisted-by:` role.
+`-no-ai.txt` is a commit made without any AI tool, whose whole value is `none`
+(#855); `-none-used.txt` and `-none-role.txt` are near misses of it, which only
+the exact value `none` keeps out.
 
 ## Docs-only classifier fixtures
 

@@ -68,7 +68,8 @@ made in the GitHub web interface, or for the merge commits GitHub creates, and
 it passes any message that starts with `Merge` or `Revert`. CI's `trailers` job
 runs it over every commit a pull request adds, wherever it was made, and
 fails any of them, other than a merge commit, that has no `Assisted-by:`
-trailer.
+trailer. A commit made without any AI tool ends with `Assisted-by: none`, the
+whole value, so it passes both (`AI-POLICY.md`, "Disclosure").
 
 ## Development requirements
 

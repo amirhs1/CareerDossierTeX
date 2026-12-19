@@ -18,6 +18,7 @@
 # reconstruct trailers from memory; record only known provenance.
 #
 # Assisted-by: <tool>, <model identifier or not recorded> (<role>)
+# Assisted-by: none   (a commit made without any AI tool; no other value)
 # Checks-run: <check actually run> — <observed result>
 # Ground-truth-source: <independent source of an added or changed reference value>
 #

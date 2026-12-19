@@ -1,0 +1,20 @@
+% letter-header-note.tex — smoke fixture (#857): a cover letter whose profile
+% sets `note' must build cleanly; the letterhead's identity block is
+% \MakeCDossierHeader, so the note reaches it with no letter-specific code.
+\documentclass[fontsize=10pt, margin=narrow]{careerdossier-letter}
+\input{profile-header-note.inc}
+\CDossierLetterSetup{
+  date       = {14 July 2026},
+  recipient-name         = {Hiring Manager},
+  recipient-organization = {Example Market},
+  subject    = {Application for the Store Associate position},
+  salutation = {Dear Hiring Manager,},
+  closing    = {Sincerely,},
+}
+\begin{document}
+\MakeCDossierLetterhead
+
+I am writing to apply for the Store Associate position.
+
+\MakeCDossierClosing
+\end{document}
