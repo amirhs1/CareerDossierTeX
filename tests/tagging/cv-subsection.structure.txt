@@ -1,25 +1,25 @@
-1	0	section	Tagged Subsection CV
-1	1	text	Research Engineer
+1	0	section-heading	Tagged Subsection CV
+1	1	text-block	Research Engineer
 1	2	Link	subsection@example.test
-1	3	subsection	Publications
-1	4	text	
-1	5	text	
-1	6	subsubsection	Journal Articles
+1	3	subsection-heading	Publications
+1	4	text-block	
+1	5	text-block	
+1	6	subsubsection-heading	Journal Articles
 1	7	itemlabel	1)
-1	8	text	A. Lovelace. 
+1	8	text-block	A. Lovelace. 
 1	9	Em	Notes on the Analytical Engine
-1	10	text	. Scientific Memoirs, 1843.
-1	11	subsubsection	Conference Papers
+1	10	text-block	. Scientific Memoirs, 1843.
+1	11	subsubsection-heading	Conference Papers
 1	12	itemlabel	1)
-1	13	text	A. Lovelace. 
+1	13	text-block	A. Lovelace. 
 1	14	Em	On Programmable Looms
-1	15	text	. Example Symposium, 1842.
-1	16	subsection	Experience
-1	17	text	
-1	18	text	
-1	19	subsubsection	Academic
-1	20	text	Researcher 
-1	21	text	2023–2026
-1	22	text	Example University
+1	15	text-block	. Example Symposium, 1842.
+1	16	subsection-heading	Experience
+1	17	text-block	
+1	18	text-block	
+1	19	subsubsection-heading	Academic
+1	20	text-block	Researcher 
+1	21	text-block	2023–2026
+1	22	text-block	Example University
 1	23	itemlabel	•
-1	24	text	Grouped under a subsection rather than under a section of its own.
+1	24	text-block	Grouped under a subsection rather than under a section of its own.

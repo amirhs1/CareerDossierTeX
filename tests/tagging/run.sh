@@ -437,19 +437,43 @@ compile_fixture() {
   esac
 }
 
+# The number of structure elements named exactly $1 in the PDF $2.
+#
+# The names asserted below are LaTeX's own, as the pinned TeX Live spells them
+# (#854): a heading is `section-heading', `subsection-heading', or
+# `subsubsection-heading'; the division a heading opens takes the level's bare
+# name, `subsection' or `subsubsection'; and paragraph text is `text-block'. A
+# bare name is a prefix of its heading's name, so tagpdf's `/S /<name> /NS'
+# spelling is matched with the space after the name: `/S /subsection ' is the
+# division and never the heading. These names move with TeX Live, and the next
+# digest bump updates them, with the structure baselines, in its own pull
+# request.
+count_struct() {
+  grep -oaF "/S /$1 " "$2" | wc -l | tr -d '[:space:]'
+}
+
+# The number of divisions in the PDF $1, at any of the three heading levels.
+count_divisions() {
+  echo $(( $(count_struct section "$1") \
+    + $(count_struct subsection "$1") \
+    + $(count_struct subsubsection "$1") ))
+}
+
 check_structure() {
   local base="$1"
   local pdf="$work/$base.pdf"
 
   grep -qa 'StructTreeRoot' "$pdf" || record_failure "$base has no structure tree"
   grep -qa '/S /Link' "$pdf" || record_failure "$base has no semantic Link"
-  grep -qa '/S /text' "$pdf" || record_failure "$base has no semantic paragraph text"
+  grep -qaF '/S /text-block ' "$pdf" || record_failure "$base has no semantic paragraph text"
   grep -qa '/Artifact<</Type /Layout>> BDC' "$pdf" \
     || record_failure "$base has no Layout artifact"
 
   if assertions_has "$base" section-roles; then
-    grep -qa '/S /section' "$pdf" || record_failure "$base has no semantic section heading"
-    grep -Fqa '/section [/H1' "$pdf" || record_failure "$base section is not role-mapped to H1"
+    grep -qaF '/S /section-heading ' "$pdf" \
+      || record_failure "$base has no semantic section heading"
+    grep -Fqa '/section-heading [/H1' "$pdf" \
+      || record_failure "$base section is not role-mapped to H1"
   fi
 
   if assertions_has "$base" lists; then
@@ -477,8 +501,8 @@ check_structure() {
 #
 # The expected number is per profile and is stated rather than derived, so a
 # fixture that loses a section fails here instead of quietly lowering the bar.
-# `/Sect' is anchored to its own `/S ' key, and no other structure name in this
-# suite has it as a prefix, so a plain count is exact.
+# LaTeX names a division after the level of the heading that opens it, and
+# role-maps it to `Sect'; count_struct, above, says why the count is exact.
 check_section_divisions() {
   local base="$1" pdf="$2"
   local expected sections title
@@ -487,7 +511,7 @@ check_section_divisions() {
   # continuous prose with no sectioning at all.
   expected="$(assertions_get "$base" sections)" || return
 
-  sections="$(grep -oaF '/S /Sect' "$pdf" | wc -l | tr -d '[:space:]')"
+  sections="$(count_divisions "$pdf")"
   [ "$sections" -eq "$expected" ] \
     || record_failure \
       "$base has $sections Sect division(s) around its section headings, expected $expected"
@@ -542,18 +566,18 @@ check_heading_title() {
 # heading primitive -- the kernel's dflt namespace maps that depth to `/H1' --
 # so it must be the document's *only* `/H1', and it must outrank every other
 # heading (#267). Every one of the five named profiles carries exactly one `/S
-# /section' element (the name); a resume/CV/statement section heading is `/S
-# /subsection' (`/H2') and a statement subsection would be `/S /subsubsection'
-# (`/H3'). These three literal tags cannot collide as substrings of one
-# another once each is anchored to its own `/S ' key, so a plain count is
-# enough to catch both a missing identity heading and a skipped level.
+# /section-heading' element (the name); a resume/CV/statement section heading
+# is `/S /subsection-heading' (`/H2') and a statement subsection would be `/S
+# /subsubsection-heading' (`/H3'). count_struct matches each name exactly, so a
+# plain count is enough to catch both a missing identity heading and a skipped
+# level.
 check_heading_hierarchy() {
   local base="$1" pdf="$2"
   local h1 h2 h3
 
-  h1="$(grep -oaF '/S /section' "$pdf" | wc -l | tr -d '[:space:]')"
-  h2="$(grep -oaF '/S /subsection' "$pdf" | wc -l | tr -d '[:space:]')"
-  h3="$(grep -oaF '/S /subsubsection' "$pdf" | wc -l | tr -d '[:space:]')"
+  h1="$(count_struct section-heading "$pdf")"
+  h2="$(count_struct subsection-heading "$pdf")"
+  h3="$(count_struct subsubsection-heading "$pdf")"
 
   [ "$h1" -eq 1 ] \
     || record_failure "$base has $h1 /H1-mapped heading(s) (the identity name), expected exactly 1"
@@ -580,10 +604,10 @@ check_subsection_hierarchy() {
   local pdf="$work/$base.pdf"
   local h1 h2 h3 sections
 
-  h1="$(grep -oaF '/S /section' "$pdf" | wc -l | tr -d '[:space:]')"
-  h2="$(grep -oaF '/S /subsection' "$pdf" | wc -l | tr -d '[:space:]')"
-  h3="$(grep -oaF '/S /subsubsection' "$pdf" | wc -l | tr -d '[:space:]')"
-  sections="$(grep -oaF '/S /Sect' "$pdf" | wc -l | tr -d '[:space:]')"
+  h1="$(count_struct section-heading "$pdf")"
+  h2="$(count_struct subsection-heading "$pdf")"
+  h3="$(count_struct subsubsection-heading "$pdf")"
+  sections="$(count_divisions "$pdf")"
 
   [ "$h1" -eq 1 ] \
     || record_failure "$base has $h1 /H1-mapped heading(s) (the identity name), expected exactly 1"
@@ -595,7 +619,7 @@ check_subsection_hierarchy() {
     || record_failure \
       "$base has $sections Sect division(s) around 2 sections and 3 subsections, expected 5"
 
-  grep -Fqa '/subsubsection [/H3' "$pdf" \
+  grep -Fqa '/subsubsection-heading [/H3' "$pdf" \
     || record_failure "$base subsection is not role-mapped to H3"
 
   check_heading_title "$base" "$pdf" 'Conference Papers'
@@ -753,7 +777,7 @@ check_contact_label_tagging() {
 
   # Record the roles this fixture actually produced, so the claim above is
   # reviewable against observed output rather than assumption.
-  grep -oa '/S */[A-Za-z0-9]*' "$pdf" | sort | uniq -c | sort -rn \
+  grep -oa '/S */[A-Za-z0-9-]*' "$pdf" | sort | uniq -c | sort -rn \
     >"$reports/$base-structure.txt"
   echo "  RECORDED: structure roles (report: $base-structure.txt)"
 }
@@ -1211,7 +1235,7 @@ check_biblatex_feasibility() {
 
   # Record the structure roles the bibliography actually produced, so the
   # documented limitations describe observed output rather than assumption.
-  grep -oa '/S */[A-Za-z0-9]*' "$work/$job.pdf" | sort | uniq -c | sort -rn \
+  grep -oa '/S */[A-Za-z0-9-]*' "$work/$job.pdf" | sort | uniq -c | sort -rn \
     >"$reports/$job-structure.txt"
   echo "  RECORDED: structure roles (report: $job-structure.txt)"
 }
@@ -1554,7 +1578,7 @@ tagging_statement_application_part() {
   if perl "$here/structure-text.pl" "$work/$base.pdf" >"$got" 2>"$got.err"; then
     # Role and text of each run, without the page and MCID.
     runs="$(awk -F'\t' '{ print $3 "\t" $4 }' "$got")"
-    require_text_line "$runs" "$(printf 'text\t%s' "$present")" \
+    require_text_line "$runs" "$(printf 'text-block\t%s' "$present")" \
       "$base has no text run of exactly '$present'"
     forbid_text "$runs" "$absent" \
       "$base carries '$absent', which its body does not set"
