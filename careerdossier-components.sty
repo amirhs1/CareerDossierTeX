@@ -1817,9 +1817,12 @@
 %% `]' inside braces reaches the real `\item' whole.
 \cs_new_protected:Npn \__cdossier_components_item:
   {
-    \peek_meaning_ignore_spaces:NTF [
-      { \__cdossier_components_item_label:w }
-      { \__cdossier_components_item_do:n { } }
+    \peek_remove_spaces:n
+      {
+        \peek_meaning:NTF [
+          { \__cdossier_components_item_label:w }
+          { \__cdossier_components_item_do:n { } }
+      }
   }
 \cs_new_protected:Npn \__cdossier_components_item_label:w [ #1 ]
   { \__cdossier_components_item_do:n { [ {#1} ] } }
