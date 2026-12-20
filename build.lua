@@ -201,7 +201,7 @@ of academic statement from one shared profile file, so that names, contact
 details, links, and visual styling stay consistent across a set of application
 documents.
 
-The toolkit is six packages and four document classes sharing one calibrated
+The toolkit is eight packages and four document classes sharing one calibrated
 system of type, rhythm, list, and geometry tokens. Output is single-column and
 plain-text-extractable by design, the semantic structure is available to
 assistive technology through an opt-in tagged-PDF path, and a BibLaTeX/Biber
