@@ -46,6 +46,8 @@ and never publishes; a person follows the same steps of that skill by hand.
    - `\CDossierManualVersion` and `\CDossierManualDate` in
      `doc/careerdossier.tex`;
    - `README.md`, its status line and "Releases";
+   - `README-CTAN.md`, its version line, which `make ctan-lint` holds to the
+     declarations;
    - `CONTRIBUTING.md`, "Phase numbering convention", the release's row in
      the phase table.
 
@@ -115,7 +117,12 @@ development repository. As of July 2026 the core expectations, verified against
 - one `.zip`, `.tar.gz`, or `.tgz` archive;
 - a top-level directory named for the package;
 - a top-level `README`/`README.txt`/`README.md`, ASCII or UTF-8 (no BOM), in
-  English, containing a licence statement and a version identifier;
+  English, with a short introduction, the licence, and the author's name and
+  contact;
+- a version identifier for the submission, for which the top of the README is
+  one accepted place
+  ([upload addendum](https://ctan.org/file/help/ctan/CTAN-upload-addendum),
+  "Version identifier");
 - PDF documentation together with its source;
 - no files that can be generated from other files, except the PDF documentation
   and derived fonts.
@@ -143,7 +150,9 @@ ever exists for a tree that passed — but it does **not** run the shell-driven
 suites, so a release still needs the full local run, `make check FULL=1`.
 
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
-every package and class `manifest.txt` lists, `README.md`, `LICENSE`,
+every package and class `manifest.txt` lists, `README.md` (the repository's
+`README-CTAN.md`, which l3build renames; the repository's own `README.md` does
+not ship), `LICENSE`,
 `CHANGELOG.md`, `manifest.txt`, `templates/` with one template per class
 (#280), and `doc/` with the manual's source and the PDF typeset from it. Two artifacts land outside `build/` because l3build puts them
 there — `careerdossier-ctan.zip` at the repository root and
@@ -154,8 +163,15 @@ there — `careerdossier-ctan.zip` at the repository root and
 every run ([`tests/README.md`](tests/README.md#ctan-packaging-lint), "CTAN packaging
 lint"). It exists because `l3build ctan` cannot: its file lists are
 globs, and a glob matching nothing builds an archive missing that file and exits
-0. Extracting and reading the archive is still required before upload — the
-lint asserts what was configured, not what was produced.
+0. The lint asserts what was configured, not what was produced.
+
+`make ctan` then runs `tests/lint/run-ctan-archive.sh` over the archive it
+built, against the file rules of CTAN's upload addendum: one top-level
+directory, one README, no duplicate, empty, or stray system file, portable
+names, and no executable ([`tests/README.md`](tests/README.md#ctan-archive-lint),
+"CTAN archive lint"). Extracting and reading the archive is still required
+before upload: the check reads names, sizes, and modes, not what the files
+say.
 
 ### TDS packaging
 

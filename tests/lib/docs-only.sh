@@ -51,7 +51,8 @@
 # docs-only, although `README.md` and `CHANGELOG.md` match `.*\.md$`: the
 # `regression` job runs tests/lint/run-ctan-config.sh, which checks that every
 # file the archive lists exists, and a docs-only change would skip it (#691).
-# `shipped` below repeats `textfiles`; change both together.
+# `shipped` below repeats `textfiles`; change both together. `README.md` stays
+# on it although the archive ships `README-CTAN.md` in its place.
 #
 # Renames are listed as both sides (--no-renames), so renaming a source file to
 # a docs-only path still counts as touching the file it removes. A path git prints quoted,
@@ -63,7 +64,7 @@
 set -uo pipefail
 
 docs='^(\.agents/|\.github/ISSUE_TEMPLATE/|\.claude/|\.codex/|\.githooks/|\.gitmessage$|.*\.md$)'
-shipped='^(README\.md|LICENSE|CHANGELOG\.md|manifest\.txt)$'
+shipped='^(README\.md|README-CTAN\.md|LICENSE|CHANGELOG\.md|manifest\.txt)$'
 
 unclassified() {
   printf 'docs-only: cannot classify: %s\n' "$*" >&2

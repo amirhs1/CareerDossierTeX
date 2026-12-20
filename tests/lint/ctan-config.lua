@@ -7,13 +7,13 @@
 -- WHAT THIS ASSERTS
 --
 -- That `l3build ctan' would package the right files under the right name at the
--- right version. Six checks, listed in audit() below.
+-- right version. Seven checks, listed in audit() below.
 --
 -- WHY A LINT AND NOT THE ARCHIVE ITSELF
 --
 -- `l3build ctan' is not a check that can fail on this. Its file lists are
 -- globs, and a glob that matches nothing is not an error -- it contributes no
--- files and the run reports success. Drop `README.md' from `textfiles', or
+-- files and the run reports success. Drop the README from `textfiles', or
 -- misspell `careerdossier.tex' in `typesetfiles', and l3build builds an archive
 -- with no README or no manual, exits 0, and says so in no output anyone reads.
 -- The two CTAN requirements most likely to be violated that way are the two
@@ -314,6 +314,62 @@ local function audit(cfg)
     end
   end
 
+  -- 7. The archive's README says what CTAN asks a README to say.
+  --
+  --    `ctanreadme' is a file written by hand, so its version is a copy of the
+  --    one the Work declares, and a release that bumps the twelve declarations
+  --    and forgets this file would ship an archive whose README names the
+  --    previous release. The version compared is the one build.lua derived.
+  --    The licence statement and the contact route are CTAN's "Rules about
+  --    README"; the length limit keeps the file the short page it is meant to
+  --    be. The last test is l3build's own rename rule: a name that begins
+  --    `README.' and is not `README.md' would reach the archive unrenamed.
+  do
+    local problems = {}
+    local readme = cfg.ctanreadme
+    local text = cfg.readme_text
+    if not text and type(readme) == "string" then
+      local handle = io.open(cfg.root .. "/" .. cfg.textfiledir .. "/" .. readme, "r")
+      if handle then
+        text = handle:read("a")
+        handle:close()
+      end
+    end
+    if not text then
+      problems[#problems + 1] = "the ctanreadme file could not be read"
+    else
+      local version = cfg.uploadconfig and cfg.uploadconfig.version
+      if type(version) ~= "string" or not text:find(version, 1, true) then
+        problems[#problems + 1] =
+          "it does not state the release version " .. tostring(version)
+      end
+      if not text:find("LaTeX Project Public License", 1, true) then
+        problems[#problems + 1] = "it carries no licence statement"
+      end
+      local tracker = cfg.uploadconfig and cfg.uploadconfig.bugtracker
+      if type(tracker) ~= "string" or not text:find(tracker, 1, true) then
+        problems[#problems + 1] =
+          "it gives no contact route (uploadconfig.bugtracker, " .. tostring(tracker) .. ")"
+      end
+      local _, lines = text:gsub("\n", "")
+      if lines > 120 then
+        problems[#problems + 1] = "it is " .. lines .. " lines; the limit is 120"
+      end
+    end
+    if type(readme) == "string" then
+      local lower = readme:lower()
+      if lower ~= "readme.md" and lower:match("^readme%.%w+") then
+        problems[#problems + 1] =
+          "l3build would not rename " .. readme .. " to README.md in the archive"
+      end
+    end
+    if #problems > 0 then
+      verdict("readme", false, table.concat(problems, "; "))
+    else
+      verdict("readme", true, "version, licence, contact route, and length")
+    end
+  end
+
   return failures, report
 end
 
@@ -430,6 +486,11 @@ self_check("manual dropped",     "contents",   function(c) c.typesetfiles = { } 
 self_check("packtdszip unset",   "packtdszip", function(c) c.packtdszip = nil end)
 self_check("package renamed",    "ctanpkg",    function(c) c.ctanpkg = "career-dossier" end)
 self_check("Work file unmatched", "work",      function(c) c.sourcefiles = { "careerdossier-*.sty" } end)
+self_check("README version stale", "readme",   function(c) c.readme_text = "Version 0.0.1\nLaTeX Project Public License\n" .. c.uploadconfig.bugtracker end)
+self_check("README without licence", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\n" .. c.uploadconfig.bugtracker end)
+self_check("README without contact", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\nLaTeX Project Public License\n" end)
+self_check("README too long",    "readme",     function(c) c.readme_text = c.uploadconfig.version .. " LaTeX Project Public License " .. c.uploadconfig.bugtracker .. string.rep("\n", 121) end)
+self_check("README not renamed", "readme",     function(c) c.ctanreadme = "README.ctan.md" end)
 
 print()
 if fail == 0 then

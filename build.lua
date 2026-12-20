@@ -103,7 +103,12 @@ local release_version = work_release()
 -- the value the requirement is about, and `careerdossier' was confirmed free on
 -- CTAN (see MAINTAINING.md, "Name and filename availability").
 ctanpkg    = "careerdossier"
-ctanreadme = "README.md"
+
+-- The archive's README is its own short file, written for someone reading the
+-- package's page on CTAN; the repository's README.md addresses GitHub readers
+-- and contributors and does not ship. l3build renames this file to README.md
+-- in the archive, because its name does not begin `README.'.
+ctanreadme = "README-CTAN.md"
 
 -- The manual and its source. CTAN requires "PDF documentation together with its
 -- source", and doc/careerdossier.tex is the source; the PDF is a build artifact
@@ -130,10 +135,12 @@ typesetruns = 3
 -- sweep in CONTRIBUTING.md, AGENTS.md, CLAUDE.md, and AI-POLICY.md — files that
 -- address contributors to this repository, not users of the package.
 --
--- README.md carries the licence statement and version identifier CTAN requires
--- of it; LICENSE is the LPPL text; manifest.txt is what defines the Work, and
--- every source file's licence notice points at it, so the archive is incomplete
--- without it.
+-- README-CTAN.md is the archive's README (see `ctanreadme' above): it carries
+-- the licence statement CTAN requires of a README, and the version identifier
+-- CTAN requires of a submission, for which the top of the README is one
+-- accepted place. LICENSE is the LPPL text; manifest.txt is what defines the
+-- Work, and every source file's licence notice points at it, so the archive is
+-- incomplete without it.
 --
 -- `templates' is a directory, not a file (#280). l3build copies each entry
 -- with a recursive copy, so the folder arrives whole as templates/ beside the
@@ -141,7 +148,7 @@ typesetruns = 3
 -- `templates/*.tex' would instead flatten its files into the top level. The
 -- templates are what a user copies to start a document, so they ship where an
 -- archive user finds them; examples/ does not ship.
-textfiles = { "README.md", "LICENSE", "CHANGELOG.md", "manifest.txt", "templates" }
+textfiles = { "README-CTAN.md", "LICENSE", "CHANGELOG.md", "manifest.txt", "templates" }
 
 -- Keep the archive's directory layout the same as the repository's, so
 -- doc/careerdossier.tex and doc/careerdossier.pdf sit together in doc/ and the
