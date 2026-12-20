@@ -248,8 +248,12 @@ manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into $(MANUAL_BUILD_DIR)/
 # doc/careerdossier.pdf beside its source. Both are already ignored by
 # .gitignore, and `l3build clean' -- which `clean' below runs first -- removes
 # both.
-ctan: ## Build the CTAN release archive; runs l3build check first
+#
+# The archive is then checked against CTAN's file rules (#868): the check needs
+# the built archive, so this target is the only place it can run in full.
+ctan: ## Build the CTAN release archive and check it against CTAN's file rules; runs l3build check first
 	l3build ctan
+	tests/lint/run-ctan-archive.sh
 
 # The suite list, in the order both entry points run it. It lives in one
 # variable because two of them dispatch it — `check` concurrently and
@@ -342,11 +346,12 @@ LINTS := tests/lint/run.sh \
          tests/lint/run-smoke-verdicts.sh \
          tests/lint/run-commit-msg-hook.sh \
          tests/lint/run-docs-only.sh \
+         'tests/lint/run-ctan-archive.sh --self-test' \
          tests/lint/run-shellcheck.sh \
          tests/lint/run-runner-listing.sh \
          'tests/check-parallel.sh --self-test'
 
-lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, shellcheck over the harness, every lint runner run by `check`, and the check-parallel controls
+lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, the CTAN archive rules' own controls, shellcheck over the harness, every lint runner run by `check`, and the check-parallel controls
 	@red=; \
 	for lint in $(LINTS); do \
 	  printf '%s\n' "$$lint"; \

@@ -117,7 +117,12 @@ development repository. As of July 2026 the core expectations, verified against
 - one `.zip`, `.tar.gz`, or `.tgz` archive;
 - a top-level directory named for the package;
 - a top-level `README`/`README.txt`/`README.md`, ASCII or UTF-8 (no BOM), in
-  English, containing a licence statement and a version identifier;
+  English, with a short introduction, the licence, and the author's name and
+  contact;
+- a version identifier for the submission, for which the top of the README is
+  one accepted place
+  ([upload addendum](https://ctan.org/file/help/ctan/CTAN-upload-addendum),
+  "Version identifier");
 - PDF documentation together with its source;
 - no files that can be generated from other files, except the PDF documentation
   and derived fonts.
@@ -158,8 +163,15 @@ there — `careerdossier-ctan.zip` at the repository root and
 every run ([`tests/README.md`](tests/README.md#ctan-packaging-lint), "CTAN packaging
 lint"). It exists because `l3build ctan` cannot: its file lists are
 globs, and a glob matching nothing builds an archive missing that file and exits
-0. Extracting and reading the archive is still required before upload — the
-lint asserts what was configured, not what was produced.
+0. The lint asserts what was configured, not what was produced.
+
+`make ctan` then runs `tests/lint/run-ctan-archive.sh` over the archive it
+built, against the file rules of CTAN's upload addendum: one top-level
+directory, one README, no duplicate, empty, or stray system file, portable
+names, and no executable ([`tests/README.md`](tests/README.md#ctan-archive-lint),
+"CTAN archive lint"). Extracting and reading the archive is still required
+before upload: the check reads names, sizes, and modes, not what the files
+say.
 
 ### TDS packaging
 
