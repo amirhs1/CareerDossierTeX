@@ -636,6 +636,15 @@ One entry per `CHECK_TARGETS` member. Read the named runner for what it asserts.
 and committed `.tlg` baseline per module. API behaviour, option values,
 diagnostics, grouping, and load order. `TEST=<name>` runs one.
 
+Every test runs with expl3's declaration check on:
+`tests/regression/support/regression-test.cfg`, which l3build's
+`regression-test.tex` reads in each test, calls
+`\debug_on:n { check-declarations }`. A test then fails when the code it runs
+sets an undeclared variable or mixes a local and a global assignment, and a
+deprecated kernel function warns inside the recorded log. `debug-declarations`
+is the control: it records both errors, so it fails if the file stops being
+read (#870).
+
 ### Smoke suite
 
 `make smoke` — `tests/smoke/run.sh` compiles every supported document and
