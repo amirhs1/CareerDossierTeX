@@ -721,7 +721,8 @@ jobs:
         check: [resume, letter, cv, academic-letter, statement]
     steps:
       - name: Report ${{ matrix.check }} as not needed on a docs-only diff
-        run: echo "Docs-only diff: the example build was skipped."
+        run: |
+          echo "Docs-only diff: the example build was skipped."
 
   # The PDF manual CTAN requires. It is not in `make check`'s target set --
   # that list is the test suites, and this is a documentation artifact --
