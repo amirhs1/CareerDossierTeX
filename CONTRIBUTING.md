@@ -723,6 +723,15 @@ rather than the source before deciding the wording reads correctly.
 public name that appears in no file of the Work, or declares a release the Work
 does not.
 
+The manual marks the release that added each public name, with `\since` under
+the heading of the section that documents it (the manual's section "Release
+marks"). A change after `v1.0.0` that adds a public command, environment,
+option, key, or token puts `\since{<version>}` where the manual documents the
+new name, with the version of the change's milestone; one that changes the
+behaviour of a marked name adds the optional argument,
+`\since[<version>]{1.0.0}`, or gives the name its own mark when the rest of its
+section is unchanged. No lint reads the marks.
+
 ### Update `ARCHITECTURE.md` when:
 
 - module responsibilities change;

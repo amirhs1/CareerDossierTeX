@@ -90,6 +90,15 @@
 \DeclareRobustCommand{\file}[1]{\texttt{\cd@breaklong{#1}}}
 \makeatother
 
+% The release that added the public names a section documents, set under its
+% heading; the optional argument is the release that last changed their
+% behaviour. Section "Release marks" states what a mark covers.
+\newcommand{\since}[2][]{%
+  \par\nopagebreak\vspace{\dimexpr-\parskip-1ex\relax}\noindent\hfill
+  {\small\itshape Since v#2%
+   \if\relax\detokenize{#1}\relax\else; changed in v#1\fi}%
+  \par\nopagebreak\vspace{-\parskip}}
+
 % A PDF bookmark is a string, not typeset material, so give hyperref a plain
 % spelling of each rather than leaving it to warn about a command it cannot
 % render.
@@ -192,6 +201,21 @@ promise: any release may rename or remove it, with no deprecation cycle and no
 upgrade note. Do not call one. Outside \cmd{ExplSyntaxOn} a private name splits
 into \texttt{\textbackslash\_} and ordinary text and never runs, with no error,
 so a call that a release has broken can fail silently.
+
+\subsubsection{Release marks}
+\label{sec:release-marks}
+
+A line reading ``Since v1.0.0'' under a heading names the release that
+added the public names that section documents: every command, environment,
+option, key, and design token in it, and in the subsections below it. A name
+that a later release adds carries its own mark where it is documented. A mark
+that also reads ``changed in'' names the release that last changed the
+behaviour of those names.
+
+The marks start at \texttt{v1.0.0}. A name present in that release is marked
+\texttt{v1.0.0} whichever earlier release introduced it, because the public
+interface is not stable before it. Section~\ref{sec:upgrading} records the
+changes of the earlier releases.
 
 \subsubsection{Which release may carry which change}
 \label{sec:release-carries}
@@ -398,6 +422,7 @@ RTL or bilingual layout & Not supported \\
 \end{longtable}
 
 \subsection{Options and their defaults}
+\since{1.0.0}
 
 Every option takes a fixed set of values. An unsupported value stops the build
 with a class error naming the option, the value supplied, the owning class, and
@@ -814,6 +839,7 @@ Switching between the two does not select a denser or roomier layout, and does
 not introduce new recipient keys.
 
 \subsection{Loading a package directly}
+\since{1.0.0}
 
 Three of the packages also accept options when loaded with \cmd{usepackage}, and
 report an unsupported value the same way a class does:
@@ -840,6 +866,7 @@ choice.
 \label{sec:profile}
 
 \subsection{\cmd{CDossierSetup}}
+\since{1.0.0}
 
 One profile serves every document. Set it once, in the preamble:
 
@@ -862,6 +889,7 @@ In practice the profile lives in its own file, included by every document built
 from it, so that an address is corrected in one place.
 
 \subsection{Profile keys}
+\since{1.0.0}
 
 \begin{longtable}{@{}llL{0.52\textwidth}@{}}
 \toprule
@@ -1076,6 +1104,7 @@ whether an iD is registered, since \LaTeX{} has no network access.
 
 \subsection{Contact-field labels}
 \label{sec:contactlabels}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierSetup{ contact-labels = true }   % default: false
@@ -1149,6 +1178,7 @@ produce empty separators or blank lines.
 
 \section{Letter metadata}
 \label{sec:letter}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierLetterSetup{
@@ -1189,6 +1219,7 @@ still typeset.
 
 \section{Statements}
 \label{sec:statement}
+\since{1.0.0}
 
 All statement documents use one class with an optional \opt{type} option and the
 shared settings. When \opt{type} is omitted the class selects \opt{interest},
@@ -1338,6 +1369,7 @@ Numbered sectioning and levels below \cmd{subsection} are inherited from
 \label{sec:content}
 
 \subsection{\cmd{MakeCDossierHeader}}
+\since{1.0.0}
 
 Renders the resume or CV identity block from the shared profile; the cover
 letter's sender identity is the same block. It validates \key{name}; sets the
@@ -1364,6 +1396,7 @@ contact line, with no gap left behind. The statement header does not print it.
 \end{latexcode}
 
 \subsection{\cmd{MakeCDossierLetterhead} and \cmd{MakeCDossierClosing}}
+\since{1.0.0}
 
 \cmd{MakeCDossierLetterhead} renders the cover-letter opening material in order:
 the shared sender identity, the date, the recipient block, the optional subject,
@@ -1388,6 +1421,7 @@ it.
 
 \subsection{The header stack}
 \label{sec:header-stack}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierHeaderBegin
@@ -1479,6 +1513,7 @@ it: that is the whole of ``conditional''. Drop the \key{location} key and the
 header renders three lines with no gap left behind.
 
 \subsection{\cmd{CDossierSection}}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierSection{Experience}
@@ -1524,6 +1559,7 @@ from a resume or CV is reported rather than printed as text. An empty key list
 builds as no optional argument does.
 
 \subsection{\cmd{CDossierSubsection}}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierSection{Experience}
@@ -1548,6 +1584,7 @@ the boundary is \cmd{CDossierRecordSectionBelowSkip} alone. Anything typeset in
 between ends the exception.
 
 \subsection{\env{CDossierEntry}}
+\since{1.0.0}
 
 \begin{latexcode}
 \begin{CDossierEntry}[
@@ -1597,6 +1634,7 @@ defined outside the entry, or placed outside it.
 
 \subsection{\env{CDossierItemize}}
 \label{sec:itemize}
+\since{1.0.0}
 
 \begin{latexcode}
 \begin{CDossierItemize}
@@ -1668,6 +1706,7 @@ as well.
 
 \subsection{Manual publications}
 \label{sec:publications}
+\since{1.0.0}
 
 Manual publications require no bibliography package and no Biber run:
 
@@ -1768,6 +1807,7 @@ has no effect under either value.
 
 \subsection{\cmd{CDossierLink}}
 \label{sec:link}
+\since{1.0.0}
 
 \begin{latexcode}
 \CDossierLink{example.org/ada/portfolio}
@@ -1827,6 +1867,7 @@ A \cmd{CDossierLink} is never underlined under either \opt{medium}: its visible
 text is the address, so it already announces itself.
 
 \subsection{\cmd{CDossierPlainLinks}}
+\since{1.0.0}
 
 \begin{latexcode}
 {\CDossierPlainLinks
@@ -1848,6 +1889,7 @@ There is no matching command to turn decoration back on. Scope it with a group,
 as above, or with the environment it belongs to.
 
 \subsection{Field accessors}
+\since{1.0.0}
 
 These are intended mainly for advanced users and shared components.
 
@@ -1895,6 +1937,7 @@ single cause.
 
 \section{Optional BibLaTeX and Biber}
 \label{sec:biblatex}
+\since{1.0.0}
 
 The CV class does not load \textsf{biblatex}. Opt in explicitly:
 
@@ -2288,6 +2331,7 @@ normally rather than overflowing.
 
 \subsection{Keep-together penalties}
 \label{sec:keep-penalties}
+\since{1.0.0}
 
 The resume and CV state the entry and list rules with three named penalties. Each
 is read when the boundary it guards is set, so a document that sets one changes
@@ -2321,6 +2365,7 @@ any of the three penalties leaves the break forced and the keep in place.
 All three are integers, and are set the way the two bounds below are.
 
 \subsection{\cmd{CDossierSectionNeedLines}}
+\since{1.0.0}
 
 The section heading's keep, expressed as a bound. With at least this many
 lines of body leading left on the page, a section heading is placed like any
@@ -2357,6 +2402,7 @@ It is a count of lines rather than a dimension, because it is a statement about
 content --- the same nine lines at every \opt{fontsize}.
 
 \subsection{\cmd{CDossierSubsectionNeedLines}}
+\since{1.0.0}
 
 The same bound for \cmd{CDossierSubsection}, defaulting to \texttt{3}. It is
 smaller because a subsection commits less to the page: its own heading line and
@@ -2371,6 +2417,7 @@ immediately under it --- the stranded heading the bound exists to prevent.
 
 \subsection{Typographic page-break penalties}
 \label{sec:penalties}
+\since{1.0.0}
 
 All four classes set \cmd{brokenpenalty}, \cmd{clubpenalty}, and
 \cmd{widowpenalty} from three named tokens ---
@@ -2443,6 +2490,7 @@ overrides them.
 \label{sec:tokens}
 
 \subsection{Vertical spacing}
+\since{1.0.0}
 
 Every vertical boundary in the four classes is owned by exactly one token, and
 each token is the complete gap a reader measures. The names follow
@@ -2514,6 +2562,7 @@ token names and the boundaries they own are.
 
 \subsection{Dimensions}
 \label{sec:dimensions}
+\since{1.0.0}
 
 Six resolved dimensions sit beside the spacing tokens. A class option fixes
 each one, directly or through the body size, and they differ in when they are
@@ -2576,6 +2625,7 @@ Raising \cmd{CDossierListLabelSep} to about one em brings back the extraction
 problem section~\ref{sec:biblatex} describes for a bibliography's entry numbers.
 
 \subsection{Line breaking}
+\since{1.0.0}
 
 \cmd{CDossierEmergencyStretch} is the extra flexibility \TeX{} may distribute
 among a paragraph's interword glue when it can find no set of breakpoints within
@@ -2604,6 +2654,7 @@ stable API before \texttt{v1.0.0}.
 
 \subsubsection{Type scale}
 \label{sec:type-scale}
+\since{1.0.0}
 
 The ratio column is design intent and does not ship; the point columns ship.
 Each value is the type size over its leading. Every size is snapped to a whole
@@ -2691,6 +2742,7 @@ retaining a small, inspectable spacing vocabulary.
 
 \subsection{Typography roles}
 \label{sec:roles}
+\since{1.0.0}
 
 Each role names one place in a document, and describes meaning rather than a
 particular font family, weight, or size:
@@ -2731,6 +2783,7 @@ a different link affordance redefines \cmd{CDossierLinkStyle}.
 Their visual definitions may evolve before \texttt{v1.0.0}.
 
 \subsection{Colour}
+\since{1.0.0}
 
 The monochrome theme exposes three semantic tokens:
 
