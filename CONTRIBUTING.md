@@ -1076,7 +1076,10 @@ requires a named list of job contexts to pass against an up-to-date branch.
 Green CI is therefore the merge gate; a branch that is not close-out complete
 when it goes green is one that can be merged incomplete. A job its `if:` skips
 on a docs-only pull request reports as skipped, and a skipped required check
-counts as passed, so that pull request merges on `lint` alone.
+counts as passed, so that pull request merges on `lint` alone. The `examples`
+matrix cannot report that way: skipped, it never expands, and none of its five
+names appears. The `examples-docs-only` job reports them on such a pull request,
+without building anything.
 
 **How many contexts, and which, is a question for the ruleset and not for this
 paragraph.** The list is not the workflow's job count — a job may exist without
@@ -1101,8 +1104,9 @@ entry's `name:`, which defaults to the job id with the matrix values in
 parentheses. The `examples` matrix sets `name: ${{ matrix.check }}`, so its
 entries report as `resume`, `letter`, `cv`, `academic-letter`, and
 `statement`, the names the separate jobs had. Renaming an entry renames a
-required check: change the ruleset in the same window, or every pull request
-waits on a name that no longer reports.
+required check: change the ruleset in the same window, and the `check` list of
+`examples-docs-only` in the same commit, or every pull request waits on a name
+that no longer reports.
 
 `Protect Main` covers branches only. A second ruleset, which targets tags,
 covers the release tags (`v*`); read its rules the same way, by its target and

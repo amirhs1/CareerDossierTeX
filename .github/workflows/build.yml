@@ -87,8 +87,11 @@ jobs:
   # trigger: a job whose workflow never starts never reports, so a pull request
   # would wait forever on each required status check the `Protect Main` ruleset
   # names. A job skipped by `if:` reports, and a skipped required check counts
-  # as passed. `changes` is not a required check; the ruleset, not this file,
-  # holds the list (CONTRIBUTING.md, "What actually gates a merge").
+  # as passed. A matrix job is the exception: its `if:` is evaluated before the
+  # matrix expands, so a skipped matrix reports one check under the unexpanded
+  # name and none of its entries' names; `examples-docs-only` reports those.
+  # `changes` is not a required check; the ruleset, not this file, holds the
+  # list (CONTRIBUTING.md, "What actually gates a merge").
   #
   # The guard on each TeX job is fail-safe: it runs the job when this
   # classifier did not succeed. Without that, a failed `changes` job would skip
@@ -697,6 +700,30 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.paths }}
           if-no-files-found: warn
+
+  # The five `examples` names on a docs-only pull request (#872). `examples`
+  # is skipped there before its matrix expands, so none of its entries
+  # reports, and `Protect Main` would wait on all five names. This job reports
+  # them: it builds nothing and uses no container.
+  #
+  # Its `if:` must stay the exact opposite of the guard on `examples`, so that
+  # one of the two jobs, never both, reports each name: a passing entry here
+  # beside a failing one there would be two results under one required name.
+  # Its `check` list must stay the `check` values of the `examples` matrix.
+  examples-docs-only:
+    name: ${{ matrix.check }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.tex != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        check: [resume, letter, cv, academic-letter, statement]
+    steps:
+      - name: Report ${{ matrix.check }} as not needed on a docs-only diff
+        run: |
+          echo "Docs-only diff: the example build was skipped."
+
   # The PDF manual CTAN requires. It is not in `make check`'s target set --
   # that list is the test suites, and this is a documentation artifact --
   # so this job is the only automated thing that would notice the manual failing
