@@ -1254,7 +1254,10 @@ the set of spacing tokens the source allocates.
 `make ctan-lint` — `tests/lint/run-ctan-config.sh` loads `build.lua` under
 `texlua` and checks its packaging configuration against `tests/lint/ctan-config.lua`.
 A Work file no `sourcefiles` glob matches, or a list naming something gone,
-costs the archive a file and costs `l3build ctan` no error. It is its own
+costs the archive a file and costs `l3build ctan` no error. It also reads the
+archive's README, `README-CTAN.md`: the file states the version `build.lua`
+derives, a licence statement, and the tracker address, is at most 120 lines,
+and has a name l3build renames to `README.md` (#867). It is its own
 `CHECK_TARGETS` member rather than a `lint` script because it needs `texlua`.
 
 ### Text-guard lint

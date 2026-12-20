@@ -46,6 +46,8 @@ and never publishes; a person follows the same steps of that skill by hand.
    - `\CDossierManualVersion` and `\CDossierManualDate` in
      `doc/careerdossier.tex`;
    - `README.md`, its status line and "Releases";
+   - `README-CTAN.md`, its version line, which `make ctan-lint` holds to the
+     declarations;
    - `CONTRIBUTING.md`, "Phase numbering convention", the release's row in
      the phase table.
 
@@ -143,7 +145,9 @@ ever exists for a tree that passed — but it does **not** run the shell-driven
 suites, so a release still needs the full local run, `make check FULL=1`.
 
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
-every package and class `manifest.txt` lists, `README.md`, `LICENSE`,
+every package and class `manifest.txt` lists, `README.md` (the repository's
+`README-CTAN.md`, which l3build renames; the repository's own `README.md` does
+not ship), `LICENSE`,
 `CHANGELOG.md`, `manifest.txt`, `templates/` with one template per class
 (#280), and `doc/` with the manual's source and the PDF typeset from it. Two artifacts land outside `build/` because l3build puts them
 there — `careerdossier-ctan.zip` at the repository root and

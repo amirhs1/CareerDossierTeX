@@ -59,6 +59,8 @@ careerdossier-biblatex.sty    optional BibLaTeX and Biber integration
 Distributed with the Work
 LICENSE                       the LPPL v1.3c licence text (kept unmodified)
 README.md                     overview, supported behaviour, licence, and version
+README-CTAN.md                the short README of the release archive, where it
+                              is named README.md
 CHANGELOG.md                  user-visible changes per release
 CONTRIBUTING.md               contribution and release workflow
 AGENTS.md                     operating contract for coding agents
