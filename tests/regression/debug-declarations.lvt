@@ -1,0 +1,24 @@
+% debug-declarations.lvt — #870: every test in this suite runs with expl3's
+% declaration check on (support/regression-test.cfg).
+%
+% The claim that is false if this test fails: setting an undeclared variable,
+% or assigning globally to a local variable, raises an error in a regression
+% test. Without the check both assignments are silent, so the recorded errors
+% disappear from the log.
+%
+% The expected errors are expl3's documented behaviour: interface3,
+% "Debugging support", `check-declarations'.
+\input{regression-test}
+\documentclass{article}
+\begin{document}
+\START
+\ExplSyntaxOn
+\tl_new:N \l__cdossiertest_declared_tl
+\TEST { an~undeclared~variable~is~an~error }
+  { \tl_set:Nn \l__cdossiertest_undeclared_tl { a } }
+\TEST { a~global~assignment~to~a~local~variable~is~an~error }
+  { \tl_gset:Nn \l__cdossiertest_declared_tl { a } }
+\TEST { a~declared~variable~set~locally~is~silent }
+  { \tl_set:Nn \l__cdossiertest_declared_tl { a } }
+\ExplSyntaxOff
+\END

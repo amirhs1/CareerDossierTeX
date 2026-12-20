@@ -1,0 +1,30 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+============================================================
+TEST 1: an undeclared variable is an error
+============================================================
+! LaTeX Error: The variable \l__cdossiertest_undeclared_tl has not been declared on line ....
+For immediate help type H <return>.
+ ...                                              
+l. ......:Nn \l__cdossiertest_undeclared_tl { a } }
+This is a coding error.
+Checking is active, and you have tried do so something like:
+  \tl_set:Nn \l__cdossiertest_undeclared_tl { ... }
+without first having:
+  \tl_new:N \l__cdossiertest_undeclared_tl
+LaTeX will continue, creating the variable where it is the one being set.
+============================================================
+============================================================
+TEST 2: a global assignment to a local variable is an error
+============================================================
+! LaTeX Error: Inconsistent local/global assignment
+For immediate help type H <return>.
+ ...                                              
+l. ......et:Nn \l__cdossiertest_declared_tl { a } }
+This is a coding error.
+Global assignment to a local variable '\l__cdossiertest_declared_tl'.
+============================================================
+============================================================
+TEST 3: a declared variable set locally is silent
+============================================================
+============================================================
