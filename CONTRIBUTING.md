@@ -247,11 +247,13 @@ Each of these cites this section.
 
 ### Citing an issue in a comment
 
-A comment cites an issue or pull request in one form, `(#N)`, after the words
-it supports: `the gap below the stack is one token per family (#223).` Several
-numbers share one pair of brackets, `(#294, #308)`. Where the number is the
-subject or object of the sentence it stands bare, as in `#204 fixed the
-mechanism` or `the half #428 left out of scope`.
+A comment cites an issue or pull request only where "Comments" allows it: when
+a reader must open the issue to change the code safely. Where it does, it cites
+in one form, `(#N)`, after the words it supports: `the gap below the stack is
+one token per family (#223).` Several numbers share one pair of brackets,
+`(#294, #308)`. Where the number is the subject or object of the sentence it
+stands bare, as in `#204 fixed the mechanism` or `the half #428 left out of
+scope`.
 
 Write neither `issue #N` nor `(see issue #N)`, and do not open a comment with an
 `Issue #N:` label. One form carries no claim about whether a reader should open
@@ -593,7 +595,7 @@ Prefer:
 - semantic commands;
 - grouped local formatting;
 - explicit errors and warnings;
-- comments that explain design intent.
+- comments as "Comments", below, sets them.
 
 Avoid:
 
@@ -602,6 +604,19 @@ Avoid:
 - duplicated language-specific classes;
 - silent acceptance of unsupported options;
 - clever expansion tricks when a readable solution exists.
+
+### Comments
+
+Comments state what the code beside them must keep true and why the code alone
+does not show it: a constraint, an invariant, an interface. They do not tell
+how the code came to be. What was tried, what an earlier version did, and which
+issue asked for the change go in the commit message. A comment cites an issue
+only when a reader must open it to change the code safely. A rationale longer
+than about ten lines goes in `ARCHITECTURE.md`, and the comment points to it by
+section name.
+
+This holds for every file with comments: the packages and classes, the tests,
+`build.lua`, the `Makefile`, the scripts, and the workflows.
 
 ### Optional fields
 
@@ -939,7 +954,7 @@ Before marking a pull request ready:
 - read the full diff;
 - remove unrelated files;
 - verify public names;
-- confirm comments explain intent;
+- confirm comments follow "Comments";
 - confirm generated build files are not committed accidentally;
 - compile affected examples;
 - inspect PDFs and logs;
