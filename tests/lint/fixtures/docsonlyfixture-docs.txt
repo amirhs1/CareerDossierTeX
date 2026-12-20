@@ -1,4 +1,5 @@
 CONTRIBUTING.md
+README.md
 AGENTS.md
 .agents/skills/write-test/SKILL.md
 .github/ISSUE_TEMPLATE/bug-report.yml
