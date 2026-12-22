@@ -46,7 +46,8 @@
 \setmonofont{TeX Gyre Cursor}[Scale=MatchLowercase]
 
 \hypersetup{
-  pdftitle          = {CareerDossierTeX: a LuaLaTeX toolkit for career documents},
+  pdftitle          = {CareerDossierTeX: a LuaLaTeX toolkit for career
+  documents},
   pdfauthor         = {Amir Sadeghi},
   pdfsubject        = {User manual for the CareerDossierTeX document classes},
   pdflang           = {en},
@@ -179,22 +180,41 @@ appear here; they may be renamed or removed in any release.
 \label{sec:compatibility}
 
 What a released public name commits the project to, and which release may
-carry which change. Before \texttt{v1.0.0} the public interface may still change
-between minor versions, and \texttt{v1.0.0} itself may still rename, split,
-retire, or make private a public name at once. Every release after it follows
-the deprecation cycle below. Every change is recorded in \file{CHANGELOG.md},
-and a change that needs an edit to your source is additionally recorded, with a
-before-and-after example, in section~\ref{sec:upgrading}. Read that section
-before upgrading.
+carry which change. The names marked ``Since v1.0.0'' are stable from that
+release on: section~\ref{sec:release-marks} says what a mark covers, and every
+later release follows the deprecation cycle below. A release up to and
+including \texttt{v1.0.0} could rename, split, retire, or make private a public
+name at once.
 
-Calibrated token \emph{values} are not stable before \texttt{v1.0.0}; the token
-names and the boundaries they own are.
+Every change is recorded in \file{CHANGELOG.md}, and a change that needs an edit
+to your source is additionally recorded, with a before-and-after example, in
+section~\ref{sec:upgrading}. Read that section before upgrading.
+
+A token's \emph{name}, and the boundary it owns, are stable. Its calibrated
+\emph{value} is a default, which a minor release may change
+(section~\ref{sec:release-carries}).
 
 \subsubsection{What is public}
 
-Every name that begins with \texttt{CDossier} or \texttt{MakeCDossier} is public,
+Every name that begins with \texttt{CDossier} or \texttt{MakeCDossier} is
+public,
 whether or not this manual documents it, an example uses it, or a test covers
-it.
+it. So are the names below, which do not begin that way and are marked
+``Since v1.0.0'' here:
+
+\begin{itemize}
+  \item the class options, and the keys of the public commands and
+        environments, that this manual documents;
+  \item the four colour names of section~\ref{sec:colour}:
+        \texttt{cdossier-text}, \texttt{cdossier-muted}, \texttt{cdossier-rule},
+        and \texttt{cdossier-link};
+  \item the two page styles \texttt{cdossierfurniturefirst} and
+        \texttt{cdossierfurniture} of section~\ref{sec:furniture}.
+\end{itemize}
+
+The options of the shared packages themselves are internal, although their
+names are not spelled as private ones: a document sets them through its class
+(section~\ref{sec:package-options}).
 
 A name spelled with a leading double underscore is private and carries no
 promise: any release may rename or remove it, with no deprecation cycle and no
@@ -213,8 +233,8 @@ that also reads ``changed in'' names the release that last changed the
 behaviour of those names.
 
 The marks start at \texttt{v1.0.0}. A name present in that release is marked
-\texttt{v1.0.0} whichever earlier release introduced it, because the public
-interface is not stable before it. Section~\ref{sec:upgrading} records the
+\texttt{v1.0.0} whichever earlier release introduced it, because no earlier
+release promised a stable interface. Section~\ref{sec:upgrading} records the
 changes of the earlier releases.
 
 \subsubsection{Which release may carry which change}
@@ -230,7 +250,8 @@ what section~\ref{sec:upgrading} records for it.
 \textbf{Change} & \textbf{Lowest release} & \textbf{Upgrade notes} \\
 \midrule
 \endhead
-Remove or rename a public name & major, after the deprecation cycle & an entry \\
+Remove or rename a public name & major, after the deprecation cycle & an entry
+  \\
 Deprecate a public name & minor & an entry \\
 Add a public name & minor & nothing \\
 Change a default on purpose, such as a token value or a layout & minor & a line
@@ -271,7 +292,8 @@ with a leading double underscore, is not public merely because it is
 technically reachable.
 
 Text extraction is a tested baseline, not an accessibility guarantee. This
-toolkit makes no PDF/UA, WCAG, or ATS conformance claim; section~\ref{sec:tagging}
+toolkit makes no PDF/UA, WCAG, or ATS conformance claim;
+section~\ref{sec:tagging}
 states the scope of what has actually been verified.
 
 \section{Requirements and installation}
@@ -285,10 +307,12 @@ states the scope of what has actually been verified.
         compatibility mode and no way to bypass the guard.
   \item A current \TeX{} Live or MiK\TeX{} distribution providing the
         \textsf{TeX Gyre} fonts (Termes and Heros), \textsf{fontspec},
-        \textsf{geometry}, \textsf{hyperref}, \textsf{enumitem}, and
-        \textsf{xcolor}. Nothing is bundled with this toolkit.
-  \item \textbf{latexmk}, recommended: a resume or CV needs two passes, and
-        latexmk performs them.
+        \textsf{geometry}, \textsf{hyperref}, \textsf{enumitem},
+        \textsf{xcolor}, \textsf{l3keys2e}, and \textsf{lua-ul}. Nothing is
+        bundled with this toolkit.
+  \item \textbf{latexmk}, recommended: a resume or CV needs two passes, and so
+        does any document under \opt{medium=print}, whose \texttt{Page N of M}
+        folio needs the final page count. latexmk performs them.
   \item \textbf{Biber and BibLaTeX}, only if you opt into the bibliography
         integration of section~\ref{sec:biblatex}.
 \end{itemize}
@@ -307,13 +331,17 @@ will send to someone else, and for trying the toolkit out.
 Install once and use the classes from any directory:
 
 \begin{plaincode}
-mkdir -p ~/texmf/tex/latex/careerdossier
-cp careerdossier-*.sty careerdossier-*.cls ~/texmf/tex/latex/careerdossier/
+dest="$(kpsewhich -var-value=TEXMFHOME)/tex/latex/careerdossier"
+mkdir -p "$dest"
+cp careerdossier-*.sty careerdossier-*.cls "$dest/"
 \end{plaincode}
 
-On \TeX{} Live the tree is found without a further step; \texttt{mktexlsr} is
-needed only for a system-wide tree. The MiK\TeX{} equivalent is a user root
-registered with \texttt{initexmf}.
+The first line asks the installation where your personal tree is, because the
+path differs by platform: \file{\textasciitilde/Library/texmf} on macOS, \file{\textasciitilde/texmf} on
+Linux. On \TeX{} Live the tree is found without a further step;
+\texttt{mktexlsr} is needed only for a system-wide tree. On MiK\TeX{}, register
+the directory as a user root and refresh the file name database in MiK\TeX{}
+Console.
 
 \subsubsection*{Route 3 --- Overleaf}
 
@@ -371,9 +399,10 @@ latexmk -lualatex resume.tex
 
 Two passes are required, and latexmk performs them. A resume and a CV record
 each list's length in the auxiliary file so the page-break policy of
-section~\ref{sec:pagination} can be applied, and the \texttt{Page N of M} folio needs
-the final page count. On a first build from a clean tree the page breaks and the
-folio are therefore provisional; the second pass settles both.
+section~\ref{sec:pagination} can be applied, and under \opt{medium=print} the
+\texttt{Page N of M} folio of every class needs the final page count. On a first
+build from a clean tree the page breaks and the folio are therefore provisional;
+the second pass settles both.
 
 The other document types follow the same shape and are shown complete in
 section~\ref{sec:examples}.
@@ -407,14 +436,17 @@ Body size & \opt{fontsize=10pt|11pt|12pt}, per-class default \\
 Margins & \opt{margin=normal} (1\,in) or \opt{margin=narrow} (0.5\,in) \\
 Body font & Serif (default) and opt-in sans \\
 Output medium & \opt{medium=screen} (default) or \opt{medium=print} \\
-Entry-metadata de-emphasis & \opt{muted=plain} (default), \opt{italic}, \opt{gray}, \opt{both} \\
-Entry-metadata placement & \opt{entrymeta=column} (default), \opt{inline}, or \opt{leader}; resume and CV \\
+Entry-metadata de-emphasis & \opt{muted=plain} (default), \opt{italic},
+  \opt{gray}, \opt{both} \\
+Entry-metadata placement & \opt{entrymeta=column} (default), \opt{inline}, or
+  \opt{leader}; resume and CV \\
 Theme & Monochrome \\
 Tagged structure & Opt-in, off by default \\
 Resume class & \file{careerdossier-resume} \\
 CV class & \file{careerdossier-cv} \\
 Letter class & \file{careerdossier-letter}, industry and academic families \\
-Statement class & \file{careerdossier-statement}, default interest type plus six others \\
+Statement class & \file{careerdossier-statement}, default interest type plus six
+  others \\
 Bibliography & Optional \file{careerdossier-biblatex} \\
 Manual publications & \env{CDossierPublications}, in the CV \\
 RTL or bilingual layout & Not supported \\
@@ -431,18 +463,24 @@ order to act on the error. An option is rejected rather than silently ignored.
 
 \begin{longtable}{@{}L{0.16\textwidth}L{0.30\textwidth}L{0.16\textwidth}L{0.30\textwidth}@{}}
 \toprule
-\textbf{Option} & \textbf{Accepted values} & \textbf{Classes} & \textbf{Default} \\
+\textbf{Option} & \textbf{Accepted values} & \textbf{Classes} & \textbf{Default}
+  \\
 \midrule
 \endhead
-\opt{fontsize} & \opt{10pt}, \opt{11pt}, \opt{12pt} & all four & \opt{11pt} resume; \opt{12pt} others \\
-\opt{margin} & \opt{normal}, \opt{narrow} & all four & \opt{narrow} resume; \opt{normal} others \\
+\opt{fontsize} & \opt{10pt}, \opt{11pt}, \opt{12pt} & all four & \opt{11pt}
+  resume; \opt{12pt} others \\
+\opt{margin} & \opt{normal}, \opt{narrow} & all four & \opt{narrow} resume;
+  \opt{normal} others \\
 \opt{paper} & \opt{letter}, \opt{a4} & all four & \opt{letter} \\
 \opt{bodyfont} & \opt{serif}, \opt{sans} & all four & \opt{serif} \\
 \opt{medium} & \opt{print}, \opt{screen} & all four & \opt{screen} \\
-\opt{muted} & \opt{plain}, \opt{italic}, \opt{gray}, \opt{both} & all four & \opt{plain} \\
-\opt{entrymeta} & \opt{column}, \opt{inline}, \opt{leader} & resume, CV & \opt{column} \\
+\opt{muted} & \opt{plain}, \opt{italic}, \opt{gray}, \opt{both} & all four &
+  \opt{plain} \\
+\opt{entrymeta} & \opt{column}, \opt{inline}, \opt{leader} & resume, CV &
+  \opt{column} \\
 \opt{family} & \opt{industry}, \opt{academic} & letter & \opt{industry} \\
-\opt{type} & seven values, section~\ref{sec:statement} & statement & \opt{interest} \\
+\opt{type} & seven values, section~\ref{sec:statement} & statement &
+  \opt{interest} \\
 \bottomrule
 \end{longtable}
 
@@ -466,7 +504,8 @@ Name & \cmd{CDossierSizeName} & 19 & 21 & 23 \\
 Statement title & \cmd{CDossierSizeDocumentTitle} & 15 & 16 & 18 \\
 Headline, subtitle & \cmd{CDossierSizeHeadline} & 12 & 13 & 14 \\
 Section heading & \cmd{CDossierSizeSection} & 11 & 12 & 13 \\
-Entry title, body text, bullets, dates & \cmd{CDossierSizeBody} & 10 & 11 & 12 \\
+Entry title, body text, bullets, dates & \cmd{CDossierSizeBody} & 10 & 11 & 12
+  \\
 Contact line & \cmd{CDossierSizeSmall} & 9 & 10 & 11 \\
 Running header, folio & \cmd{CDossierSizeFurniture} & 8 & 9 & 10 \\
 \bottomrule
@@ -475,12 +514,14 @@ Running header, folio & \cmd{CDossierSizeFurniture} & 8 & 9 & 10 \\
 A size command is a switch, used like \cmd{small}: it sets the type size and
 the calibrated leading of its step, and nothing else --- no family, weight, or
 colour. Use one to set your own material at a step of the scale, as the header
-stack does (section~\ref{sec:header-stack}). The commands select a step; they are not
+stack does (section~\ref{sec:header-stack}). The commands select a step; they
+are not
 a way to retune one, because \opt{fontsize} is the only input to type size. The
 leading of each step is in section~\ref{sec:type-scale}, with the other
-calibrated values, and the values are not stable API before \texttt{v1.0.0}.
+calibrated values.
 
-The size commands and the typography roles (section~\ref{sec:roles}) are independent
+The size commands and the typography roles (section~\ref{sec:roles}) are
+independent
 axes. A role sets family and weight only, a size command sets size and leading
 only, and any role composes with any size. A word two names share, such as
 \emph{Title} in \cmd{CDossierSizeDocumentTitle} and
@@ -494,7 +535,8 @@ only, and any role composes with any size. A word two names share, such as
 \endhead
 Section heading & \cmd{CDossierSectionStyle} & \cmd{CDossierSizeSection} \\
 Subsection heading & \cmd{CDossierSectionStyle} & \cmd{CDossierSizeBody} \\
-Statement title & \cmd{CDossierSectionStyle} & \cmd{CDossierSizeDocumentTitle} \\
+Statement title & \cmd{CDossierSectionStyle} & \cmd{CDossierSizeDocumentTitle}
+  \\
 Contact line & \cmd{CDossierBodyStyle} & \cmd{CDossierSizeSmall} \\
 Statement context line & \cmd{CDossierMutedStyle} & \cmd{CDossierSizeSmall} \\
 Entry title & \cmd{CDossierEntryTitleStyle} & none (body size) \\
@@ -574,7 +616,8 @@ loose page has no such affordance, and the folio is what keeps a multi-page
 dossier in order after it is put down.
 
 \opt{screen}, the default, emits no running header and no folio on any page.
-\opt{print} emits the page furniture described in section~\ref{sec:furniture}; pass
+\opt{print} emits the page furniture described in section~\ref{sec:furniture};
+pass
 it for a document that will be printed.
 
 \opt{medium} also decides whether a link carries a visible decoration:
@@ -619,6 +662,8 @@ extracted text is identical under both values.
 
 \opt{muted} decides how de-emphasised runs are rendered: an entry's dates and
 location in the resume and CV, and the statement's application-context line.
+The letter de-emphasizes nothing of its own, so there the option reaches only
+text you set in \cmd{CDossierMutedStyle} yourself.
 Note the spelling \opt{gray}, not \emph{grey}.
 
 \begin{longtable}{@{}L{0.28\textwidth}L{0.24\textwidth}L{0.40\textwidth}@{}}
@@ -725,7 +770,8 @@ column rather than on a list edge.
 
 \paragraph{What the option is for.} \cmd{CDossierRecordListEdgeAboveSkip}
 carries a lower bound of \texttt{0.25} that is an extraction constraint rather
-than a design preference (section~\ref{sec:itemize}). The bound exists because the
+than a design preference (section~\ref{sec:itemize}). The bound exists because
+the
 flush-right column makes each heading row a two-column region for a geometric
 extractor, and only enough vertical separation below the heading keeps the dates
 from being read after the bullets. \opt{inline} has no column, so no such region
@@ -747,7 +793,8 @@ The same override works with \opt{entrymeta=leader}. Under \opt{column} it still
 breaks reading order, and nothing detects it for you.
 
 \opt{inline} is not the default because it is a visible design change --- it
-discards the column the resume's layout is built around --- and because making it
+discards the column the resume's layout is built around --- and because making
+it
 the default would reflow every existing document to buy a constraint only some
 documents care about. Without a leader, the flush-right design, a clean text
 layer, and a sub-\texttt{0.25} list edge are mutually exclusive; any two are
@@ -805,7 +852,8 @@ mark in \cmd{CDossierBodyStyle}, which resets shape as well as family.
 
 \paragraph{\cmd{CDossierEntryMetaLeader}} is the mark \opt{entrymeta=leader}
 repeats across the gap between two cells, and \cmd{CDossierEntryMetaLeaderSep}
-is the space on each side of each mark. The mark defaults to a period; the length
+is the space on each side of each mark. The mark defaults to a period; the
+length
 defaults to a quarter of the body size, \texttt{0.25em} of the body face, which
 is the dot spacing of a standard \LaTeX{} table of contents. The mark is
 redefined with \cmd{RenewDocumentCommand}, and the length is set in the
@@ -824,7 +872,8 @@ not checked for you. From
 about \texttt{0.45em} up, the space left after the title becomes a gap Poppler
 splits at, and the last entry's dates move after its bullets again. At
 \texttt{0.05em} and below, the marks begin to run into the words on either
-side in the extracted text. A replacement mark changes the measurement, and can undo the point of
+side in the extracted text. A replacement mark changes the measurement, and can
+undo the point of
 the value: a math centred dot, \verb|$\cdot$|, at \texttt{0.3em} lets the last
 entry's dates move after its bullets again. Check a replacement's extracted
 text with the test suite's extractors before relying on it.
@@ -838,29 +887,18 @@ letterhead structure, and shared \texttt{Cover Letter} continuation label.
 Switching between the two does not select a denser or roomier layout, and does
 not introduce new recipient keys.
 
-\subsection{Loading a package directly}
-\since{1.0.0}
+\subsection{The shared packages' options}
+\label{sec:package-options}
 
-Three of the packages also accept options when loaded with \cmd{usepackage}, and
-report an unsupported value the same way a class does:
+A class passes some of its options to the shared package that owns the concern:
+\opt{fontsize} and \opt{margin} to \file{careerdossier-tokens}, \opt{bodyfont}
+to \file{careerdossier-typography}, and \opt{medium}, \opt{muted}, and
+\opt{entrymeta} to \file{careerdossier-components}. Those package options are
+\textbf{internal}: any release may change them, with no deprecation cycle and no
+upgrade note. Set the value on \cmd{documentclass}, where the option is public.
 
-\begin{longtable}{@{}L{0.30\textwidth}L{0.30\textwidth}L{0.32\textwidth}@{}}
-\toprule
-\textbf{Package} & \textbf{Options} & \textbf{Package default} \\
-\midrule
-\endhead
-\file{careerdossier-tokens} & \opt{fontsize}, \opt{margin} & \opt{12pt}, \opt{normal} \\
-\file{careerdossier-typography} & \opt{bodyfont} & \opt{serif} \\
-\file{careerdossier-components} & \opt{medium}, \opt{muted}, \opt{entrymeta} & \opt{screen}, \opt{plain}, \opt{column} \\
-\bottomrule
-\end{longtable}
-
-\textbf{A package default is not a class default.} Loading
-\file{careerdossier-tokens} directly gives \opt{12pt} and \opt{normal}, where
-the resume class resolves to \opt{11pt} and \opt{narrow} --- because the class
-passes its own values down before it loads the package. Set the option
-explicitly when loading a package directly; do not assume it inherits a class's
-choice.
+\file{careerdossier-biblatex} is the one package a document loads itself, and it
+takes no option (section~\ref{sec:biblatex}).
 
 \section{Profile metadata}
 \label{sec:profile}
@@ -906,9 +944,14 @@ from it, so that an address is corrected in one place.
 \key{github} & No & GitHub handle, profile path, or URL \\
 \key{scholar} & No & Google Scholar identifier, profile path, or URL \\
 \key{orcid} & No & ORCID identifier or profile URL \\
-\key{affiliation} & No & Current institution, organization, studio, or independent-practice description \\
-\key{note} & No & One short line of free text, such as availability or a work-authorization note, printed by \cmd{MakeCDossierHeader} below the contact line \\
-\key{language} & No & Language the document is written in, as a language tag such as \texttt{en-GB} or \texttt{fr-CA}, for the PDF's \texttt{/Lang}; \texttt{en} when absent (section~\ref{sec:language}) \\
+\key{affiliation} & No & Current institution, organization, studio, or
+  independent-practice description \\
+\key{note} & No & One short line of free text, such as availability or a
+  work-authorization note, printed by \cmd{MakeCDossierHeader} below the contact
+  line \\
+\key{language} & No & Language the document is written in, as a language tag
+  such as \texttt{en-GB} or \texttt{fr-CA}, for the PDF's \texttt{/Lang};
+  \texttt{en} when absent (section~\ref{sec:language}) \\
 \bottomrule
 \end{longtable}
 
@@ -937,7 +980,8 @@ address the link goes to:
 \endhead
 \key{linkedin} & \texttt{ada-lovelace} & \addr{linkedin.com/in/ada-lovelace} \\
 \key{github} & \texttt{ada-lovelace} & \texttt{github.com/ada-lovelace} \\
-\key{scholar} & \texttt{kukA0LcAAAAJ} & \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} \\
+\key{scholar} & \texttt{kukA0LcAAAAJ} &
+  \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} \\
 \bottomrule
 \end{longtable}
 
@@ -952,7 +996,8 @@ and query parameters are all preserved.
 A value carries a scheme when it contains \texttt{://} or begins with
 \texttt{mailto:} or \texttt{tel:}, written in lower case. Every link value
 follows this one rule: \key{website}, \key{linkedin}, \key{github},
-\key{scholar}, \cmd{CDossierLink}, and a publication's \key{url}. Anything else gains \texttt{https://}, so
+\key{scholar}, \cmd{CDossierLink}, and a publication's \key{url}. Anything else
+gains \texttt{https://}, so
 \texttt{urn:} and \texttt{doi:} are not read as schemes, and neither is a port
 number: \texttt{example.org:8080/ada} links to
 \addr{https://example.org:8080/ada}.
@@ -974,12 +1019,16 @@ what go wrong.
 \endhead
 \key{linkedin} & \texttt{ada-lovelace} & \addr{linkedin.com/in/ada-lovelace} \\
 \key{linkedin} & \addr{linkedin.com/in/ada-lovelace} & unchanged \\
-\key{linkedin} & \addr{www.linkedin.com/in/ada-lovelace} & unchanged, \texttt{www.}\ kept \\
-\key{linkedin} & \addr{https://www.linkedin.com/in/ada-lovelace/} & unchanged, scheme and trailing slash kept \\
+\key{linkedin} & \addr{www.linkedin.com/in/ada-lovelace} & unchanged,
+  \texttt{www.}\ kept \\
+\key{linkedin} & \addr{https://www.linkedin.com/in/ada-lovelace/} & unchanged,
+  scheme and trailing slash kept \\
 \key{github} & \texttt{ada-lovelace} & \texttt{github.com/ada-lovelace} \\
 \key{github} & \texttt{github.com/ada-lovelace} & unchanged \\
-\key{scholar} & \texttt{kukA0LcAAAAJ} & \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} \\
-\key{scholar} & \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} & unchanged \\
+\key{scholar} & \texttt{kukA0LcAAAAJ} &
+  \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} \\
+\key{scholar} & \addr{scholar.google.com/citations?user=kukA0LcAAAAJ} &
+  unchanged \\
 \bottomrule
 \end{longtable}
 
@@ -997,12 +1046,19 @@ an address.
 \textbf{Written} & \textbf{You get} & \textbf{Why} \\
 \midrule
 \endhead
-\texttt{linkedin = \{in/ada-lovelace\}} & \addr{https://in/ada-lovelace} & half a path: the \texttt{/} makes it read as an address, so it is left alone \\
-\texttt{linkedin = \{ada.lovelace\}} & \addr{https://ada.lovelace} & the \texttt{.}\ makes it read as a host, and no LinkedIn slug contains one \\
-\texttt{linkedin = \{Ada Lovelace\}} & \addr{linkedin.com/in/Ada Lovelace} & a display name, not a handle; note the space inside the address \\
-\texttt{github = \{@ada-lovelace\}} & \addr{github.com/@ada-lovelace} & \texttt{@} is a social-media convention, not part of a GitHub address \\
-\texttt{github = \{ada-lovelace/some-repo\}} & \addr{https://ada-lovelace/some-repo} & a repository, not a profile --- put repository links in body text with \cmd{CDossierLink} \\
-\texttt{scholar = \{user=kukA0LcAAAAJ\}} & the prefix added on top of it & the query rather than the identifier \\
+\texttt{linkedin = \{in/ada-lovelace\}} & \addr{https://in/ada-lovelace} & half
+  a path: the \texttt{/} makes it read as an address, so it is left alone \\
+\texttt{linkedin = \{ada.lovelace\}} & \addr{https://ada.lovelace} & the
+  \texttt{.}\ makes it read as a host, and no LinkedIn slug contains one \\
+\texttt{linkedin = \{Ada Lovelace\}} & \addr{linkedin.com/in/Ada Lovelace} & a
+  display name, not a handle; note the space inside the address \\
+\texttt{github = \{@ada-lovelace\}} & \addr{github.com/@ada-lovelace} &
+  \texttt{@} is a social-media convention, not part of a GitHub address \\
+\texttt{github = \{ada-lovelace/some-repo\}} &
+  \addr{https://ada-lovelace/some-repo} & a repository, not a profile --- put
+  repository links in body text with \cmd{CDossierLink} \\
+\texttt{scholar = \{user=kukA0LcAAAAJ\}} & the prefix added on top of it & the
+  query rather than the identifier \\
 \bottomrule
 \end{longtable}
 
@@ -1018,8 +1074,10 @@ be escaped. This applies to every profile field, not only the three above.
 \textbf{Written} & \textbf{Result} & \textbf{Write instead} \\
 \midrule
 \endhead
-\texttt{example.com/a\%b} & build fails & \texttt{example.com/a\textbackslash\%b} \\
-\texttt{example.com/a\%25b} & build fails & \texttt{example.com/a\textbackslash\%25b} \\
+\texttt{example.com/a\%b} & build fails &
+  \texttt{example.com/a\textbackslash\%b} \\
+\texttt{example.com/a\%25b} & build fails &
+  \texttt{example.com/a\textbackslash\%25b} \\
 \bottomrule
 \end{longtable}
 
@@ -1077,15 +1135,19 @@ the value and the expected form:
 \midrule
 \endhead
 \texttt{0000-0002-1825-0097} & accepted \\
-\texttt{0000-0002-1825-009X} & accepted --- \texttt{X} is the documented checksum character \\
+\texttt{0000-0002-1825-009X} & accepted --- \texttt{X} is the documented
+  checksum character \\
 \texttt{orcid.org/0000-0002-1825-0097} & accepted \\
 \addr{https://orcid.org/0000-0002-1825-0097} & accepted \\
 \texttt{0000-0002-1825-009} & warns --- too short \\
 \texttt{0000-0002-1825-009X7} & warns --- too long \\
 \addr{https://example.org/ada-lovelace} & warns --- not an ORCID address \\
-\addr{scholar.google.com/citations?user=example} & warns --- a value in the wrong key \\
-\addr{https://0000-0002-1825-0097} & warns --- a scheme with no \texttt{orcid.org/} host \\
-\texttt{www.0000-0002-1825-0097} & warns --- a \texttt{www.}\ with no \texttt{orcid.org/} host \\
+\addr{scholar.google.com/citations?user=example} & warns --- a value in the
+  wrong key \\
+\addr{https://0000-0002-1825-0097} & warns --- a scheme with no
+  \texttt{orcid.org/} host \\
+\texttt{www.0000-0002-1825-0097} & warns --- a \texttt{www.}\ with no
+  \texttt{orcid.org/} host \\
 \bottomrule
 \end{longtable}
 
@@ -1146,7 +1208,7 @@ Behavioural guarantees:
 \begin{itemize}
   \item the default rendering is unchanged, and the feature is strictly opt-in;
   \item the key applies to every class's contact line, including
-        document-specific subsets such as the statement classes';
+        document-specific subsets such as the statement's;
   \item an absent field leaves no orphan label and no stray separator;
   \item labels are content, not layout artifacts, so they reach the structure
         tree and the extracted text; separators remain artifacts;
@@ -1202,9 +1264,11 @@ produce empty separators or blank lines.
 \key{recipient-name} & No & Omitted when empty \\
 \key{recipient-title} & No & Omitted when empty \\
 \key{recipient-organization} & No & Omitted when empty \\
-\key{recipient-address} & No & Omitted when empty; may contain \texttt{\textbackslash\textbackslash} \\
+\key{recipient-address} & No & Omitted when empty; may contain
+  \texttt{\textbackslash\textbackslash} \\
 \key{subject} & No & Entire subject line omitted when empty \\
-\key{salutation} & No & \texttt{Dear Hiring Manager,}; salutation line omitted when empty \\
+\key{salutation} & No & \texttt{Dear Hiring Manager,}; salutation line omitted
+  when empty \\
 \key{closing} & No & \texttt{Sincerely,}; closing line omitted when empty \\
 \bottomrule
 \end{longtable}
@@ -1235,8 +1299,10 @@ class error.
 \opt{interest} (default) & Statement of Interest & Statement of Interest \\
 \opt{research} & Research Statement & Research Statement \\
 \opt{teaching} & Teaching Statement & Teaching Statement \\
-\opt{teaching-philosophy} & Statement of Teaching Philosophy & Teaching Philosophy \\
-\opt{diversity} & Statement of Contributions to Equity, Diversity, Inclusion, and Accessibility & EDIA Statement \\
+\opt{teaching-philosophy} & Statement of Teaching Philosophy & Teaching
+  Philosophy \\
+\opt{diversity} & Statement of Contributions to Equity, Diversity, Inclusion,
+  and Accessibility & EDIA Statement \\
 \opt{artist} & Artist Statement & Artist Statement \\
 \opt{purpose} & Statement of Purpose & Statement of Purpose \\
 \bottomrule
@@ -1265,11 +1331,14 @@ statement rather than a reusable profile:
 \textbf{Key} & \textbf{Required} & \textbf{Default or behaviour} \\
 \midrule
 \endhead
-\key{title} & No & Default selected by the active \opt{type}; a nonblank value overrides it \\
-\key{running-title} & No & Short default selected by the active \opt{type}; overrides independently of \key{title} \\
+\key{title} & No & Default selected by the active \opt{type}; a nonblank value
+  overrides it \\
+\key{running-title} & No & Short default selected by the active \opt{type};
+  overrides independently of \key{title} \\
 \key{subtitle} & No & One short line beneath the title; omitted when blank \\
 \key{application-context} & No & Separate contextual line; omitted when blank \\
-\key{application-id} & No & Rendered as labelled text with the application context; omitted when blank \\
+\key{application-id} & No & Rendered as labelled text with the application
+  context; omitted when blank \\
 \bottomrule
 \end{longtable}
 
@@ -1288,13 +1357,16 @@ optional contacts:
 
 \begin{longtable}{@{}L{0.26\textwidth}L{0.24\textwidth}L{0.42\textwidth}@{}}
 \toprule
-\textbf{Type} & \textbf{Additional required field} & \textbf{Optional displayed fields} \\
+\textbf{Type} & \textbf{Additional required field} & \textbf{Optional displayed
+  fields} \\
 \midrule
 \endhead
 \opt{interest} & None & \key{phone}, \key{website}, \key{affiliation} \\
-\opt{research} & None & \key{phone}, \key{website}, \key{scholar}, \key{orcid}, \key{affiliation} \\
+\opt{research} & None & \key{phone}, \key{website}, \key{scholar}, \key{orcid},
+  \key{affiliation} \\
 \opt{teaching} & None & \key{phone}, \key{website}, \key{affiliation} \\
-\opt{teaching-philosophy} & None & \key{phone}, \key{website}, \key{affiliation} \\
+\opt{teaching-philosophy} & None & \key{phone}, \key{website}, \key{affiliation}
+  \\
 \opt{diversity} & None & \key{phone}, \key{website}, \key{affiliation} \\
 \opt{artist} & \key{website} & \key{phone}, \key{affiliation} \\
 \opt{purpose} & None & \key{phone}, \key{website}, \key{affiliation} \\
@@ -1329,7 +1401,7 @@ furniture.
 
 \subsection{Author content and headings}
 
-The class introduces no command for research aims, teaching themes, EDI
+The class introduces no command for research aims, teaching themes, EDIA
 commitments, artistic methods, or statement-of-purpose paragraphs. Authors write
 ordinary prose and may add headings where the content benefits. Two unnumbered
 heading levels are available, spelled exactly as in the resume and CV:
@@ -1352,8 +1424,10 @@ Section size & \cmd{CDossierSizeSection} --- the section-heading step of the
   type scale in section~\ref{sec:fontsize} \\
 Subsection size & \cmd{CDossierSizeBody} --- the body step of the same scale \\
 Typeface & \cmd{CDossierSectionStyle}, in both \opt{bodyfont} modes \\
-Space above & \cmd{CDossierProseSectionAboveSkip} / \cmd{CDossierProseSubsectionAboveSkip} \\
-Space below & \cmd{CDossierProseSectionBelowSkip} / \cmd{CDossierProseSubsectionBelowSkip} \\
+Space above & \cmd{CDossierProseSectionAboveSkip} /
+  \cmd{CDossierProseSubsectionAboveSkip} \\
+Space below & \cmd{CDossierProseSectionBelowSkip} /
+  \cmd{CDossierProseSubsectionBelowSkip} \\
 Decorative rule & None \\
 \bottomrule
 \end{longtable}
@@ -1410,11 +1484,13 @@ remain.
 
 The three are a single unit for pagination: the closing text and the signature
 name always land on the same page, whichever page that turns out to be. When
-they do not both fit under the body, the page breaks \emph{above} the closing and
+they do not both fit under the body, the page breaks \emph{above} the closing
+and
 the whole block opens the next page. This is a contract of the command rather
 than a token --- the boundary between the two is forbidden outright, because
 under \cmd{raggedbottom} a page-break penalty here is a boolean rather than a
-dial (section~\ref{sec:penalties}), and a keep-together that is not infinite is not a
+dial (section~\ref{sec:penalties}), and a keep-together that is not infinite is
+not a
 keep. It is a separate guarantee from \cmd{clubpenalty} and \cmd{widowpenalty},
 which govern the first and last line \emph{of one paragraph} and cannot express
 it.
@@ -1653,7 +1729,8 @@ A label no wider than the bullet ends where the bullet ends. A wider one, such
 as \verb|\item[(iii)]|, starts where the bullet starts, at the text edge, and
 pushes that item's first line right; it never sits in the margin.
 A \env{CDossierItemize} can be nested inside an item of another one, to any
-depth \env{itemize} itself allows; each nested list is indented one step further.
+depth \env{itemize} itself allows; each nested list is indented one step
+further.
 
 The space above the list is \cmd{CDossierRecordListEdgeAboveSkip} and the space
 below is \cmd{CDossierRecordListEdgeBelowSkip}. Each token is the complete gap
@@ -1737,7 +1814,8 @@ only inside that environment, and takes these keys:
 \key{title} & Yes & Publication title \\
 \key{venue} & No & Journal, book, conference, or publisher \\
 \key{date} & No & Year or display date \\
-\key{doi} & No & DOI: a bare identifier, the same with a \texttt{doi:} prefix, a \texttt{doi.org/} path, or a complete DOI URL \\
+\key{doi} & No & DOI: a bare identifier, the same with a \texttt{doi:} prefix, a
+  \texttt{doi.org/} path, or a complete DOI URL \\
 \key{url} & No & Fallback public URL \\
 \key{note} & No & Short status or contribution note \\
 \bottomrule
@@ -1781,7 +1859,8 @@ The environment takes one optional key:
 \textbf{Key} & \textbf{Values} & \textbf{Default} & \textbf{Purpose} \\
 \midrule
 \endhead
-\key{numbering} & \opt{restart}, \opt{continue} & \opt{restart} & Whether this list numbers from 1 or carries on from the previous list \\
+\key{numbering} & \opt{restart}, \opt{continue} & \opt{restart} & Whether this
+  list numbers from 1 or carries on from the previous list \\
 \bottomrule
 \end{longtable}
 
@@ -1819,7 +1898,8 @@ paragraph, a statement paragraph. The argument is both the text that appears on
 the page and, once normalized, the link target: a value carrying no scheme gains
 \texttt{https://}, exactly as \key{website} does, and a value that has one keeps
 it, \texttt{mailto:} and \texttt{tel:} among them
-(section~\ref{sec:webkeys}). The displayed text is the argument as written, never the normalized target.
+(section~\ref{sec:webkeys}). The displayed text is the argument as written,
+never the normalized target.
 
 \cmd{CDossierLink} takes no bare identifier: body text has no service to expand
 one against (section~\ref{sec:webkeys}).
@@ -1832,8 +1912,11 @@ work, and neither does \cmd{url}:
 \textbf{Form} & \textbf{What a long address does} \\
 \midrule
 \endhead
-plain text & no URL break points, so \TeX{} either overruns the margin or hyphenates the address --- and the inserted hyphen travels into the pasted URL \\
-\cmd{url} & breaks after punctuation only, so a long segment carrying none stays one unbreakable token \\
+plain text & no URL break points, so \TeX{} either overruns the margin or
+  hyphenates the address --- and the inserted hyphen travels into the pasted URL
+  \\
+\cmd{url} & breaks after punctuation only, so a long segment carrying none stays
+  one unbreakable token \\
 \cmd{CDossierLink} & may break after any character, with no inserted hyphen \\
 \bottomrule
 \end{longtable}
@@ -1850,7 +1933,8 @@ character. The extension is local: the contact line keeps the punctuation-only
 breaks it was calibrated with. The bibliography sets break points of its own
 (section~\ref{sec:biblatex}).
 
-The argument is read as ordinary text (section~\ref{sec:escaping}). A query string is
+The argument is read as ordinary text (section~\ref{sec:escaping}). A query
+string is
 the common case:
 
 \begin{latexcode}
@@ -2061,9 +2145,12 @@ needs to be called; the derived values are applied automatically at
 \textbf{PDF field} & \textbf{Derived from} & \textbf{Value} \\
 \midrule
 \endhead
-\texttt{/Title} & \key{name} & \texttt{Resume – <name>}, \texttt{Cover Letter – <name>}, \texttt{Curriculum Vitae – <name>}, \texttt{Academic Cover Letter – <name>}, or the statement's title \\
+\texttt{/Title} & \key{name} & \texttt{Resume – <name>}, \texttt{Cover Letter –
+  <name>}, \texttt{Curriculum Vitae – <name>}, \texttt{Academic Cover Letter –
+  <name>}, or the statement's title \\
 \texttt{/Author} & \key{name} & \texttt{<name>} \\
-\texttt{/Lang} & \key{language} & the declared language tag, or \texttt{en} when none is declared \\
+\texttt{/Lang} & \key{language} & the declared language tag, or \texttt{en} when
+  none is declared \\
 \bottomrule
 \end{longtable}
 
@@ -2281,11 +2368,15 @@ All four classes use the same page-furniture policy. Under
 Under \opt{medium=screen}, the default, neither is emitted, on any page and at
 any page count.
 
+Two page styles carry the furniture under \opt{medium=print}:
+\texttt{cdossierfurniturefirst} on page one, and \texttt{cdossierfurniture} on
+every later page.
+
 Furniture uses the sans-serif furniture step of the calibrated type scale,
-\cmd{CDossierSizeFurniture}, and the monochrome text token. It stays print-safe and is marked as a layout
-artifact when tagged output is active. Which furniture is emitted is the only
-user-configurable part of the policy; its typography, wording, and placement are
-not.
+\cmd{CDossierSizeFurniture}, and the monochrome text token. It stays print-safe
+and is marked as a layout artifact when tagged output is active. Which furniture
+is emitted is the only user-configurable part of the policy; its typography,
+wording, and placement are not.
 
 The header and the folio sit in the vertical centre of the top and bottom
 margins respectively, at every \opt{fontsize} $\times$ \opt{margin} combination
@@ -2320,7 +2411,8 @@ item, and \cmd{clubpenalty} and \cmd{widowpenalty} refuse to split a longer item
 so as to strand one of its lines.
 
 Counting bullets instead would make an entry of three or fewer bullets
-unbreakable, because a list of $n$ items has its interior boundaries before items
+unbreakable, because a list of $n$ items has its interior boundaries before
+items
 $2$ to $n$: at $n = 3$ the two guarded boundaries are every one of them. Such an
 entry moves to the next page whole however little room it lacks, and the hole it
 leaves grows with its bullets rather than with what is missing.
@@ -2333,7 +2425,8 @@ normally rather than overflowing.
 \label{sec:keep-penalties}
 \since{1.0.0}
 
-The resume and CV state the entry and list rules with three named penalties. Each
+The resume and CV state the entry and list rules with three named penalties.
+Each
 is read when the boundary it guards is set, so a document that sets one changes
 every boundary set after the assignment.
 
@@ -2354,7 +2447,8 @@ every boundary set after the assignment.
 \end{longtable}
 
 \texttt{10000} forbids the break, and a value below it does not.
-\cmd{CDossierListInteriorPenalty} is deliberately below it, so a list longer than
+\cmd{CDossierListInteriorPenalty} is deliberately below it, so a list longer
+than
 a page can still break somewhere in its middle.
 
 When a subsection heading lacks the room its bound below requires, the class
@@ -2395,7 +2489,9 @@ such as a table, and a heading it moves can then leave that much more of the
 page empty:
 
 \begin{latexcode}
+\ExplSyntaxOn
 \int_set:Nn \CDossierSectionNeedLines { 12 }
+\ExplSyntaxOff
 \end{latexcode}
 
 It is a count of lines rather than a dimension, because it is a statement about
@@ -2435,7 +2531,8 @@ a page can still break inside an over-long paragraph rather than overflow.
 
 These tokens are \textbf{booleans, not dials}. Under \cmd{raggedbottom} a page
 being built carries no stretch, so every break candidate short of the goal
-scores the worst possible badness; all candidates tie, the page builder keeps the
+scores the worst possible badness; all candidates tie, the page builder keeps
+the
 last one that fits, and the penalty's magnitude never enters the comparison.
 Only a value of \texttt{10000} or more changes anything, by removing the
 breakpoint from consideration altogether. Measured across every letter and
@@ -2463,7 +2560,8 @@ command again, in the preamble:
 \end{latexcode}
 
 The preamble matters for \cmd{clubpenalty}: \LaTeX{} records its value at
-\cmd{begin}\texttt{\{document\}}, and its list items, its sectioning, and the paragraph
+\cmd{begin}\texttt{\{document\}}, and its list items, its sectioning, and the
+paragraph
 that follows a list all restore that recorded value, so a call in the document
 body does not last.
 
@@ -2557,8 +2655,6 @@ them in mind is the usual reason an override appears to do nothing.
         yourself.
 \end{itemize}
 
-The calibrated \emph{values} are not stable API before \texttt{v1.0.0}; the
-token names and the boundaries they own are.
 
 \subsection{Dimensions}
 \label{sec:dimensions}
@@ -2595,7 +2691,8 @@ read, which decides whether setting one does anything. Their values at each
 The class reads them while it loads, to derive every spacing token,
 \cmd{CDossierRuleThickness}, \cmd{CDossierListLabelSep}, and
 \cmd{CDossierEmergencyStretch}, and some code reads them again later: the
-section and subsection bounds (section~\ref{sec:pagination}) measure in body leading
+section and subsection bounds (section~\ref{sec:pagination}) measure in body
+leading
 each time a heading is placed, and at \opt{11pt} the body font reads both each
 time it is selected. An assignment after \cmd{documentclass} therefore reaches
 some readers and not others, which ones depends on \opt{fontsize}, and the
@@ -2612,7 +2709,8 @@ To change the margins, use \opt{margin}, or call \cmd{geometry} as the
 \cmd{CDossierRuleThickness} and \cmd{CDossierListLabelSep} are read where they
 are used: the rule thickness each time a rule is drawn, and the label
 separation each time a \env{CDossierItemize} begins or \cmd{printbibliography}
-runs (section~\ref{sec:biblatex}). Setting either one changes everything set after
+runs (section~\ref{sec:biblatex}). Setting either one changes everything set
+after
 the assignment:
 
 \begin{latexcode}
@@ -2649,8 +2747,7 @@ a paragraph never reaches.
 \label{sec:token-values}
 
 The three tables below state what the type scale, the spacing tokens, and the
-dimensions resolve to at each \opt{fontsize}, in points. The values are not
-stable API before \texttt{v1.0.0}.
+dimensions resolve to at each \opt{fontsize}, in points.
 
 \subsubsection{Type scale}
 \label{sec:type-scale}
@@ -2664,16 +2761,22 @@ three scales rather than three separately tuned designs.
 {\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}L{0.22\textwidth}lrrrr@{}}
 \toprule
-\textbf{Role} & \textbf{Selector} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} & \opt{12pt} \\
+\textbf{Role} & \textbf{Selector} & \textbf{Ratio} & \opt{10pt} & \opt{11pt} &
+  \opt{12pt} \\
 \midrule
 \endhead
 Name & \cmd{CDossierSizeName} & 1.90 & 19 / 21 & 21 / 23 & 23 / 25 \\
-Document title & \cmd{CDossierSizeDocumentTitle} & 1.50 & 15 / 17 & 16 / 18 & 18 / 20 \\
-Headline, subtitle & \cmd{CDossierSizeHeadline} & 1.20 & 12 / 14 & 13 / 15 & 14 / 16 \\
-Section heading & \cmd{CDossierSizeSection} & 1.12 & 11 / 13 & 12 / 14 & 13 / 15 \\
-Entry title, body, bullets, dates & \cmd{CDossierSizeBody} & 1.00 & 10 / 12 & 11 / 13.6 & 12 / 14.5 \\
+Document title & \cmd{CDossierSizeDocumentTitle} & 1.50 & 15 / 17 & 16 / 18 & 18
+  / 20 \\
+Headline, subtitle & \cmd{CDossierSizeHeadline} & 1.20 & 12 / 14 & 13 / 15 & 14
+  / 16 \\
+Section heading & \cmd{CDossierSizeSection} & 1.12 & 11 / 13 & 12 / 14 & 13 / 15
+  \\
+Entry title, body, bullets, dates & \cmd{CDossierSizeBody} & 1.00 & 10 / 12 & 11
+  / 13.6 & 12 / 14.5 \\
 Contact line & \cmd{CDossierSizeSmall} & 0.92 & 9 / 11 & 10 / 12 & 11 / 13 \\
-Running header, folio & \cmd{CDossierSizeFurniture} & 0.85 & 8 / 10 & 9 / 11 & 10 / 12 \\
+Running header, folio & \cmd{CDossierSizeFurniture} & 0.85 & 8 / 10 & 9 / 11 &
+  10 / 12 \\
 \bottomrule
 \end{longtable}}
 
@@ -2732,7 +2835,8 @@ retaining a small, inspectable spacing vocabulary.
 \cmd{CDossierRuleThickness} & 0.04 $\times$ body size & 0.4 & 0.44 & 0.48 \\
 \cmd{CDossierListLabelSep} & 0.50 $\times$ body size & 5.0 & 5.5 & 6.0 \\
 \cmd{CDossierEmergencyStretch} & 2.00 $\times$ body size & 20 & 22 & 24 \\
-\cmd{CDossierFurnitureLeading} & leading of \cmd{CDossierSizeFurniture} & 10 & 11 & 12 \\
+\cmd{CDossierFurnitureLeading} & leading of \cmd{CDossierSizeFurniture} & 10 &
+  11 & 12 \\
 \bottomrule
 \end{longtable}}
 
@@ -2777,12 +2881,12 @@ the other.
 \cmd{CDossierMutedStyle} is published by the components package and
 \cmd{CDossierLinkStyle} by the links package, rather than the typography
 package, because each resolves to something the typography package does not
-own --- a colour and a rule respectively. Both are available in every document class. A document that wants
-a different link affordance redefines \cmd{CDossierLinkStyle}.
-
-Their visual definitions may evolve before \texttt{v1.0.0}.
+own --- a colour and a rule respectively. Both are available in every document
+class. A document that wants a different link affordance redefines
+\cmd{CDossierLinkStyle}.
 
 \subsection{Colour}
+\label{sec:colour}
 \since{1.0.0}
 
 The monochrome theme exposes three semantic tokens:
@@ -2798,8 +2902,11 @@ the WCAG 2.1 relative-luminance formula. It is what \opt{muted=gray} and
 \opt{muted=both} render de-emphasised runs in; under \opt{muted=plain} or
 \opt{muted=italic} nothing uses it.
 
-Do not rely on the underlying colour names or values as stable API before
-\texttt{v1.0.0}.
+Each token selects a colour that \textsf{xcolor} knows by name:
+\texttt{cdossier-text}, \texttt{cdossier-muted}, and \texttt{cdossier-rule}. A
+fourth name, \texttt{cdossier-link}, is the colour \textsf{hyperref} gives
+links;
+it is black, like the text.
 
 \section{Keeping your text extractable}
 \label{sec:extractable}
@@ -2912,20 +3019,57 @@ screen-reader-unverified.
 
 Compilation stops for:
 
+% Each `% msg:' comment names the message its item describes, as declared in
+% the Work, so the two lists can be compared mechanically.
 \begin{itemize}
+  % msg: engine
   \item use under an unsupported engine;
-  \item an unsupported class-option value;
-  \item a missing required \key{name} when rendering identity content;
-  \item an unknown public field or label name;
+  % msg: missing-dependency
+  \item loading \file{careerdossier-biblatex} when BibLaTeX is unavailable;
+  % msg: unknown-option
+  \item an option the class does not have;
+  % msg: unknown-fontsize unknown-margin unknown-paper unknown-bodyfont
+  % msg: unknown-medium unknown-muted unknown-entrymeta unknown-family
+  % msg: unknown-type
+  \item an unsupported value of a class option;
+  % msg: unknown-key unknown-field unknown-field-expandable
+  \item an unknown \cmd{CDossierSetup} key, or an unknown field name given to a
+        command that prints or reads a profile field;
+  % msg: missing-name
+  \item a missing \key{name} when rendering identity content;
+  % msg: missing-field
+  \item a missing \key{email} in a statement, or a missing \key{website} in an
+        artist statement;
+  % msg: language-shape
+  \item a \key{language} value that is not a language tag;
+  % msg: contact-item-too-wide
+  \item a contact field wider than the contact line;
+  % msg: link-markup
+  \item formatting, a nested link, or another command inside a link's address;
+  % msg: headerline-outside-stack
+  \item a \cmd{CDossierHeaderLine} with no \cmd{CDossierHeaderBegin} before it;
+  % msg: unknown-section-key
+  \item an unknown \cmd{CDossierSection} key, which in a statement is any key;
+  % msg: unknown-entry-key entry-missing-title
+  \item an unknown \env{CDossierEntry} key, or an entry with no \key{title};
+  % msg: unknown-meta-key
+  \item an unknown \cmd{CDossierLetterSetup} or \cmd{CDossierStatementSetup}
+        key;
+  % msg: publication-outside-list
   \item a manual publication used outside \env{CDossierPublications};
+  % msg: publication-missing-field
   \item a manual publication missing \key{authors} or \key{title};
+  % msg: unknown-publication-key unknown-publications-key unknown-highlight-key
   \item an unknown manual-publication, publication-list, or preferred-author
         key;
+  % msg: unknown-numbering
   \item an unsupported \key{numbering} value;
-  \item a preferred-author declaration missing \key{family} or \key{given};
-  \item loading \file{careerdossier-biblatex} when BibLaTeX is unavailable;
-  \item malformed key-value input that cannot be interpreted safely.
+  % msg: missing-highlight-key
+  \item a preferred-author declaration missing \key{family} or \key{given}.
 \end{itemize}
+
+A key given without the value it needs stops with \LaTeX's own key-value error
+rather than one of these.
 
 A missing-BibLaTeX diagnostic names BibLaTeX and Biber, recommends building with
 latexmk after installation, and points to \env{CDossierPublications} as the
@@ -2934,11 +3078,29 @@ standard toolchain rather than by a separate preflight.
 
 \subsection{Warnings}
 
-Warnings are raised for an unusually long contact field, a URL that cannot be
-normalized, an \key{orcid} value that does not have the shape of an ORCID iD,
-metadata overwritten by a later setup call, fields accepted but not displayed by
-the active class, and links degraded to plain text because \textsf{hyperref} is
-absent. Each explains the likely effect and the corrective action.
+A warning leaves the document building. Warnings are raised for:
+
+\begin{itemize}
+  % msg: overwrite
+  \item a profile field set again by a later \cmd{CDossierSetup}, which
+        overwrites it;
+  % msg: orcid-shape
+  \item an \key{orcid} value that does not have the shape of an ORCID iD;
+  % msg: language-not-used
+  \item a profile \key{language} that differs from the one
+        \cmd{DocumentMetadata} declares, which the PDF then uses;
+  % msg: link-target-space
+  \item a space inside a link's address, which is removed;
+  % msg: links-inert
+  \item links degraded to plain text because \textsf{hyperref} is absent, which
+        no CareerDossierTeX class allows;
+  % msg: unmatched-highlight
+  \item a \cmd{CDossierHighlightAuthor} name that matches no name in the
+        bibliography;
+  % msg: list-rerun publication-label-rerun
+  \item page breaks in bullet lists, or label widths in a publication list,
+        that need another run to settle.
+\end{itemize}
 
 \section{Troubleshooting}
 \label{sec:troubleshooting}
@@ -3006,13 +3168,15 @@ luaotfload-tool --update --force
 
 A build that runs somewhere with a read-only home directory, such as a
 container or a sandbox, shows the same symptoms; there, set
-\texttt{TEXMFCACHE} and \texttt{TEXMFVAR} to a directory the build can write. The first build after an installation or an update
+\texttt{TEXMFCACHE} and \texttt{TEXMFVAR} to a directory the build can write.
+The first build after an installation or an update
 is slow while the cache is filled, which is normal.
 
 \subsection{The bibliography is empty}
 
 This applies only to a document that loads \file{careerdossier-biblatex}
-(section~\ref{sec:biblatex}). The document compiles, the publications are missing,
+(section~\ref{sec:biblatex}). The document compiles, the publications are
+missing,
 and the log says:
 
 \begin{plaincode}
@@ -3341,7 +3505,7 @@ and is now an error too. \cmd{MakeCDossierHeader},
 \subsubsection{A key on the statement's \cmd{CDossierSection} is an error}
 
 \textbf{A statement that passes a key to \cmd{CDossierSection} now stops with
-an error.} \opt{careerdossier-statement} gives \cmd{CDossierSection} the
+an error.} \file{careerdossier-statement} gives \cmd{CDossierSection} the
 signature the resume and CV use, an optional key list followed by the title,
 and supports no key in it. Until now the class read \texttt{[} as the title and
 printed the rest of the option as body text, and the build succeeded. A key
@@ -3363,9 +3527,9 @@ edit and renders as before. Remove the key:
 No source edit is required unless a document called \cmd{CDossierLinkColor}
 directly --- no CareerDossierTeX component, class, or example ever did. Such a
 document now stops with an undefined-control-sequence error. No document
-reflows, and links keep their colour: \opt{hyperref} still reads the colour name
-\opt{cdossier-link}. \cmd{CDossierTextColor} replaces the command with no
-visual change: both were \texttt{gray 0}.
+reflows, and links keep their colour: \textsf{hyperref} still reads the colour
+name \texttt{cdossier-link}. \cmd{CDossierTextColor} replaces the command with
+no visual change: both were \texttt{gray 0}.
 
 \begin{latexcode}
 % Before
@@ -3446,10 +3610,8 @@ be printed restores the previous output with one option:
 \documentclass[medium=print]{careerdossier-resume}
 \end{latexcode}
 
-The same one-word addition restores it in \opt{careerdossier-cv},
-\opt{careerdossier-letter}, and \opt{careerdossier-statement}, and a document
-that loads \opt{careerdossier-components} without a class passes the same option
-to the package.
+The same one-word addition restores it in \file{careerdossier-cv},
+\file{careerdossier-letter}, and \file{careerdossier-statement}.
 
 \subsubsection{More white below a resume or CV section rule}
 
@@ -3477,7 +3639,7 @@ To restore the previous gap, set the token after \cmd{documentclass}:
 \subsubsection{The resume \texttt{/Title} and running page label are spelled
 \texttt{Resume}}
 
-\opt{careerdossier-resume} spelled the document type in its PDF
+\file{careerdossier-resume} spelled the document type in its PDF
 \texttt{/Title} and in the running page label with an acute accent on both
 vowels. Both strings are now \texttt{Resume}, in ASCII.
 
@@ -3501,7 +3663,8 @@ same way.
 
 \subsubsection{The gap below the header stack no longer adds \cmd{parskip}}
 
-In \opt{careerdossier-letter} and \opt{careerdossier-statement}, the first body
+In \file{careerdossier-letter} and \file{careerdossier-statement}, the first
+body
 paragraph added the document-wide \cmd{parskip} on top of the token below the
 header stack. That boundary now subtracts \cmd{parskip} as the boundaries
 between header lines already did (section~\ref{sec:upgrade-header-parskip}), so
@@ -3602,16 +3765,16 @@ it:
 \documentclass[muted=italic]{careerdossier-resume}
 \end{latexcode}
 
-The same one-word addition restores it in \opt{careerdossier-cv},
-\opt{careerdossier-letter}, and \opt{careerdossier-statement}. Why \opt{plain}
+The same one-word addition restores it in \file{careerdossier-cv},
+\file{careerdossier-letter}, and \file{careerdossier-statement}. Why \opt{plain}
 is the default is in section~\ref{sec:muted}.
 
 \subsubsection{\cmd{CDossierMutedStyle} is published by
-\opt{careerdossier-components}}
+\file{careerdossier-components}}
 
 No source edit is required in any document that uses a CareerDossierTeX class.
-The role that \opt{careerdossier-typography} used to fix at \cmd{rmfamily}
-\cmd{itshape} is now defined by \opt{careerdossier-components}, which every
+The role that \file{careerdossier-typography} used to fix at \cmd{rmfamily}
+\cmd{itshape} is now defined by \file{careerdossier-components}, which every
 class loads. Only a document that loads the typography package on its own
 changes:
 
@@ -3711,7 +3874,8 @@ No source edit is required. The header block now zeroes \cmd{parskip} for its
 own scope, so the paragraph gap no longer lands in every header boundary.
 
 \textbf{Letters and statements reflow.} Each header boundary tightens by 0.50
-of a line, which is 7.25\,pt at \opt{fontsize=12pt}. No example changes page count.
+of a line, which is 7.25\,pt at \opt{fontsize=12pt}. No example changes page
+count.
 Resume and CV are unaffected.
 
 To keep the previous spacing, add the 0.50 of a line back after
@@ -3804,7 +3968,7 @@ set both when overriding the list edge as a whole.
 \CDossierRecordListEdgeBelowSkip   % the gap below a list
 \end{latexcode}
 
-\subsubsection{\cmd{CDossierProseParSkip} split for \opt{careerdossier-letter}}
+\subsubsection{\cmd{CDossierProseParSkip} split for \file{careerdossier-letter}}
 
 \begin{latexcode}
 % Before
@@ -3837,22 +4001,14 @@ styled, and set all three when styling every class from one shared preamble.
 \CDossierLetterHeaderBelowSkip   % careerdossier-letter
 \end{latexcode}
 
-\subsubsection{\opt{careerdossier-tokens} no longer reads global
+\subsubsection{\file{careerdossier-tokens} no longer reads global
 \cmd{documentclass} options}
 
-This affects only a document that loads \opt{careerdossier-tokens} directly
-under some other class \emph{and} passes \opt{fontsize=} or \opt{margin=} to
-that class; no CareerDossierTeX class or example does.
-
-\begin{latexcode}
-% Before
-\documentclass[fontsize=10pt]{article}   % some non-CareerDossierTeX class
-\usepackage{careerdossier-tokens}        % picked `fontsize' up from above
-
-% After
-\documentclass{article}
-\usepackage[fontsize=10pt]{careerdossier-tokens}
-\end{latexcode}
+This affects only a document that loaded \file{careerdossier-tokens} under some
+other class \emph{and} passed \opt{fontsize=} or \opt{margin=} to that class,
+which the package used to read; no CareerDossierTeX class or example did. The
+package's own options are internal (section~\ref{sec:package-options}), so set
+the size and margin on a CareerDossierTeX class instead.
 
 \subsubsection{Three class-to-package primitives made private}
 
@@ -3920,7 +4076,7 @@ exactly to both new presets; choose the closest preset and review the result.
 
 For dimensions beyond the two supported presets, call \cmd{geometry} after
 \cmd{documentclass}. The classes already load the package through
-\opt{careerdossier-tokens}:
+\file{careerdossier-tokens}:
 
 \begin{latexcode}
 \documentclass[margin=normal]{careerdossier-letter}
@@ -3949,9 +4105,10 @@ statement sources require no edit, but their header spacing, line breaks, and
 pagination should be reviewed.
 
 Statement headings change with them. \cmd{section*} and \cmd{subsection*} were
-\opt{article}'s: \cmd{Large} --- 17.28\,pt under this class's 12\,pt default,
+\textsf{article}'s: \cmd{Large} --- 17.28\,pt under this class's 12\,pt default,
 outside the project's type scale --- set in whichever family \opt{bodyfont}
-selected, with \opt{article}'s own display skips. They now use the shared sans
+selected, with \textsf{article}'s own display skips. They now use the shared
+sans
 heading role, the \cmd{CDossierSizeSection} and \cmd{CDossierSizeBody} steps,
 and the prose heading rhythm, so a statement heading matches the section
 heading in every other class. Existing statements need no source edit and keep
@@ -3979,7 +4136,7 @@ build, run it twice.
 \label{sec:upgrade-v0-4-0}
 
 \texttt{v0.4.0} makes LuaLaTeX the sole supported engine. XeLaTeX and pdfLaTeX
-now stop with a fatal error from \opt{careerdossier-typography}:
+now stop with a fatal error from \file{careerdossier-typography}:
 
 \begin{plaincode}
 CareerDossierTeX requires LuaLaTeX.
@@ -4052,7 +4209,7 @@ after upgrading rather than assuming identical pagination.
 that a CV and an academic cover letter sent together look like one set.
 \textbf{No source edit is required}; only rendered output changes.
 
-Affects \opt{careerdossier-cv} and \opt{careerdossier-letter} with
+Affects \file{careerdossier-cv} and \file{careerdossier-letter} with
 \opt{family=academic}. The industry letter and the resume are
 \textbf{unaffected}: the industry letter keeps its \texttt{v0.1} empty page
 style, and the resume still prints no folio.
@@ -4124,11 +4281,18 @@ the project rather than about writing a document with it.
 \textbf{Document} & \textbf{Subject} \\
 \midrule
 \endhead
-\file{README.md} & overview, installation, a short quick start, and the standing non-goals \\
+\file{README.md} & overview, installation, a short quick start, and the standing
+  non-goals \\
 \file{CHANGELOG.md} & release history and user-visible changes \\
-\file{ARCHITECTURE.md} & module boundaries, internal design, the calibrated ratios behind the tokens, and the text-extraction and tagging rules \\
+\file{ARCHITECTURE.md} & module boundaries, internal design, the calibrated
+  ratios behind the tokens, and the text-extraction and tagging rules \\
 \file{tests/README.md} & the test suites and coverage expectations \\
+\file{examples/README.md} & what each complete example shows, and how to build a
+  copy of one \\
+\file{templates/} & one skeleton document per class, to copy and fill in; the
+  release archive ships them \\
 \file{CONTRIBUTING.md} & issue, branch, commit, and pull-request workflow \\
+\file{SECURITY.md} & how to report a vulnerability privately \\
 \bottomrule
 \end{longtable}
 

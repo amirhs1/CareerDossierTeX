@@ -422,7 +422,8 @@ differs: its `fontsize` and `margin` defaults, its own options (`family`,
 `type`, `numbering`), its `unknown-option` message, and the forwarding.
 
 The owning packages keep their own declarations, so each package still
-validates what it receives and works without a class. A value list therefore
+validates what it receives. Those package options are internal: a document sets
+them through its class, as the manual states. A value list therefore
 lives in two places, the generator and the owning package, and the option lint
 compares them (`tests/README.md`, "Option lint"). `paper` has no owning
 package: the generator is its only declaration.
