@@ -1,122 +1,55 @@
 #!/usr/bin/env bash
 # check-parallel.sh — run `make check`'s independent targets concurrently.
 #
-# WHAT THIS IS
+# It asks the Makefile which targets `check` runs, dispatches each one as its own
+# `make <target>`, and replays their captured output in the Makefile's order.
+# Every assertion is made by the suite itself. `make check-serial` dispatches the
+# same targets one at a time.
 #
-# A driver, not one more suite. It asks the Makefile which targets `check`
-# runs, dispatches each one as its own `make <target>`, and replays their
-# captured output in the Makefile's own order. Every assertion is made by the
-# suite that already made it serially; nothing here changes how a suite decides,
-# only how many of them are in flight at once.
-#
-# Since #399 this is what `make check` runs, so it is the full local run rather
-# than an opt-in alternative to it. The serial path is `make check-serial` and
-# dispatches the same targets, the Makefile's CHECK_TARGETS, one at a time.
-# Being the full run is why the proofs below are not optional decoration: they
-# are the reason a scheduled run can be believed in place of a serial one.
-#
-# WHY FOUR
-#
-# --jobs defaults to 4 because 4 is the fastest value measured green (#399):
-# serial 439 s, JOBS=2 285 s, JOBS=4 211 s, all green. JOBS=8 ran in 168-201 s
-# but failed 4 of 8 clean-tree runs, and every one of those failures was a
-# text-extraction assertion against a document that is provably correct — a
-# guard reporting present text as missing under load, which was #398 and was
-# not about the classes at all.
-#
-# #398 is closed: PR #403 made the extracted-text guards answer three states.
-# The default stays 4 all the same. Why it does, and where JOBS=8 stands since,
-# belong to the Makefile header, where JOBS is defined and defaulted; this file
-# does not restate them. A red `JOBS=4` run from a guard misreading present
-# text is a reason to reconsider this arrangement, not to retry it.
-#
-# WHY NOT `make -j`
-#
-# Three reasons, in order of how hard they are to work around:
-#
-#   1. macOS ships GNU make 3.81, which has no `--output-sync`. Under `-j` the
-#      suites interleave their output line by line and "which suite
-#      failed" stops being answerable from the transcript.
-#   2. `make -j check` would also fan out *inside* a target with
-#      sub-targets, as it did inside `examples`, whose six sub-targets all
-#      latexmk into $(EXAMPLES_BUILD_DIR), until #780 dispatched
-#      `example-test` in its place. This script dispatches each target whole.
-#   3. There is nowhere in a makefile to put the accounting assertion below.
+# The default for --jobs, and why it is 4, belong to the Makefile header, which
+# also says why this is not `make -j`. The accounting assertion below is the
+# other reason: a makefile has nowhere to put it.
 #
 # WHAT IT ASSERTS BEYOND THE SUITES
 #
-# This repository's characteristic failure is a check that reports green
-# without doing the work: a sandboxed TeX run typesets nothing and passes, a
-# stale artifact reads as evidence, `grep -q` loses a race to SIGPIPE. Running
-# the suites concurrently adds a fresh instance of that class — a worker that
-# dies before its suite ever ran leaves no failure behind, only an absence — so
-# three checks here are the substance rather than paperwork:
+# A check can report green without doing the work, and a worker that dies before
+# its suite ran leaves no failure behind, only an absence. So:
 #
 #   - ACCOUNTING. Every dispatched target must leave a result file. The run
-#     fails loudly when the number of results is not the number dispatched, and
-#     names the targets that produced none. A worker killed by the OOM killer,
-#     by a `cd` that failed, or by anything else that stops it before it can
-#     record an exit code is caught here and nowhere else.
-#   - FONT CACHE. LuaLaTeX needs to write luaotfload's font cache. Where it
-#     cannot, fontspec falls back to nullfont, every document typesets empty,
-#     and every suite passes having measured nothing. Serially the first suite
-#     pays the cache-warming cost once; under fan-out the workers race to
-#     build it at once, which is exactly when it goes wrong. So the cache is
-#     warmed by one small build before any worker starts, and that build is
-#     required to prove it typeset real glyphs.
-#   - BIBER CACHE. The same class of failure in a second tool, with a different
-#     fix. biber re-unpacks its native slice into a per-user cache on *every*
-#     invocation, so two of them sharing that cache truncate each other's
-#     binary and a different pair of the three biber targets fails each run.
-#     Warming it does not help — measured. Each worker gets its own cache
-#     instead, and one probe extraction proves biber can unpack here at all
-#     before anything is dispatched.
-#
-# `--self-test` exercises the accounting assertion, the failure path, the
-# per-worker cache isolation, the extraction verdict, the docs-only scoping,
-# and that no leftover TEST or FIXTURE reaches a sub-suite on either path,
-# against synthetic workers, synthetic logs, stub classifiers, and dry runs. It
-# compiles nothing and needs neither TeX nor biber. `make lint` runs it, which
-# is how the negative controls stay committed rather than performed once by
-# hand.
+#     fails when one did not, and names it.
+#   - FONT CACHE. One small build proves, before any worker starts, that
+#     LuaLaTeX typesets real glyphs here; see fanout_warm_fonts in
+#     tests/lib/fanout.sh.
+#   - BIBER CACHE. Each worker gets its own cache, because concurrent biber runs
+#     corrupt a shared one, and one probe extraction proves that biber can
+#     unpack here at all; see "Biber cache isolation" below.
 #
 # WHERE IT RUNS
 #
-# Written for macOS /bin/bash 3.2 as well as modern bash. No `wait -n` (bash
-# >= 4.3), no associative arrays, and no process substitution — intermediates go
-# to the scratch directory, because some sandboxed environments deny /dev/fd.
-# The worker throttle polls `jobs -rp` for the same reason the linebreak sweep
-# does; see tests/layout/sweep-linebreak-parallel.sh, which is the precedent
-# this file copies.
-#
-# It needs whatever `make check` needs. Under a restricted sandbox that means
-# the font cache has to be reachable — the committed .claude/settings.json
-# grants it for Claude Code, see CLAUDE.md — and where it is not, the font-cache
-# proof below is what fails, before any suite has had the chance to report a
-# hollow pass.
+# macOS /bin/bash 3.2 as well as modern bash: no `wait -n` (bash >= 4.3), no
+# associative arrays, and no process substitution, because some sandboxed
+# environments deny /dev/fd. It needs whatever `make check` needs.
 #
 # USAGE
 #
 #   tests/check-parallel.sh [--jobs N] [--inner-jobs N] [--full] [--list]
 #                           [--self-test]
 #
-#   --jobs       concurrent targets; default 4, for the reason under WHY FOUR
-#                above. Capped at the number of targets.
+#   --jobs       concurrent targets; default 4. Capped at the number of targets.
 #   --inner-jobs fixtures in flight inside each target; default 1, meaning each
 #                runner takes its serial path. The two layers multiply, so the
-#                process budget is --jobs x --inner-jobs; see #390 and the
-#                comment on `inner_jobs' below for why this is passed explicitly
-#                to every dispatched target rather than left to MAKEFLAGS.
+#                process budget is --jobs x --inner-jobs.
 #   --full       dispatch every target even on a docs-only change; `make check
 #                FULL=1`. Without it, a working tree whose change since the
 #                merge base with origin/main is docs-only dispatches only the
-#                Makefile's DOCS_ONLY_TARGETS; see "Docs-only scoping" below.
+#                Makefile's DOCS_ONLY_TARGETS.
 #   --list       print the full target list, before any docs-only scoping,
 #                and exit.
-#   --self-test  run the accounting, failure-path, biber-isolation,
-#                biber-extraction, docs-only scoping, and leftover-filter
-#                controls; compile
-#                nothing.
+#   --self-test  run the negative controls: the static contract between the
+#                serial and parallel paths, accounting, failure, biber cache
+#                isolation, biber extraction, docs-only scoping, and leftover
+#                filters. It compiles nothing and needs neither TeX nor biber;
+#                `make lint` runs it.
 #
 # Output lands in build/check-parallel/, which is gitignored and removed by
 # `make clean`. Each target's full stdout and stderr is kept there as
@@ -129,21 +62,13 @@ root="$(cd "$here/.." && pwd)"
 
 jobs=4
 mode=run
-# 1 when FULL=1 forces every target whatever the change touches (#603).
+# 1 when FULL=1 forces every target whatever the change touches.
 full=0
 
-# Fixtures in flight *inside* each dispatched target (#390). One, not
-# `jobs', and the default is the whole of the process budget answer.
-#
-# The two layers compose multiplicatively, and left alone they would compose
-# silently: `make check JOBS=4' puts JOBS=4 in MAKEFLAGS, every dispatched
-# `make smoke' inherits it as a command-line variable, and four targets each
-# fanning out four fixtures is sixteen LuaLaTeX processes on an eight-core
-# machine — asked for by nobody and reported by nothing. So every dispatched
-# target is given an explicit JOBS below, which overrides the inherited one, and
-# the product is bounded at `jobs' until someone raises it on purpose. Since
-# #399 that also means making `check` parallel did not multiply the process
-# budget as a side effect.
+# Fixtures in flight inside each dispatched target. The two layers multiply:
+# `make check JOBS=4` puts JOBS=4 in MAKEFLAGS, and every dispatched `make smoke`
+# would inherit it. So each target is given an explicit JOBS, and the product
+# stays at `jobs` until someone raises it on purpose.
 inner_jobs=1
 
 die() {
@@ -176,8 +101,8 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     --full=*)
-      # FULL=0 or FULL=yes would otherwise read as a request nobody made, in
-      # one direction or the other; only the documented spelling is accepted.
+      # Only the documented spelling: FULL=0 or FULL=yes would otherwise read as a
+      # request nobody made.
       die "FULL takes 1, got: ${1#--full=}"
       ;;
     --list)
@@ -189,17 +114,15 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h|--help)
-      # The header, to wherever it ends — a fixed line range would print the
-      # first line of code the next time the header grows or shrinks.
+      # The header, to wherever it ends.
       awk 'NR == 1 { next }
            /^#/    { sub(/^# ?/, ""); print; next }
                    { exit }' "$0"
       exit 0
       ;;
     *)
-      # An unrecognised option is rejected rather than ignored: a typo that
-      # silently became "run with the defaults" would report a clean run of
-      # something other than what was asked for.
+      # An unrecognized option is rejected: a typo that became "run with the
+      # defaults" would report a clean run of something else.
       die "unrecognized option: $1"
       ;;
   esac
@@ -217,13 +140,8 @@ esac
   || die "--inner-jobs takes a positive integer, got: $inner_jobs"
 
 # --------------------------------------------------------------------------
-# The target list.
-#
-# It is read from the Makefile rather than written here. `check-serial` and this
-# script therefore cannot dispatch different sets: both expand the one
-# CHECK_TARGETS variable, and `--self-test` compares what each of them would
-# actually dispatch. A hand-maintained second copy is how the annotations suite
-# once dropped out of a run that was then reported clean.
+# The target list, read from the Makefile's CHECK_TARGETS so that this script and
+# `check-serial` cannot dispatch different sets.
 
 scratch="$root/build/check-parallel"
 [ "$mode" = "self-test" ] && scratch="$root/build/check-parallel-selftest"
@@ -258,22 +176,13 @@ read_targets() {
 }
 
 # --------------------------------------------------------------------------
-# Docs-only scoping (#603).
+# Docs-only scoping.
 #
-# On a working tree whose change since the merge base with origin/main is
-# docs-only, `check` dispatches only DOCS_ONLY_TARGETS, the lint targets that
-# read the files such a change edits; no TeX suite can fail on it. The path list
-# and the git commands that collect the change live in tests/lib/docs-only.sh,
-# which CI's `changes` job calls too, so the two cannot disagree about what
-# docs-only means.
-#
-# Narrowing is opt-out and fail-safe. `--full` (`make check FULL=1`) skips the
-# classification, and every classifier status but 0 — not docs-only, could not
-# classify, or a classifier that is missing — dispatches every target. A scoped
-# run says so before dispatch and in its closing line, as a FIXTURE-scoped suite
-# run does, so its transcript cannot pass for a full one.
-#
-# `check-serial` is not scoped: it stays the always-full deterministic path.
+# The path list and the git commands that collect the change live in
+# tests/lib/docs-only.sh, which CI's `changes` job calls too. Narrowing is
+# fail-safe: every classifier status but 0 dispatches every target. A scoped run
+# says so before dispatch and in its closing line, so its transcript cannot pass
+# for a full one.
 
 classifier="$here/lib/docs-only.sh"
 docs_targets=()
@@ -346,12 +255,9 @@ report_scope() {
 }
 
 # One line naming the LuaLaTeX engine and the TeX Live it came from, so that a
-# local result can be set beside a CI one, whose `toolchain` job records the
-# same banner (#745). Printed on every run, docs-only ones included: the
-# tagging suite's fuller record appears only when that suite runs. The banner
-# is assigned before it is printed, so a missing lualatex is reported as such
-# rather than as an empty line, and `sed -n` reads to the end instead of
-# closing the pipe early.
+# local result can be set beside a CI one. The banner is assigned before it is
+# printed, so a missing lualatex is reported as such, and `sed -n` reads to the
+# end instead of closing the pipe early.
 report_toolchain() {
   local banner first
   if banner="$(lualatex --version 2>/dev/null)"; then
@@ -376,17 +282,13 @@ closing_line() {
 # Dispatch and collect.
 #
 # The throttle, the nested subshell, the ordered replay, and the accounting
-# assertion all live in tests/lib/fanout.sh, because the three suite runners
-# that fan out over their own fixtures need exactly the same four things, and a
-# second copy of them is the drift this whole arrangement exists to prevent
-# (#390). What stays here is what is specific to dispatching *targets*:
-# the batch_names/batch_cmds spelling --self-test drives, the per-worker biber
-# cache lifecycle, and the summary table.
+# assertion live in tests/lib/fanout.sh. What stays here is specific to
+# dispatching targets.
 #
 # Split in two so that --self-test can drive the collector over a batch whose
 # outcomes it chose. batch_names/batch_cmds are the input; the collector reads
 # only the result files on disk, which is what makes "a worker left no result"
-# a state it can actually observe.
+# a state it can observe.
 
 # shellcheck source=tests/lib/fanout.sh
 . "$here/lib/fanout.sh"
@@ -397,16 +299,10 @@ batch_cmds=()
 # The command one target is dispatched with. A function, so that --self-test
 # runs the command `check` runs rather than a copy of it.
 #
-# JOBS is passed explicitly, always. A command-line variable outranks the one
-# this run's own MAKEFLAGS would otherwise hand down, so the fan-out inside a
-# target is what was asked for here and never an accident of how the outer run
-# was invoked. `JOBS=1' leaves each runner on its serial path.
-#
-# FIXTURE and TEST are emptied the same way, for the same reason (#692): a
-# filter typed on `make check`'s command line lands in MAKEFLAGS, and one left
-# exported in the shell is in the environment, and either would otherwise reach
-# every dispatched suite and turn the full run into a partial one that still
-# ends "All suites passed." An explicit empty value outranks both.
+# JOBS, FIXTURE, and TEST are always passed explicitly, because a command-line
+# variable outranks one in MAKEFLAGS or the environment. Otherwise a filter left
+# in either would reach every suite, and a partial run would still end "All
+# suites passed."
 dispatch_cmd() { # <target>
   printf 'make JOBS=%s FIXTURE= TEST= %s' "$inner_jobs" "$1"
 }
@@ -418,23 +314,20 @@ run_batch() {
   n="${#batch_names[@]}"
   fanout_reset
   for (( i = 0; i < n; i++ )); do
-    # Each target runs from the repository root. The `cd` is inside the unit
-    # rather than around the dispatcher so that a failed one fails that single
-    # worker, with 127 recorded as its status, instead of the whole run.
+    # The `cd` is inside the unit so that a failed one fails that single worker
+    # instead of the whole run.
     fanout_add "${batch_names[$i]}" \
       "cd '$root' || exit 127; ${batch_cmds[$i]}" || return 1
   done
-  # Each worker gets its own biber cache, so no two of them rewrite one unpacked
-  # binary; see "Biber cache isolation" below. fanout_run applies this only
-  # where the directory exists, which is why --self-test can drive the
-  # dispatcher without preparing them.
+  # Each worker gets its own biber cache; see "Biber cache isolation" below.
+  # fanout_run applies this only where the directory exists, so --self-test need
+  # not prepare any.
   fanout_par_root="$par_root"
   fanout_verbose=1
   fanout_run "$jobs" "$scratch"
-  # Those caches are now dead weight — about 200 MB of unpacked Perl runtime
-  # each. Freed here rather than inside each worker because the accounting
-  # evidence outranks the disk: this sweep runs after every status write, and a
-  # worker that died leaves its cache for it and for the end-of-run one.
+  # Those caches are now dead weight, about 200 MB each. Freed here rather than
+  # inside each worker, so that the sweep runs after every status write and also
+  # clears a dead worker's cache.
   for (( i = 0; i < n; i++ )); do
     slot="$(fanout_slot "$i" "${batch_names[$i]}")"
     rm -rf "${par_root:?}/$slot"
@@ -460,9 +353,8 @@ collect_batch() {
   done
   printf '  logs: %s/NN-<target>.log\n' "$scratch"
 
-  # The accounting assertion. Stated as its own verdict rather than folded into
-  # the pass/fail line, because "nothing failed" and "everything ran" are
-  # different claims and only the second one is at risk here.
+  # Its own verdict, because "nothing failed" and "everything ran" are different
+  # claims.
   fanout_account targets || return 1
 
   if [ "$fanout_failed" -ne 0 ]; then
@@ -480,59 +372,34 @@ collect_batch() {
 }
 
 # --------------------------------------------------------------------------
-# Font-cache warming.
-#
-# One small build, before any worker starts, that is required to prove it
-# typeset real glyphs. Exit status alone does not prove it: an unwritable
-# luaotfload cache leaves fontspec on nullfont, and a nullfont document
-# compiles cleanly and is empty. So the log is checked for the two signatures
-# of that state as well. `grep pattern file` rather than `... | grep -q`: the
-# pipe form exits at its first match, hands the producer a SIGPIPE, and under
-# `pipefail` reports "not found" for something that is there.
-
-# The build itself, its nullfont check, and its two failure messages live in
-# tests/lib/fanout.sh, because the suite runners that fan out over their own
-# fixtures need the same proof before they do it (#390) and two copies of
-# a check against a silent failure is how one of them stops being made.
+# Font-cache warming. The build and its nullfont check live in
+# tests/lib/fanout.sh.
 warm_font_cache() { fanout_warm_fonts "$scratch"; }
 
 # --------------------------------------------------------------------------
 # Biber cache isolation.
 #
-# The same class of failure as the font cache above, in a second tool, and it
-# does not have the same fix. biber is a PAR-packed universal binary, and on
-# macOS every invocation re-extracts its native slice with `lipo` into
-# <PAR_TMPDIR>/par-<user>/cache-<hash>/thin/biber. Every invocation, not the
-# first: measured 2026-08-13, that file's inode changes on each run, so this is
-# a rewrite-every-time path and not a populate-once cache. Two biber processes
-# pointed at it therefore truncate each other's binary, and the loser reports
+# biber is a PAR-packed universal binary, and on macOS every invocation, not only
+# the first, re-extracts its native slice with `lipo` into
+# <PAR_TMPDIR>/par-<user>/cache-<hash>/thin/biber. Two biber processes pointed at
+# one cache truncate each other's binary, and the loser reports
 #
 #   lipo: can't move temporary file: …/thin/biber to …/thin/biber.lipo
 #   biber: extracting arm64 binary with lipo failed (wstatus=256)
 #
-# or, having exec'd a half-written file, `cannot execute thin binary (errno=8)`.
-# Three dispatched targets invoke biber — bibliography-test, links, and
-# example-test (through cv-bibliography) — so under fan-out they collide, a
-# different pair of them failing each run, which is what makes it read as a
-# flaky fixture rather than as infrastructure. Serial `make check` never sees it, so that path
-# was always sound; only this path needed fixing.
+# or `cannot execute thin binary (errno=8)`. Four dispatched targets invoke
+# biber: bibliography-test, links, tagging, and example-test. Under fan-out a
+# different pair of them fails each run, which reads as a flaky fixture.
 #
-# Warming the cache before dispatch is the obvious fix and is not one: measured,
-# six concurrent invocations against a fully warm shared cache failed exactly as
-# six against a cold one did. What the failure needs is not warmth but that no
-# two invocations share a cache. Each worker therefore gets its own PAR_TMPDIR —
-# six concurrent invocations, isolated, zero failures. The directories are
-# created before dispatch rather than by the workers, so a filesystem that
-# cannot hold them stops the run with one message instead of three targets
-# failing on a lipo error (#392).
+# Warming one shared cache does not help, because the rewrite happens on every
+# run. So each worker gets its own PAR_TMPDIR, created before dispatch, so that a
+# filesystem that cannot hold them stops the run with one message.
 
 par_root="$scratch/par"
 
-# Created up front, one per dispatched target, named for the slot so a stray
-# cache is attributable. Each one a biber target actually uses costs about
-# 200 MB of unpacked Perl runtime while the run is in flight — three or four of
-# them in practice, since only the biber targets unpack anything — and the whole
-# tree is removed when the run ends, as well as by `make clean`.
+# One per dispatched target, named for the slot so a stray cache is attributable.
+# Each one a biber target uses costs about 200 MB while the run is in flight; the
+# whole tree is removed when the run ends.
 prepare_par_caches() {
   local n i dir
   n="${#batch_names[@]}"
@@ -551,50 +418,44 @@ prepare_par_caches() {
 }
 
 # The verdict on one extraction, split from the invocation below so --self-test
-# can drive it over synthetic logs on a machine with no biber.
+# can drive it on a machine with no biber.
 biber_extract_verdict() { # <exit status> <log file>
   local status="$1" log="$2"
   [ -f "$log" ] || return 1
-  # The extraction failure is checked before the exit status, not after it. A
-  # tool that could not do its work can still exit 0 — which is what nullfont
-  # taught the font-cache proof above — and a probe that trusts the status
-  # proves nothing while reporting that it did.
+  # Checked before the exit status: biber can fail to unpack and still exit 0.
   grep 'lipo' "$log" > /dev/null 2>&1 && return 1
   grep 'extracting' "$log" > /dev/null 2>&1 && return 1
   [ "$status" -eq 0 ] || return 1
-  # And the positive half: the version line only prints once the packed runtime
-  # has been unpacked and run.
+  # The positive half: the version line prints only once the packed runtime has
+  # been unpacked and run.
   grep -i 'biber version' "$log" > /dev/null 2>&1 || return 1
   return 0
 }
 
-# One extraction, in its own cache, before anything is dispatched. Isolation is
-# the fix; this is the pre-flight check that biber can unpack at all here — a
-# full temp filesystem, a denied cache, or a missing lipo otherwise surfaces as
-# three targets failing deep inside latexmk with an error about a thin binary.
+# The pre-flight check that biber can unpack at all here. A full temporary
+# filesystem, a denied cache, or a missing lipo otherwise surfaces as several
+# targets failing deep inside latexmk with an error about a thin binary.
 probe_biber_extraction() {
   local dir="$par_root/probe"
   local log="$scratch/warm/biber.stdout"
   local status
   mkdir -p "$dir" "$scratch/warm" || return 1
 
-  # Absent biber is not this script's failure to report: the three targets that
-  # need it say so themselves, and the other eight need nothing from it.
+  # Absent biber is not this script's failure to report: the targets that need it
+  # say so themselves.
   if ! command -v biber > /dev/null 2>&1; then
     printf '  biber not found; skipping its extraction probe (the targets that\n'
     printf '  need it report that themselves)\n'
     return 0
   fi
 
-  # In its own cache, like the workers, rather than the shared one: what is
-  # being proved is that an unpack into a directory of this kind works here.
+  # In a cache of its own, like the workers.
   PAR_TMPDIR="$dir" biber --version > "$log" 2>&1
   status="$?"
 
   if ! biber_extract_verdict "$status" "$log"; then
-    # The probe cache is left in place here, unlike on the success path below:
-    # whatever half-unpacked state it holds is the evidence for why this
-    # failed, and the message points at it.
+    # The probe cache stays in place: its half-unpacked state is the evidence,
+    # and the message points at it.
     printf 'check-parallel: biber could not unpack itself (exit %s).\n' \
       "$status" >&2
     printf 'The four targets that need it (bibliography-test, links, tagging,\n' >&2
@@ -610,32 +471,21 @@ probe_biber_extraction() {
     return 1
   fi
 
-  # An unpacked biber is ~200 MB and this one has served its purpose; the
-  # workers each make their own.
+  # About 200 MB, and it has served its purpose.
   rm -rf "$dir"
   printf '  biber unpacks (one probe extraction, in its own cache)\n'
   return 0
 }
 
 # --------------------------------------------------------------------------
-# --self-test: the committed negative controls.
-#
-# Each covers a way the machinery above could report a clean run without one
-# having happened. None compiles anything, so this runs in the sub-second
-# `lint` slot and on the TeX-free CI lint runner.
+# --self-test: the negative controls. Each covers a way the machinery above could
+# report a clean run without one having happened. None compiles anything.
 
 self_test() {
   local fails=0 rc out
 
   printf '== static contract: the two paths dispatch one target set ==\n'
   # `check-serial`'s prerequisite list must be the variable, not a copy of it.
-  # A copy is the drift this whole arrangement exists to make impossible.
-  #
-  # This assertion used to be made about `check`. It moved here under #399, when
-  # `check` became a recipe that runs this driver and stopped having a
-  # prerequisite list to assert on — which means the target that moved out from
-  # under it is `check` itself. That is the hole the dynamic control below
-  # exists to close, and it is why this grep is no longer the load-bearing one.
   if grep -E '^check-serial:[[:space:]]+\$\(CHECK_TARGETS\)[[:space:]]' \
        "$root/Makefile" > /dev/null 2>&1; then
     printf '  ok: `check-serial` expands $(CHECK_TARGETS)\n'
@@ -646,9 +496,9 @@ self_test() {
     fails=$((fails + 1))
   fi
 
-  # And `check` must still reach the suites through this driver. Without this,
-  # `check` could be repointed at a subset — or at nothing — while every other
-  # assertion here went on passing about `check-serial`, a target nobody runs.
+  # And `check` must still reach the suites through this driver. Otherwise it
+  # could be repointed at a subset while the assertions about `check-serial` went
+  # on passing.
   local gate_recipe
   gate_recipe="$(awk '/^check:/ { found = 1; next }
                       found && /^\t/ { print; next }
@@ -671,23 +521,14 @@ self_test() {
     fails=$((fails + 1))
   fi
 
-  # The dynamic half, and the one that holds the *gate* to account. Everything
-  # above is about how the two paths are spelled; this compares what each of
-  # them would actually dispatch. `make -p` prints make's own expanded rule
-  # database, so the serial list is read from make rather than from the
-  # Makefile's text, and `make check-targets` is the exact command this driver
-  # runs to build the parallel one.
-  #
-  # It is here because "by construction" was the reasoning that let the
-  # annotations suite drop out of a reported-clean run. A `check-targets` recipe
-  # rewritten to print a hand-written list would satisfy every static assertion
-  # above — the variable is still there, `check` still runs this driver — and
-  # still hand `check` a different suite set than the serial path has. Only a
-  # comparison of outcomes catches that, so this control fails for any way the
-  # two disagree rather than for the two spellings anticipated here.
+  # The dynamic half: what each path would actually dispatch. `make -p` prints
+  # make's own expanded rule database, so the serial list is read from make, and
+  # `make check-targets` is the command this driver runs to build the parallel
+  # one. A `check-targets` recipe rewritten to print a hand-written list would
+  # satisfy every static assertion above; only comparing the outcomes catches it.
   local serial_list="$scratch/serial-prereqs.txt"
   local driver_list="$scratch/driver-targets.txt"
-  # GNU make 4 also prints check-serial's target-specific variables (#692) as
+  # GNU make 4 also prints check-serial's target-specific variables as
   # `check-serial: override TEST := ` lines; a prerequisite name never holds
   # `=`, so those lines are dropped before the rule line is read.
   (cd "$root" && make -pn check-serial 2>/dev/null) \
@@ -763,10 +604,9 @@ self_test() {
   fi
 
   printf '\n== control 3: a worker that leaves no result must fail the run ==\n'
-  # The one failure parallelism adds that no suite can report on its own: the
-  # worker never ran the suite, so there is no failure to find — only an
-  # absence. Simulated by removing the result the collector would have read,
-  # which is precisely the state a killed worker leaves behind.
+  # The one failure parallelism adds that no suite can report: the worker never
+  # ran the suite. Removing the result file is the state a killed worker leaves
+  # behind.
   rm -f "$scratch"/*.status "$scratch"/*.log
   batch_names=(alpha beta gamma)
   batch_cmds=("printf 'alpha ran\\n'" "printf 'beta ran\\n'" "printf 'gamma ran\\n'")
@@ -785,10 +625,8 @@ self_test() {
   fi
 
   printf '\n== control 4: every worker must get its own biber cache ==\n'
-  # The fix for the biber race is that no two workers share a PAR cache, and a
-  # fix that quietly stopped being applied would restore a failure that reads
-  # as a flaky fixture. So the workers are asked what they were given. No biber
-  # here: the assertion is about the environment the dispatcher hands out.
+  # The workers are asked what they were given. No biber here: the assertion is
+  # about the environment the dispatcher hands out.
   rm -f "$scratch"/*.status "$scratch"/*.log
   batch_names=(alpha beta gamma)
   batch_cmds=('printf "%s\n" "$PAR_TMPDIR"' 'printf "%s\n" "$PAR_TMPDIR"' \
@@ -817,10 +655,9 @@ self_test() {
   fi
 
   printf '\n== control 5: a biber extraction that unpacked nothing must refuse ==\n'
-  # Driven over synthetic logs so this stays in the sub-second lint slot and
-  # runs where there is no biber. The second case is the substantive one: the
-  # extraction can fail while the invocation still exits 0, and a probe that
-  # reads only the status would dispatch on a broken toolchain.
+  # Driven over synthetic logs, so it runs where there is no biber. The second
+  # case is the substantive one: the extraction can fail while the invocation
+  # still exits 0.
   local cold="$scratch/biber-cold.log" warm="$scratch/biber-warm.log"
   {
     printf "lipo: can't move temporary file: "
@@ -862,11 +699,9 @@ self_test() {
 
   printf '\n== control 6: only a docs-only change narrows check (#603) ==\n'
   # The scoped path is the one way this driver can dispatch fewer targets than
-  # `make check-serial` would, on purpose. So the narrowing is pinned from both
-  # sides: what it narrows to, and that nothing but a docs-only verdict, with no
-  # override, narrows at all. A classifier that fails or cannot be found must
-  # run everything; a run that dispatched the lints after a failed
-  # classification would print a clean gate having read no TeX.
+  # `make check-serial`. So the narrowing is pinned from both sides: what it
+  # narrows to, and that nothing but a docs-only verdict, with no override,
+  # narrows at all.
   #
   # Static half: the subset is read from make, as the full list is.
   local full_list=() t d in_full pos last_pos subset_ok=1
@@ -1001,12 +836,10 @@ self_test() {
   targets=(${full_list[@]+"${full_list[@]}"})
 
   printf '\n== control 7: a leftover TEST or FIXTURE never narrows check (#692) ==\n'
-  # `make smoke FIXTURE=<pattern>` and `make regression TEST=<name>` scope one
-  # suite. Left in the shell, or typed on `make check`'s command line, the same
-  # variables used to reach every sub-suite of `check`, which then ended
-  # "All suites passed." over a partial run. The runners read the filters only
-  # as arguments make expands, so a dry run shows exactly what each sub-suite
-  # would receive: a sentinel filter must appear in none of it.
+  # A TEST or FIXTURE left in the shell, or typed on `make check`'s command line,
+  # must reach no sub-suite. The runners read the filters only as arguments make
+  # expands, so a dry run shows what each would receive: a sentinel filter must
+  # appear in none of it.
   #
   # Each probe clears the filters and MAKEFLAGS first, so a lint run that is
   # itself inside a filtered make tests these routes and not that one.
@@ -1126,10 +959,8 @@ for target in ${targets[@]+"${targets[@]}"}; do
   batch_cmds+=("$(dispatch_cmd "$target")")
 done
 
-# The two tool proofs guard LuaLaTeX and biber runs. DOCS_ONLY_TARGETS compiles
-# no LaTeX and runs no biber — the Makefile comment on that variable makes it a
-# condition of joining the list — so a scoped run skips them rather than paying
-# for a build none of its targets makes.
+# The two tool proofs guard LuaLaTeX and biber runs. DOCS_ONLY_TARGETS has
+# neither, by the condition the Makefile sets on it, so a scoped run skips them.
 if [ "$scope" != docs-only ]; then
   warm_font_cache || exit 1
 fi
@@ -1145,9 +976,8 @@ run_batch
 collect_batch
 verdict="$?"
 
-# The per-worker biber caches are ~200 MB each and hold nothing reviewable — an
-# unpacked Perl runtime and a thinned binary. The logs above are the evidence
-# worth keeping, so drop the caches whichever way the run went.
+# Drop the per-worker biber caches, about 200 MB each, whichever way the run
+# went. The logs are the evidence worth keeping.
 rm -rf "$par_root"
 
 printf '\n  wall clock: %ss\n' "$((SECONDS - started))"
