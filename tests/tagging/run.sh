@@ -30,7 +30,7 @@
 # Screen-reader review (VoiceOver, NVDA) stays manual and is NOT run here; see
 # tests/README.md "Screen-reader reading-order checks".
 #
-# Scope: these fixtures validate four named artifacts. Passing them is not a
+# Scope: these fixtures validate named artifacts only. Passing them is not a
 # PDF/UA, WCAG, accessibility, or ATS conformance claim for arbitrary user
 # documents.
 #
@@ -39,7 +39,8 @@
 # notice when unavailable, and the closing summary lists exactly which gates
 # did not run.
 #
-# Regenerate extraction baselines intentionally with:  ./run.sh --update
+# Regenerate the extraction and structure-text baselines intentionally with:
+#   ./run.sh --update
 #
 # Usage:
 #   ./run.sh                    every fixture group — the full suite (CI adds --jobs N)
@@ -57,8 +58,8 @@
 # veraPDF verdict describes the same output the structural checks assert on.
 # check_untagged and check_visual_equivalence are claims about the *pair*, so a
 # selection that could separate the members would let a run assert less than it
-# appears to. Twelve groups are backed by 37 .tex files for that reason, which
-# is also why tests/lint/run-fixture-filter.sh cannot hold this suite to the
+# appears to. `--list' prints the groups. Several files back one group, which
+# is why tests/lint/run-fixture-filter.sh cannot hold this suite to the
 # name-per-file universe check it applies to the other four.
 set -uo pipefail
 
@@ -237,17 +238,13 @@ fi
 # veraPDF is the one gate here that runs on a JVM, and the JVM does not read
 # $TMPDIR: on Darwin it asks confstr(_CS_DARWIN_USER_TEMP_DIR) for the per-user
 # temp directory directly. Under a restricted sandbox that directory is denied,
-# and veraPDF dies in its own static initialiser before validating anything:
+# and veraPDF dies in its own static initializer before validating anything:
 #
 #   Caused by: java.nio.file.FileSystemException:
 #     /var/folders/…/T/7478532095515290837: Operation not permitted
 #
-# Every `verapdf` call below then fails, and the runner reports each fixture as
-# `failed veraPDF UA-2 validation` — eleven validation verdicts from a validator
-# that never started, which is this repository's characteristic failure wearing
-# its other face: not a hollow pass but a hollow failure. Point the JVM at the
-# temp directory the rest of this suite already uses ($work is under it), so the
-# verdicts come from a validator that ran.
+# Every UA-2 check below then fails with no verdict. Point the JVM at the temp
+# directory the rest of this suite already uses ($work is under it).
 #
 # Appended rather than assigned, so a caller's own _JAVA_OPTIONS survives; the
 # JVM applies the last occurrence of a repeated -D. It splits the variable on
@@ -726,7 +723,7 @@ check_page_two_artifact_stream() { # <base> [<expected text artifacts>]
   fi
 }
 
-# Tagged + labelled contact line (#125).
+# Tagged + labeled contact line (#125).
 #
 # The contract in careerdossier-components.sty is that a contact label and an
 # unlinked contact value are meaningful content that must reach the structure
@@ -964,27 +961,17 @@ check_structure_text_inline_joins() {
 
 # No layout artifact inside one structure element's content (#759).
 #
-# In the #274 VoiceOver pass, the statement's application line was the one
-# place a ` | ' marked /Artifact<</Type /Layout>> was announced, as "vertical
-# line". It was also the one place a single `text' element owned the content on
-# both sides of it; on the contact line every separator falls between two
-# elements and none was announced. veraPDF, the extraction matrix, and
-# check_structure_text above all passed both lines alike:
-# each reads marked content, and none asks which element owns the content
-# around an artifact. artifact-straddle.pl asks exactly that and prints one
-# line per text-bearing layout artifact whose neighbouring runs on both sides
-# belong to one element.
+# A screen reader can announce a layout artifact that sits inside one element's
+# content. veraPDF, the extraction matrix, and check_structure_text do not see
+# it: each reads marked content, and none asks which element owns the content
+# around an artifact. artifact-straddle.pl prints one line per text-bearing
+# layout artifact whose nearest runs on both sides belong to one element; its
+# header says what is known about when one is announced.
 #
 # A property check with no reference value: the expected output is empty.
 #
-# It runs for the five profiles and for the three entrymeta groups. In those
-# groups it flagged every entry heading with a join, because one `text'
-# element held the whole heading line. On 2026-11-20 the maintainer listened
-# to those PDFs with VoiceOver (#767): it announced "vertical line" at every
-# `inline' separator, and said nothing at any `leader' fill, though both sat
-# inside one element alike. So the structure this check rejects is not always
-# heard; it is what made the separator heard. Each heading cell is now its own
-# element under every `entrymeta' value, and the check holds for all three.
+# It runs for the five profiles, the three entrymeta groups, and the two
+# statement-*-only groups.
 check_artifact_straddle() {
   local base="$1"
   local pdf="$work/$base.pdf"
@@ -1215,9 +1202,7 @@ ua2_verdict() {
 }
 
 # veraPDF against the UA-2 variant. The XML report is retained as evidence; the
-# console line states the verdict. `-f ua2` pins the flavour rather than letting
-# veraPDF infer one from metadata, so a fixture that silently stopped declaring
-# ua-2 fails here instead of being validated against something weaker.
+# console line states the verdict.
 validate_ua2() {
   # Declared separately: `local` expands every argument before any of its
   # assignments take effect, so `job="$base-ua2" report="...$job..."` would
@@ -1246,7 +1231,7 @@ validate_ua2() {
 # Tagging support inside BibLaTeX and Biber is upstream work. #77 scopes
 # this fixture to recording current behavior: a failure here is reported and
 # retained, but only fails the suite if CareerDossierTeX's own code caused it,
-# which is a judgement the maintainer makes from the retained report.
+# which is a judgment the maintainer makes from the retained report.
 check_biblatex_feasibility() {
   local job=biblatex-ua2
 
@@ -1281,19 +1266,16 @@ check_biblatex_feasibility() {
 }
 
 # --------------------------------------------------------------------------
-# The twelve units (#390).
+# The units (#390), one per group that `--list' prints.
 #
 # Each is a function that prints everything the serial runner printed for its
 # group and reports its verdict through its return status alone, because a
 # worker is a subshell and an assignment inside one dies with it.
 #
 # `local fail` shadows the global in every one of them, and that is what makes
-# this tractable rather than a rewrite: `record_failure` is called from 40 sites
-# across sixteen check_* helpers, and bash's dynamic scoping means its `fail=1`
-# lands on the nearest `fail` up the call stack — the unit's local. Measured on
-# bash 5.3 and on the macOS /bin/bash 3.2 this suite must run under. Not one of
-# those 40 sites changes, so not one of them can be missed; a missed site would
-# report a clean group, which is the failure this whole arrangement is against.
+# a `record_failure` in any check_* helper count: bash's dynamic scoping puts its
+# `fail=1` on the nearest `fail` up the call stack, the unit's local. A unit
+# without its own `local fail` would report a clean group under fan-out.
 
 tagging_profile() {
   local base="$1"
@@ -1331,7 +1313,7 @@ tagging_profile() {
   return "$fail"
 }
 
-# The labelled contact line is a one-page header fixture, so it deliberately
+# The labeled contact line is a one-page header fixture, so it deliberately
 # sits outside the five-document loop above: that loop asserts two-page
 # continuation furniture, which this fixture must not have. It still runs as
 # part of the ordinary suite rather than as a separate manual step.
@@ -1610,7 +1592,7 @@ return "$fail"
 #
 #   * it compiles with no tagpdf diagnostic (compile_fixture), which is what
 #     caught the first draft of the fix nesting P inside P;
-#   * the part reaches the structure tree as one `text' run of exactly that
+#   * the part reaches the structure tree as one `text-block' run of exactly that
 #     text, and the absent part reaches it nowhere;
 #   * no `|' reaches the structure tree as content, and no `|' sits at a line
 #     edge of the extracted page, so a missing part leaves no stray separator
@@ -1797,7 +1779,7 @@ fi
 
 # Every group the filter selected was gated out, so not one assertion was made.
 # "All passed" would be true and useless -- it is the same sentence a run that
-# checked twelve groups prints. This is the pattern-matched-nothing failure in
+# checked every group prints. This is the pattern-matched-nothing failure in
 # another costume, so it fails the same way. Unreachable without a filter, so
 # `make check` and the CI job are unaffected.
 if [ "${#gated_out[@]}" -gt 0 ] && [ "${#gated_out[@]}" -eq "${#selected[@]}" ]; then

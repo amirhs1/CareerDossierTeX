@@ -4,7 +4,7 @@
 # stops if an entry names a fixture that is not here. Rename a fixture and its
 # entries in the same change.
 #
-#   section-roles         a /section heading, role-mapped to /H1
+#   section-roles         a /section-heading element, role-mapped to /H1
 #   lists                 a semantic list, its items, and their bodies
 #   sections <n>          how many Sect divisions enclose its section headings
 #   heading-title <text>  a section heading that records its text as /T
