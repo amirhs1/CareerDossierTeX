@@ -6,8 +6,9 @@
 #
 #   - it compiles with exit 0;
 #   - it produces no overfull boxes (long URLs break; long headings wrap);
-#   - every one-page document suppresses page furniture, while every multi-page
-#     document emits a folio throughout and a running header after page one;
+#   - under `medium=print' a one-page document prints no page furniture, and a
+#     longer one prints a folio on every page and a running header after page
+#     one; under `medium=screen' no page carries either;
 #   - a `two-page' fixture actually spans at least two pages;
 #   - a `pages <n>' fixture has exactly <n> pages (#859);
 #   - no `two-page' fixture splits a hyphenated word across a page break, and
@@ -64,8 +65,8 @@
 # human review of the rendered PDF; this runner guards the properties a machine
 # can check reliably without freezing an unsettled design.
 #
-# Requirements: lualatex, pdftotext (poppler) for the page-number check, and
-# pdfinfo (poppler) for A4 media-box verification.
+# Requirements: lualatex, and pdftotext and pdfinfo (poppler). A fixture fails
+# when either is missing.
 # Run from anywhere; the repository root is placed on TEXINPUTS.
 #
 # Usage:
@@ -108,7 +109,7 @@ assertions_load "$here/assertions.txt" "$here" a4-paper running-label \
 # With no pattern every fixture runs and nothing about this suite has changed;
 # that is the invocation CI makes and the one `make check` makes. A pattern
 # selects a subset, so a development loop can re-run the one fixture that failed
-# instead of paying for the fifty-odd compiles ahead of it.
+# instead of paying for every compile ahead of it.
 #
 # The pattern is a shell glob matched anywhere in the basename, so `two-page`
 # behaves as a substring search while `resume-*` anchors at the start. It is
@@ -194,19 +195,10 @@ fail=0
 # Minimum page fill, as a percentage of `\pagegoal`, for every page the check
 # governs — see the page-fill block below for which pages those are.
 #
-# 90 is a ratchet, not a fill policy. "How full should a page be" is a design
-# question; #333 closed without setting a value, and #351 — which owned the one
-# route that would have lifted the outlier below — built it, measured it, and
-# declined it. So the question is still unanswered, and the outlier is accepted
-# rather than pending. This asks the narrower question the corpus answers: may
-# a page get worse than anything the project has deliberately accepted? Measured
-# across the 25 governed pages, one sits at 86.9% and every other at 92.9% or
-# above, so 90 runs through the gap between the single accepted outlier and the
-# rest of the corpus.
-#
-# It is a real guard rather than a formality. Measured at `8212a0f`, the commit
-# before #332, `resume-two-page` filled 80.6% of its goal and left a 140.04pt
-# hole — the defect that produced #332, #333, and this check — and 90 fails it.
+# 90 is a ratchet, not a fill policy. It asks whether a page got worse than
+# anything the project has deliberately accepted, not how full a page should
+# be: every governed page fills more, except in the fixtures that declare a
+# floor of their own.
 #
 # A fixture whose own accepted state sits below this declares its own floor; see
 # `% PAGEFILLFLOOR:` below. Setting `CDOSSIER_PAGE_FILL_MIN=` empty measures and
@@ -478,14 +470,8 @@ EOF
 
 # One fixture, start to finish (#390).
 #
-# `local fail` shadows the global deliberately. Every assertion below already
-# said `fail=1`, and rewriting eighteen of them to accumulate into a new name
-# would be eighteen chances to miss one silently — a missed site reports a clean
-# fixture, which is the failure this repository keeps producing. Shadowing keeps
-# each site as it was and moves the accumulation to the one place that changed:
-# the return below, which is the only channel out of a worker subshell.
-#
-# The two former `continue`s are `return 1`, for the same reason.
+# `local fail` shadows the global deliberately: every assertion sets it, and
+# the return below is the only channel out of a worker subshell.
 layout_fixture() {
   local tex="$1"
   local fail=0
@@ -966,9 +952,9 @@ EOF
   # Two page kinds are skipped, and skipping them is not a weakening:
   #   - the last page, because a short last page is normal and says nothing;
   #   - an `eject` page, one the fixture source ended itself with `\newpage`.
-  #     Five committed fixtures do that, and their page-one fill runs from 26%
+  #     Several fixtures do that, and their page-one fill runs from 26%
   #     to 54% purely because their source says so. A threshold that counted
-  #     them would fail five fixtures for behaving exactly as written.
+  #     them would fail those fixtures for behaving exactly as written.
   fill_records="$(awk -f "$here/page-fill.awk" "$out/$base.log")"
   # guard-ok: compared against $pages, derived independently from the log, so a
   # parse that finds nothing reports 0 against a non-zero page count and fails.
@@ -999,7 +985,7 @@ EOF
     # number quietly chosen low enough to accommodate it.
     #
     # A declaration nobody needs any more is a hole in the guard that reports
-    # nothing, so it is held to account the same way its neighbours are: when
+    # nothing, so it is held to account the same way its neighbors are: when
     # every governed page of a declaring fixture clears the *global* floor, the
     # declaration has expired and the run fails asking for its removal.
     fixture_floor="$(sed -n 's/^% PAGEFILLFLOOR:[[:space:]]*//p' "$tex" | head -1)"

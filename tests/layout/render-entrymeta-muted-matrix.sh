@@ -5,10 +5,10 @@
 #
 # `entrymeta' and `muted' are the two options that both land on the same piece
 # of the page: the entry heading's dates and location. `entrymeta' decides where
-# that metadata sits and `muted' decides how it is de-emphasised, so the pair has
+# that metadata sits and `muted' decides how it is de-emphasized, so the pair has
 # to be reviewed as a grid rather than one option at a time. The combination
 # worth looking hardest at is `entrymeta=inline' with an italic-bearing `muted',
-# because that is the only place a de-emphasised run sits immediately beside the
+# because that is the only place a de-emphasized run sits immediately beside the
 # separator instead of at the far margin — the separator itself is deliberately
 # never italic (see \CDossierEntryMetaSeparator), and this matrix is where a
 # reviewer confirms that reads correctly rather than merely holds in a .tlg.
@@ -19,7 +19,7 @@
 # `muted=plain' (#324) is the one column where the metadata carries no
 # de-emphasis at all, so it is where a reviewer judges whether position and
 # content still separate the cells from the title — under `inline', where they
-# share the line, that judgement rests on the separator alone. It is also the
+# share the line, that judgment rests on the separator alone. It is also the
 # class default, so `*-column-plain' is the appearance a document that sets
 # neither option gets, and it carries the most review weight of the twenty-four.
 #
@@ -50,7 +50,7 @@
 # Every combination must actually compile; a genuine compile failure aborts the
 # run. Overfull boxes, missing glyphs, font substitutions, and unresolved
 # references are instead collected as warnings, so one bad combination does not
-# stop the other fifteen from being produced for review.
+# stop the others from being produced for review.
 #
 # Whether the rendered result reads well — whether `|' is the right mark at the
 # default size, whether gray metadata beside an upright separator is legible,
@@ -190,8 +190,8 @@ render_class_matrix() {
   done
 
   # Every combination in this class strips the same four options, so the
-  # probe resolves identically across all eight; reading it from the first
-  # job's .log avoids compiling a ninth job just to record it.
+  # probe resolves identically across all of them; reading it from the first
+  # job's .log avoids compiling another job just to record it.
   local probe_log="$work/${prefix}-${placements[0]}-${emphases[0]}.log"
   local raw_fontsize raw_margin raw_paper raw_bodyfont
   local resolved_fontsize resolved_margin resolved_paper resolved_bodyfont

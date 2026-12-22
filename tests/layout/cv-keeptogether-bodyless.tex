@@ -14,14 +14,14 @@
 % What this fixture asserts, and what it does not. The runner's keep-together
 % checks are the issue-#145 guarantees that had to survive the fix: an entry
 % heading's two lines stay together, and a section heading stays with the first
-% entry it introduces. They do not detect #332 on their own — the leak
-% still yields two pages, it merely empties the foot of the first one, and
-% nothing here asserts that a page is not half blank. That gap is #334.
+% entry it introduces. They do not see a leaked penalty, which still
+% yields two pages and only empties the foot of the first; the runner's
+% page-fill floor is the check on that.
 %
 % The #332 assertion itself lives in tests/regression: cv-entry-keep-penalty.lvt
-% records where the penalty sits for this class, since careerdossier-cv declares
-% its own CDossierEntry and the guard therefore exists twice. This fixture's job is to hold the shape
-% under page-break pressure so those guarantees are exercised on a real page.
+% records where the penalty sits for this class. This fixture's job is to hold
+% the shape under page-break pressure so those guarantees are exercised on a
+% real page.
 % KEEPTOGETHER: Ph.D. in Computer Science ||| University of Toronto
 % KEEPTOGETHER: Certificates ||| Professional Certificate in Accessible Document Production
 \documentclass[fontsize=11pt, margin=narrow, medium=print]{careerdossier-cv}

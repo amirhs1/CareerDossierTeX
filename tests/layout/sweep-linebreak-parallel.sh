@@ -6,18 +6,16 @@
 # A driver, not a second instrument. It runs `sweep-linebreak.sh` once per
 # candidate value, several at a time, each into its own scratch directory via
 # that script's `--output`, then merges the per-value results back into
-# build/linebreak-sweep/ so the output is indistinguishable from a serial run.
+# build/linebreak-sweep/, the same files a serial run writes.
 # Every measurement is made by sweep-linebreak.sh; nothing here touches how a
 # number is produced, only how many sweeps are in flight at once.
 #
 # WHY IT EXISTS
 #
 # A sweep costs one LuaLaTeX build per fixture per body size per margin, per
-# value. The fixture corpus is 36 discovered fixtures x 3 sizes x 2 margins =
-# 216 builds for ONE value; the nine-arm sweep that produced the
-# \CDossierEmergencyStretch table in ARCHITECTURE.md is 1,944 builds.
-# Serially that is ~35-40 minutes at ~0.9s per build. sweep-linebreak.sh is
-# deliberately single-threaded -- the right default for the one- or two-value
+# value, so a sweep of several values over the fixture corpus takes thousands of
+# builds. sweep-linebreak.sh is deliberately single-threaded -- the right
+# default for the one- or two-value
 # checks that are the common case -- so this exists for the large runs.
 #
 # Parallelism is ACROSS VALUES, not within one. Each sub-sweep is serial
@@ -65,8 +63,8 @@
 #   --merge-only DIR
 #              skip all measurement and merge an existing scratch directory
 #              from an earlier run. Recovery for the case where every sweep
-#              succeeded but the merge step failed -- 1,944 builds are worth
-#              not repeating. DIR is the "Per-value console output kept at:"
+#              succeeded but the merge step failed, so that a long sweep is
+#              not repeated. DIR is the "Per-value console output kept at:"
 #              path the failed run printed.
 #
 # EXAMPLE — the nine-arm emergencystretch sweep behind ARCHITECTURE.md's

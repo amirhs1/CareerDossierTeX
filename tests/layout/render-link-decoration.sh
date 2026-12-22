@@ -17,12 +17,12 @@
 #      `print' it must be indistinguishable from body text, which is the
 #      appearance this toolkit shipped with and is not being changed.
 #   2. The rule itself — weight against the section rule above it, clearance
-#      under descenders (`p', `g', `y'), and behaviour where an anchor wraps
+#      under descenders (`p', `g', `y'), and behavior where an anchor wraps
 #      across a line break.
 #   3. The contact line, which #278 settled deliberately: it is NOT
 #      decorated, under either medium. Its items are addresses that announce
 #      themselves, and a rule under the e-mail and website but not under the
-#      phone or the location reads as `these two are emphasised' rather than
+#      phone or the location reads as `these two are emphasized' rather than
 #      `these are links'. Confirm the undecorated contact line still reads as a
 #      set of links in the screen rendering, since that is the reading this
 #      choice rests on.

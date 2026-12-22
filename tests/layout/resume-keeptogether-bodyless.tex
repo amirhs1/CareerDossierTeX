@@ -14,9 +14,9 @@
 % What this fixture asserts, and what it does not. The runner's keep-together
 % checks are the issue-#145 guarantees that had to survive the fix: an entry
 % heading's two lines stay together, and a section heading stays with the first
-% entry it introduces. They do not detect #332 on their own — the leak
-% still yields two pages, it merely empties the foot of the first one, and
-% nothing here asserts that a page is not half blank. That gap is #334.
+% entry it introduces. They do not see a leaked penalty, which still
+% yields two pages and only empties the foot of the first; the runner's
+% page-fill floor is the check on that.
 %
 % The #332 assertion itself lives in tests/regression: resume-entry-edges.lvt
 % counts the legal breakpoints across a bodiless run (3 with the fix, 0 without)

@@ -186,7 +186,7 @@ echo "  multi-page fixtures reported: $measured"
 echo "  single-page fixtures skipped: $singlepage (their only page is their last)"
 
 # The baseline table this issue asked to be reproducible rather than
-# transcribed. Every non-last page appears, `eject` rows included and labelled
+# transcribed. Every non-last page appears, `eject` rows included and labeled
 # rather than dropped: a table that silently omitted a quarter of the corpus
 # would read as complete coverage when it is not.
 {

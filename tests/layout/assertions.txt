@@ -4,7 +4,8 @@
 # Rename a fixture and its entries in the same change.
 #
 #   a4-paper             the first page's media box is A4 (else Letter)
-#   running-label <text> the running label its header carries
+#   running-label <text> the running label its header carries, read only when
+#                        the fixture has more than one page
 #   page-one-label-once  page one shows the label once: the display title
 #                        and the running title are the same words
 #   contact-wrap         wrapped contact lines keep every item whole and

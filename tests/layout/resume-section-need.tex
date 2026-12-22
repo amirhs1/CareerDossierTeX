@@ -14,9 +14,13 @@
 % stranded section heading, the thing #145 forbids and the failure this
 % bound exists to prevent. At every value from 4 to the committed 9 (#733) the
 % heading moves to page two instead, so the count separates "bound off" from
-% every value the bound has had. That two-sided behaviour is what makes this fixture an assertion
+% every value the bound has had. That two-sided behavior is what
+% makes this fixture an assertion
 % rather than a rendering: the runner's "no page ends with a section heading"
 % check passes here for a reason, and would fail if the bound stopped working.
+%
+% resume-section-need-short-moves.tex is the same page edge with a last section
+% of two list items; the section here holds two bodiless entries.
 %
 % Re-derive the count if the filler, the fontsize, or the margin changes; the
 % figure is a property of this exact content.
