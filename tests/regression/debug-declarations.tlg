@@ -28,3 +28,13 @@ Global assignment to a local variable '\l__cdossiertest_declared_tl'.
 TEST 3: a declared variable set locally is silent
 ============================================================
 ============================================================
+============================================================
+TEST 4: a local assignment to a global variable is an error
+============================================================
+! LaTeX Error: Inconsistent local/global assignment
+For immediate help type H <return>.
+ ...                                              
+l. ......et:Nn \g__cdossiertest_declared_tl { a } }
+This is a coding error.
+Local assignment to a global variable '\g__cdossiertest_declared_tl'.
+============================================================
