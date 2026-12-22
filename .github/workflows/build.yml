@@ -80,8 +80,9 @@ concurrency:
 jobs:
   # Docs-only classifier (#568 and #614). On a pull request whose diff
   # touches only docs-only paths, the TeX jobs are skipped: every job in the
-  # TeX Live container, `toolchain` among them. `lint` runs regardless, and so
-  # does every job on a push to main.
+  # TeX Live container, `toolchain` among them. `lint`, `actionlint`, and
+  # `trailers` run regardless. On a push to main every job runs but `trailers`
+  # and `examples-docs-only`, which are for pull requests alone.
   #
   # Skipping is done with a job-level `if:`, not a `paths:` filter on the
   # trigger: a job whose workflow never starts never reports, so a pull request
@@ -155,9 +156,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # The same two packages, unpinned, that the extraction, tagging, layout,
-      # bibliography, and links jobs install, so the record below names the
-      # Poppler and MuPDF an install got on this run. They are recorded, not
+      # The extractors the jobs below install, unpinned: `tagging` and
+      # `bibliography` take both packages, and `extraction`, `layout`,
+      # `example-test`, and `links` poppler-utils alone. The record below names
+      # the Poppler and MuPDF an install got on this run. They are recorded, not
       # pinned: an extractor update that moves a text baseline then shows here.
       - name: Install poppler-utils and mupdf-tools
         run: |
@@ -254,8 +256,8 @@ jobs:
           path: toolchain.txt
           if-no-files-found: warn
 
-  # The one job that needs no TeX. tests/lint/run.sh only reads the sources, so
-  # it runs on the bare runner in seconds rather than pulling the TeX Live
+  # Every static lint, through `make lint`. None of them needs TeX, so the job
+  # runs on the bare runner in seconds rather than pulling the TeX Live
   # container — and it is the second toolchain the lint needs: local `grep` is
   # ugrep and local `awk` is the one-true-awk, so a pattern that works on the
   # maintainer's machine is not thereby proven to work here.
@@ -295,9 +297,6 @@ jobs:
   # Its pins are in the workflow's `env:`: the tarball is downloaded from the
   # release, checked against ACTIONLINT_SHA256 before it is unpacked, and the
   # version both tools report is asserted.
-  #
-  # This is a new check: do not require it in `Protect Main` until it has
-  # passed (CONTRIBUTING.md, "What actually gates a merge").
   actionlint:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -369,9 +368,6 @@ jobs:
   # exempt from both, as the hook exempts them. The hook is read from the
   # base commit, so a pull request cannot loosen the check that judges it. It
   # runs on pull requests only; on a push to main it reports as skipped.
-  #
-  # This is a new check: do not require it in `Protect Main` until it has
-  # passed (CONTRIBUTING.md, "What actually gates a merge").
   trailers:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
@@ -793,8 +789,8 @@ jobs:
       # root and asserts it rendered every entry its database declares, which is
       # why this job's artifacts reach outside tests/bibliography/ as well
       # (#319). That build has its own output directory rather than the
-      # `academic-bibliography' target's build/examples/, because both are
-      # reached by `make check' and concurrently they would race (#378).
+      # `academic-bibliography` target's build/examples/, because both are
+      # reached by `make check` and concurrently they would race (#378).
       - name: Biber fixture and shipped-example bibliography guard
         run: make bibliography-test
       # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1

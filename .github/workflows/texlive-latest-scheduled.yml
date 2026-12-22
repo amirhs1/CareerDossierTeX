@@ -29,10 +29,10 @@ on:
 permissions:
   contents: read
 
-# The suites below run one after another, each under four minutes in its own
-# build.yml job, so the run is measured in tens of minutes; the timeout is
-# several times that. The checkout keeps no credentials, as "Checkout
-# credentials" in build.yml explains.
+# The suites below run one after another, where build.yml runs them in parallel
+# jobs. Run 49848334412 took 19 minutes, and the timeout is several times that.
+# The checkout keeps no credentials, as "Checkout credentials" in build.yml
+# explains.
 jobs:
   texlive-latest:
     runs-on: ubuntu-24.04
@@ -44,8 +44,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # The same two packages the extraction, tagging, layout, bibliography,
-      # and links jobs in build.yml install.
+      # Every extractor the suites use: Poppler for each suite that reads text,
+      # and MuPDF for `tagging` and `bibliography-test`.
       - name: Install poppler-utils and mupdf-tools
         run: |
           apt-get update
