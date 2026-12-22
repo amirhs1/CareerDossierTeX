@@ -78,6 +78,9 @@ fi
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f \( -name '*.pdf' -o -name '*.log' -o -name '*.txt' \) -delete
 
+# shellcheck source=tests/layout/render-common.sh
+. "$here/render-common.sh"
+
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 
 # `entrymeta' is the outer loop, so both the build order and a directory listing
@@ -86,7 +89,6 @@ export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 # de-emphasis is the variation within it.
 placements=(column inline leader)
 emphases=(italic gray both plain)
-diagnostic_jobs=()
 
 # Injected after `\begin{document}' so the four class-resolved values a
 # reviewer needs (fontsize, margin, paper, bodyfont) land in the .log without
@@ -156,35 +158,6 @@ declared_option() {
   line="$(grep -m1 '^\\documentclass' "$here/$template")"
   match="$(printf '%s' "$line" | grep -oE "${key}=[A-Za-z0-9]+" || true)"
   printf '%s' "${match#*=}"
-}
-
-compile_and_check() {
-  local job="$1" source="$2" pass
-  for pass in 1 2; do
-    if ! (cd "$root" && lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$source") \
-        >"$work/$job.stdout" 2>&1; then
-      echo "FAILED: $job did not compile on pass $pass (see $work/$job.stdout)"
-      exit 1
-    fi
-  done
-
-  local unexpected pages
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
-  pages="$(grep -oE 'Output written on .*\(([0-9]+) page' "$work/$job.log" \
-           | grep -oE '\(([0-9]+) page' | grep -oE '[0-9]+' | tail -1)"
-  cp "$work/$job.pdf" "$output/$job.pdf"
-  cp "$work/$job.log" "$output/$job.log"
-
-  if [ -n "$unexpected" ]; then
-    diagnostic_jobs+=("$job")
-    echo "  built: $job.pdf (${pages:-?} pages) — WARNING: see $job.log"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
-  else
-    echo "  built: $job.pdf (${pages:-?} pages)"
-  fi
 }
 
 # Rewrite the fixture's \documentclass line with the entrymeta/muted combination

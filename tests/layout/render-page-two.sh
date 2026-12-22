@@ -27,6 +27,8 @@ find "$output" -maxdepth 1 -type f \
   \( -name '*.pdf' -o -name '*.png' -o -name '*.log' -o -name '*.txt' \) \
   -delete
 
+# shellcheck source=tests/layout/render-common.sh
+. "$here/render-common.sh"
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 
@@ -36,15 +38,8 @@ export TEXINPUTS="$work:$here:$root:${TEXINPUTS:-}"
 
 compile_source_and_render() {
   local job="$1" source="$2"
-  local pass pages unexpected
-  for pass in 1 2; do
-    if ! (cd "$root" && lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$source") \
-        >"$work/$job.stdout" 2>&1; then
-      echo "FAILED: $job did not compile on pass $pass (see $work/$job.stdout)"
-      exit 1
-    fi
-  done
+  local pages unexpected
+  render_compile "$job" "$source"
 
   pages="$(pdfinfo "$work/$job.pdf" | awk '/^Pages:/ { print $2 }')"
   if [ "$pages" -ne 2 ]; then
@@ -52,9 +47,10 @@ compile_source_and_render() {
     exit 1
   fi
 
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
+  if ! unexpected="$(render_diagnostics "$job")"; then
+    echo "FAILED: $job left no log to scan"
+    exit 1
+  fi
   if [ -n "$unexpected" ]; then
     echo "FAILED: $job produced unexpected log diagnostics"
     printf '%s\n' "$unexpected" | sed 's/^/  /'

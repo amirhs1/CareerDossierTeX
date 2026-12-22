@@ -44,40 +44,13 @@ fi
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f \( -name '*.pdf' -o -name '*.log' -o -name '*.txt' \) -delete
 
+# shellcheck source=tests/layout/render-common.sh
+. "$here/render-common.sh"
+
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 
 sizes=(10pt 11pt 12pt)
 margins=(normal narrow)
-diagnostic_jobs=()
-
-compile_and_check() {
-  local job="$1" source="$2" pass
-  for pass in 1 2; do
-    if ! (cd "$root" && lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$source") \
-        >"$work/$job.stdout" 2>&1; then
-      echo "FAILED: $job did not compile on pass $pass (see $work/$job.stdout)"
-      exit 1
-    fi
-  done
-
-  local unexpected pages
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
-  pages="$(grep -oE 'Output written on .*\(([0-9]+) page' "$work/$job.log" \
-           | grep -oE '\(([0-9]+) page' | grep -oE '[0-9]+' | tail -1)"
-  cp "$work/$job.pdf" "$output/$job.pdf"
-  cp "$work/$job.log" "$output/$job.log"
-
-  if [ -n "$unexpected" ]; then
-    diagnostic_jobs+=("$job")
-    echo "  built: $job.pdf (${pages:-?} pages) — WARNING: see $job.log"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
-  else
-    echo "  built: $job.pdf (${pages:-?} pages)"
-  fi
-}
 
 # Rewrite the fixture's \documentclass line with the size/margin combination
 # under test, preserving every other class option the fixture sets. Using awk,
