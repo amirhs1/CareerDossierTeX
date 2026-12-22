@@ -589,8 +589,8 @@ to each part:
 | `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All required checks; line-by-line review                                                    |
 | `doc/`, `examples/`                                     | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
 
-Nothing that handles security, credentials, private data, or published results,
-or that can block a merge, is Delegated. Where a tier is unclear, I treat the
+Work that touches security, credentials, private data, or published results, or
+that can block a merge, is never Delegated. Where a tier is unclear, I treat the
 part as Supervised. Tiers last reviewed: 2026-10-03.
 
 Rules for contributors: [`AI-POLICY.md`](AI-POLICY.md). Instructions for AI
