@@ -68,10 +68,8 @@ out="$root/build/example-test"
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
-
-# The smoke runner's allowlist, unchanged, so an example is held to the same
-# log as a smoke fixture.
-allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOff|Neither unicode-math nor lua-unicode-math|rerun|Reading font info|geometry|hyperref|fancyhdr'
+# shellcheck source=tests/lib/log-allow.sh
+. "$root/tests/lib/log-allow.sh"
 
 cd "$root" || exit 1
 
@@ -140,7 +138,7 @@ for tex in "${examples[@]}"; do
   checked=$((checked + 1))
 
   # 2. The LuaLaTeX log.
-  unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+  unexpected="$(runner_log_scan "$out/$base.log" "$LOG_ALLOW")"
   case "$?" in
     1) echo "  log clean (allowlisted warnings only)" ;;
     0)

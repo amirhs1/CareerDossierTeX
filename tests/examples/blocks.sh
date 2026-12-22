@@ -44,8 +44,12 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 out="$root/build/template-blocks"
 
-# The smoke runner's allowlist, unchanged, as in tests/examples/run.sh.
-allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOff|Neither unicode-math nor lua-unicode-math|rerun|Reading font info|geometry|hyperref|fancyhdr'
+# shellcheck source=tests/lib/text.sh
+. "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/runner.sh
+. "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/log-allow.sh
+. "$root/tests/lib/log-allow.sh"
 
 cd "$root" || exit 1
 
@@ -127,19 +131,29 @@ flat_log() {
   tr '\n' ' ' < "$1" | sed -E 's/\([a-z0-9-]+\)[[:space:]]+/ /g; s/[[:space:]]+/ /g'
 }
 
-# stray <pdf>: print each extracted line that holds a stray separator.
+# stray <pdf>: print each extracted line that holds a stray separator. Returns
+# 0 when there is one, 1 when there is none, and 2 when the PDF gave no text to
+# look in.
 stray() {
-  pdftotext -enc UTF-8 "$1" - | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
-    grep -nE '^\||\|$|\|[[:space:]]*\||^[,;:.]|[,;:][[:space:]]*[,;:.]|\.[[:space:]]*[,;:]|\.[[:space:]]+\.|:$' ||
-    true
+  local text rc
+  text="$(text_extract "$1")"
+  text_is_unavailable "$text" && return 2
+  case "$text" in
+    *[![:space:]]*) ;;
+    *) return 2 ;;
+  esac
+  text="$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' <<< "$text")" || return 2
+  grep -nE '^\||\|$|\|[[:space:]]*\||^[,;:.]|[,;:][[:space:]]*[,;:.]|\.[[:space:]]*[,;:]|\.[[:space:]]+\.|:$' <<< "$text"
+  rc=$?
+  [ "$rc" -le 1 ] || rc=2
+  return "$rc"
 }
 
 # check_clean <dir> <base>: build <dir>/<base>.tex and assert it builds
 # clean with no stray separator. Prints what failed; returns 1 on a failure.
 check_clean() {
   local dir="$1" base="$2" unexpected bad
-  if ! (cd "$dir" && latexmk -g -lualatex -interaction=nonstopmode \
-          -halt-on-error "$base.tex") > "$dir/$base.stdout" 2>&1; then
+  if ! (cd "$dir" && runner_latexmk "$dir/$base.stdout" "$base.tex"); then
     echo "    BUILD FAILED (see $dir/$base.log)"
     return 1
   fi
@@ -147,20 +161,26 @@ check_clean() {
     echo "    BUILD LEFT NO PDF in $dir"
     return 1
   fi
-  unexpected="$(grep -iE 'Warning:|Missing character|Font shape.*undefined|substituting|Overfull' \
-                  "$dir/$base.log" | grep -viE "$allow" || true)"
-  if [ -n "$unexpected" ]; then
-    echo "    UNEXPECTED LOG LINES:"
-    printf '%s\n' "$unexpected" | sed 's/^/      /'
-    return 1
-  fi
+  unexpected="$(runner_log_scan "$dir/$base.log" "$LOG_ALLOW")"
+  case "$?" in
+    1) ;;
+    0)
+      echo "    UNEXPECTED LOG LINES:"
+      printf '%s\n' "$unexpected" | sed 's/^/      /'
+      return 1
+      ;;
+    *) echo "    UNREADABLE LOG: $dir/$base.log was not scanned"; return 1 ;;
+  esac
   bad="$(stray "$dir/$base.pdf")"
-  if [ -n "$bad" ]; then
-    echo "    STRAY SEPARATOR in the extracted text:"
-    printf '%s\n' "$bad" | sed 's/^/      /'
-    return 1
-  fi
-  return 0
+  case "$?" in
+    1) return 0 ;;
+    0)
+      echo "    STRAY SEPARATOR in the extracted text:"
+      printf '%s\n' "$bad" | sed 's/^/      /'
+      ;;
+    *) echo "    NO EXTRACTED TEXT: $dir/$base.pdf was not checked for separators" ;;
+  esac
+  return 1
 }
 
 # check_error <dir> <base> <message>: build once and assert the build stops

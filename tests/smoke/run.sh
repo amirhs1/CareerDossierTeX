@@ -36,7 +36,6 @@ root="$(cd "$here/../.." && pwd)"
 # build/smoke/, never beside the fixtures (#586). The working directory stays
 # here, so a fixture's relative \input still resolves against this directory.
 out="$root/build/smoke"
-mkdir -p "$out" || exit 1
 cd "$here" || exit 1
 export TEXINPUTS="$root:${TEXINPUTS:-}"
 
@@ -45,6 +44,8 @@ export TEXINPUTS="$root:${TEXINPUTS:-}"
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/log-allow.sh
+. "$root/tests/lib/log-allow.sh"
 
 fail=0
 
@@ -106,19 +107,11 @@ fixture_matches() {
   return 1
 }
 
-# Warnings tolerated in a "pass" build. Kept short and justified; mirrors the
-# extraction runner. hyperref/geometry are expected loads; the ...Off ligature
-# notices come from fonts without those OpenType tables. The tagpdf math-font
-# notice is expected for the focused tagged text fixture, which contains no
-# mathematics and intentionally loads neither Unicode-math package.
-allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOff|Neither unicode-math nor lua-unicode-math|rerun|Reading font info|geometry|hyperref|fancyhdr'
-
 # Fixture expectations, one entry per fixture. The basename ends at the first
 # space; the verdict runs from there to the first `|', or to the end of the
 # entry when it has none; each later `|' opens a substring:
 #
 #   "<basename> pass"
-#   "<basename> fail"
 #   "<basename> fail|<expected log substring>"
 #   "<basename> fail-once|<expected substring>|<substring expected exactly once>"
 #
@@ -161,6 +154,7 @@ cases=(
   "resume-density-option fail|Supported options are 'fontsize', 'margin', 'paper', 'bodyfont', 'medium', 'muted', and 'entrymeta'."
   "resume-missing-name fail|required profile field 'name' is not"
   "resume-bad-fontsize fail-once|Unknown 'fontsize' value '9pt' for careerdossier-resume.|Unknown 'fontsize' value '9pt'"
+  "resume-bad-margin fail-once|Unknown 'margin' value 'wide' for careerdossier-resume.|Unknown 'margin' value 'wide'"
   "resume-bad-paper fail|Unknown 'paper' value 'legal' for careerdossier-resume."
   "resume-bad-bodyfont fail|Unknown 'bodyfont' value 'decorative' for careerdossier-resume."
   "resume-bad-medium fail|Unknown 'medium' value 'paper' for careerdossier-resume."
@@ -203,6 +197,7 @@ cases=(
   "cv-density-option fail|Supported options are 'fontsize', 'margin', 'paper', 'bodyfont', 'medium', 'muted', and 'entrymeta'."
   "cv-missing-name fail|required profile field 'name' is not"
   "cv-bad-fontsize fail-once|Unknown 'fontsize' value '9pt' for careerdossier-cv.|Unknown 'fontsize' value '9pt'"
+  "cv-bad-margin fail-once|Unknown 'margin' value 'wide' for careerdossier-cv.|Unknown 'margin' value 'wide'"
   "cv-bad-paper fail|Unknown 'paper' value 'legal' for careerdossier-cv."
   "cv-bad-bodyfont fail|Unknown 'bodyfont' value 'decorative' for careerdossier-cv."
   "cv-bad-medium fail|Unknown 'medium' value 'paper' for careerdossier-cv."
@@ -213,8 +208,8 @@ cases=(
   "cv-unknown-entry-key fail|Unknown CDossierEntry key 'employer'"
   "cv-bad-entry-title fail|A CDossierEntry is missing its required 'title'."
   "cv-publications-valid pass"
-  "cv-publication-missing-authors fail|A manual publication is missing its required"
-  "cv-publication-missing-title fail|'title' field."
+  "cv-publication-missing-authors fail|A manual publication is missing its required 'authors' field."
+  "cv-publication-missing-title fail|A manual publication is missing its required 'title' field."
   "cv-publication-outside-list fail|may only be used inside"
   "cv-biblatex-missing-given fail|nonblank 'given' key."
   "cv-biblatex-missing-dependency fail|optional dependency"
@@ -237,6 +232,7 @@ cases=(
   "letter-bad-paper fail|Unknown 'paper' value 'legal' for careerdossier-letter."
   "letter-bad-bodyfont fail|Unknown 'bodyfont' value 'decorative' for careerdossier-letter."
   "letter-bad-medium fail|Unknown 'medium' value 'paper' for careerdossier-letter."
+  "letter-bad-muted fail|Unknown 'muted' value 'grey' for careerdossier-letter."
   "letter-no-subject pass"
   "letter-no-recipient-subject pass"
   "letter-missing-name fail|required profile field 'name' is not"
@@ -255,7 +251,7 @@ cases=(
   "statement-name-10pt pass"
   "statement-name-11pt pass"
   "statement-name-12pt pass"
-  "statement-general-interest fail|'general-interest'."
+  "statement-general-interest fail|Unknown statement type 'general-interest'"
   "statement-sans-body pass"
   "statement-medium-print pass"
   "statement-medium-screen pass"
@@ -263,6 +259,7 @@ cases=(
   "statement-muted-plain pass"
   "statement-muted-italic pass"
   "statement-bad-medium fail|Unknown 'medium' value 'paper' for careerdossier-statement."
+  "statement-bad-muted fail|Unknown 'muted' value 'grey' for careerdossier-statement."
   "statement-empty-type fail|The key 'cdossier/statement/type' requires a value"
   "statement-bad-type fail|Unknown statement type 'grant'"
   "statement-bad-paper fail|Unknown 'paper' value 'legal' for careerdossier-statement."
@@ -312,6 +309,10 @@ if [ "$list_only" -eq 1 ]; then
   fi
   exit 0
 fi
+
+# Emptied before a run, so no verdict is read from an earlier run's log.
+rm -rf "$out"
+mkdir -p "$out" || exit 1
 
 # Appended to the closing verdict so a filtered run can never be read as a full
 # one. Empty for a full run, which keeps that line byte-identical to before.
@@ -476,6 +477,12 @@ smoke_case() {
       return 1
       ;;
   esac
+  if { [ "$expect" != pass ] && [ -z "$needle" ]; } \
+     || { [ "$expect" = fail-once ] && [ -z "$once" ]; }; then
+    echo "  EMPTY NEEDLE in the entry \"$entry\""
+    echo "    a $expect entry names the log text that proves the intended error."
+    return 1
+  fi
   if [ ! -f "$tex" ]; then echo "  MISSING fixture $tex"; return 1; fi
   smoke_glyph_guard
 
@@ -483,12 +490,11 @@ smoke_case() {
   # at the first one, and is the one compile here that does not go through
   # runner_lualatex. Every other expectation keeps -halt-on-error.
   #
-  # Academic-letter and statement footers include the total page count, which
-  # is resolved by the label written on the first pass, so a fixture of theirs
-  # expected to pass takes a second; runner_lualatex returns 2 when that rerun
-  # is the pass that failed.
+  # The `medium=print' folio prints the total page count, which the first pass
+  # writes to the .aux file, so these fixtures take a second pass;
+  # runner_lualatex returns 2 when that rerun is the pass that failed.
   passes=1
-  if [ "$expect" = pass ] && [[ "$base" = letter-academic-* || "$base" = statement-* ]]; then
+  if [ "$expect" = pass ] && [[ "$base" = *-medium-print ]]; then
     passes=2
   fi
   if [ "$expect" = "fail-once" ]; then
@@ -505,7 +511,7 @@ smoke_case() {
       elif [ "$rc" -ne 0 ]; then
         echo "  EXPECTED PASS but footer rerun failed (see $out/$base.log)"; return 1
       fi
-      unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+      unexpected="$(runner_log_scan "$out/$base.log" "$LOG_ALLOW")"
       case "$?" in
         1) ;;
         0)
@@ -525,12 +531,12 @@ smoke_case() {
       # marker lands mid-sentence and would break any needle spanning the wrap,
       # so it is removed before matching. Dropping it costs nothing: the module
       # is still named in the "! Package <module> Error:" opening.
-      flat="$(tr '\n' ' ' < "$out/$base.log" | tr -s ' ' \
-        | sed 's/(careerdossier-[a-z]*)[[:space:]]*/ /g' | tr -s ' ')"
-      needle_state=0
-      if [ -n "$needle" ]; then
-        text_contains "$flat" "$needle"; needle_state=$?
+      flat="$CDTEXT_UNAVAILABLE"
+      if [ -s "$out/$base.log" ]; then
+        flat="$(tr '\n' ' ' < "$out/$base.log" | tr -s ' ' \
+          | sed 's/(careerdossier-[a-z]*)[[:space:]]*/ /g' | tr -s ' ')"
       fi
+      text_contains "$flat" "$needle"; needle_state=$?
       if [ "$needle_state" -eq 1 ]; then
         echo "  FAILED for the wrong reason: expected '$needle' in the log"; return 1
       elif [ "$needle_state" -ne 0 ]; then
@@ -546,7 +552,7 @@ smoke_case() {
         fi
         echo "  failed as intended, reported once ($needle)"
       else
-        echo "  failed as intended${needle:+ ($needle)}"
+        echo "  failed as intended ($needle)"
       fi
       ;;
   esac

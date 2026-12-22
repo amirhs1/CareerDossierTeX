@@ -57,6 +57,8 @@ mkdir -p "$out" || exit 1
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/log-allow.sh
+. "$root/tests/lib/log-allow.sh"
 
 # Which fixture gets which assertion beyond its baselines: assertions.txt,
 # read once here (#781). A table that names a fixture no longer on disk stops
@@ -205,8 +207,8 @@ check_wellformed() { # <what> <text>
       echo "    replacement (U+FFFD) or Private Use Area (U+E000-U+F8FF) code"
       echo "    points. A page that renders correctly can still extract this"
       echo "    way through a wrong or absent ToUnicode entry, which is why no"
-      echo "    log warning accompanies it. See ARCHITECTURE.md"
-      echo "    \"What ATS-friendly means\" and issue #514."
+      echo "    log warning accompanies it. See ARCHITECTURE.md, \"What"
+      echo "    \"ATS-friendly\" means, and the layout rules that follow\"."
       return 1
       ;;
     *)
@@ -217,11 +219,6 @@ check_wellformed() { # <what> <text>
       ;;
   esac
 }
-
-# Log lines that are allowed to appear. Keep this list short and justified.
-#  - clig/hlig "not available": TeX Gyre Heros has no contextual/historic
-#    ligature tables to disable; the common-ligature suppression still applies.
-allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOff|rerun|Reading font info|geometry|hyperref'
 
 for tex in "${fixtures[@]}"; do
   base="${tex%.tex}"; exp="$base.expected.txt"; kexp="$base.pdfkit.txt"
@@ -253,6 +250,14 @@ for tex in "${fixtures[@]}"; do
   # A regeneration that would bless malformed text says so on the run that
   # performs it, rather than on some later run against the blessed file.
   check_wellformed "poppler, this run" "$got" || fail=1
+  if [ "$pdfkit" -eq 1 ]; then
+    if ! kgot="$(osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
+                 | runner_normalize)"; then
+      echo "  PDFKIT FAILED on $out/$base.pdf: nothing was compared or written"
+      fail=1; continue
+    fi
+    check_wellformed "pdfkit, this run" "$kgot" || fail=1
+  fi
 
   if assertions_has "$base" contact-wrap; then
     contact_text="$(text_extract "$out/$base.pdf" -layout | runner_normalize)"
@@ -309,8 +314,7 @@ EOF
   if [ "$update" -eq 1 ]; then
     printf '%s\n' "$got" > "$exp"; echo "  baseline updated: $exp"
     if [ "$pdfkit" -eq 1 ]; then
-      osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-        | runner_normalize > "$kexp"
+      printf '%s\n' "$kgot" > "$kexp"
       echo "  baseline updated: $kexp"
     fi
     continue
@@ -323,6 +327,8 @@ EOF
   check_wellformed "baseline $exp" "$(cat "$exp")" || fail=1
   if [ -f "$kexp" ]; then
     check_wellformed "baseline $kexp" "$(cat "$kexp")" || fail=1
+  else
+    echo "  MISSING baseline $kexp (run with --update on macOS to create)"; fail=1
   fi
 
   compare_to_baseline "$exp" "$got" "$out/$base"
@@ -348,29 +354,22 @@ EOF
     echo "  no /ActualText spans"
   fi
 
-  if [ "$pdfkit" -eq 1 ]; then
-    if [ ! -f "$kexp" ]; then
-      echo "  MISSING baseline $kexp (run with --update on macOS to create)"; fail=1
-    else
-      kgot="$(osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-              | runner_normalize)"
-      check_wellformed "pdfkit, this run" "$kgot" || fail=1
-      compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"
-      case "$?" in
-        0) echo "  extraction OK (pdfkit)" ;;
-        1)
-          echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
-          fail=1
-          ;;
-        *) echo "  UNCOMPARABLE: $kexp is empty, so nothing was compared"; fail=1 ;;
-      esac
-    fi
+  if [ "$pdfkit" -eq 1 ] && [ -f "$kexp" ]; then
+    compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"
+    case "$?" in
+      0) echo "  extraction OK (pdfkit)" ;;
+      1)
+        echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
+        fail=1
+        ;;
+      *) echo "  UNCOMPARABLE: $kexp is empty, so nothing was compared"; fail=1 ;;
+    esac
   fi
 
   # Warning triage: any Warning, Missing character, substitution, or Overfull
   # box not on the allowlist fails, as in tests/smoke/run.sh and
   # tests/bibliography/run.sh.
-  unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+  unexpected="$(runner_log_scan "$out/$base.log" "$LOG_ALLOW")"
   case "$?" in
     1) echo "  log clean (allowlisted warnings only)" ;;
     0)
@@ -432,11 +431,7 @@ for extractor in expected pdfkit; do
   a="$here/resume-link-decoration-print.$extractor.txt"
   b="$here/resume-link-decoration-screen.$extractor.txt"
   if [ ! -f "$a" ] || [ ! -f "$b" ]; then
-    if [ "$extractor" = "pdfkit" ] && [ "$pdfkit" -eq 0 ]; then
-      echo "  skipped ($extractor baselines are macOS-only)"
-    else
-      echo "  MISSING one of the $extractor baselines for the medium pair"; fail=1
-    fi
+    echo "  MISSING one of the $extractor baselines for the medium pair"; fail=1
     continue
   fi
   runner_compare "$a" "$b" "$out/medium-pair.$extractor.diff"
