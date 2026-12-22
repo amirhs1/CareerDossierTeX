@@ -191,13 +191,13 @@ STATEMENTS := examples/statements/research-statement.tex \
 # documents under "Build".
 .DEFAULT_GOAL := examples
 
-.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-parallel check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test update-baselines bibliography-test example-test links metadata annotations tagging clean
+.PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test update-baselines bibliography-test example-test links metadata annotations tagging clean
 
 help: ## List the available targets
 	@printf 'CareerDossierTeX make targets:\n\n'
 	@grep -E '^[a-z][a-zA-Z_-]*:.*## ' $(MAKEFILE_LIST) \
 	  | sed -E 's/^([a-zA-Z_-]+):.*## (.*)/\1|\2/' \
-	  | awk -F'|' '{printf "  %-14s %s\n", $$1, $$2}'
+	  | awk -F'|' '{printf "  %-26s %s\n", $$1, $$2}'
 	@printf '\n'
 
 examples: resume letter academic-cv academic-bibliography academic-letter statements ## Build every supported example (default)
@@ -229,7 +229,7 @@ $(MANUAL_BUILD_DIR):
 # The PDF manual CTAN requires, built from its own committed source. The PDF is
 # a build artifact like every other one here and is not tracked; `l3build ctan'
 # is what puts it in the release archive (#264).
-manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into $(MANUAL_BUILD_DIR)/
+manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into build/manual/
 	$(MANUAL_LATEXMK) $(MANUAL)
 
 # The CTAN release archive (#264). Configuration lives in build.lua; this is
@@ -312,8 +312,6 @@ check-targets:
 check-docs-only-targets:
 	@printf '%s\n' $(DOCS_ONLY_TARGETS)
 
-check-parallel: check ## Alias of check, which is parallel by default since #399
-
 test: check ## Alias for check
 
 # The lints `make lint` runs, in this order. `lint` runs every one, even after a
@@ -351,7 +349,7 @@ LINTS := tests/lint/run.sh \
          tests/lint/run-runner-listing.sh \
          'tests/check-parallel.sh --self-test'
 
-lint: ## Static lint: option values, version declarations, fixture selection, fixture headers that name their file, Markdown anchors, prose section pointers, AGENTS.md "Layout" against manifest.txt, the section sign, one TeX Live digest across the workflows, testphase keys outside their owner, module edges against their declarations, accented spellings, manual names, public-name test coverage, manual examples, documented token values, text guards, the list-remnant line count, the smoke verdict parser, the commit-msg hook, the docs-only classifier, the CTAN archive rules' own controls, shellcheck over the harness, every lint runner run by `check`, and the check-parallel controls
+lint: ## Every static check over the sources, the documentation, and the harness; LINTS in the Makefile lists them
 	@red=; \
 	for lint in $(LINTS); do \
 	  printf '%s\n' "$$lint"; \
@@ -447,9 +445,4 @@ clean: ## Remove generated documents, logs, and the l3build sandbox
 	-@l3build clean >/dev/null 2>&1
 	@rm -rf $(BUILD_DIR)
 	@rm -rf tests/tagging/reports
-	@rm -f tests/*/*.aux tests/*/*.log tests/*/*.out tests/*/*.pdf \
-	       tests/*/*.xdv tests/*/*.fls tests/*/*.fdb_latexmk \
-	       tests/*/*.bbl tests/*/*.bcf tests/*/*.blg tests/*/*.run.xml \
-	       tests/*/*.diff tests/*/*.stdout tests/*/*.tokens tests/*/*.guard \
-	       tests/*/*.got
 	@printf 'Cleaned generated files. Tracked source and .tlg baselines are untouched.\n'
