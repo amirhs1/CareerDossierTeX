@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run.sh — CareerDossierTeX smoke runner (Phase 1)
+# run.sh — CareerDossierTeX smoke runner
 #
 # Compiles each fixture with LuaLaTeX and checks it against an expected outcome:
 #
@@ -15,9 +15,9 @@
 #           under it TeX stops at the first report and a second one further
 #           down the preamble would never reach the log.
 #
-# This is the supported-build and required-failure gate for the resume class.
-# It complements the layout runner (page stress) and the extraction runner
-# (text layer and reading order).
+# This is the supported-build and required-failure gate for the four document
+# classes. It complements the layout runner (page stress) and the extraction
+# runner (text layer and reading order).
 #
 # Requirements: lualatex, xelatex, and pdflatex. Run from anywhere; the
 # repository root is put on TEXINPUTS so the root classes and packages resolve.
@@ -328,11 +328,8 @@ fi
 # output in the same order. Byte-identical output between the two is therefore
 # structural rather than something a test has to keep checking.
 #
-# The one invasive consequence: a unit may not report by assigning to `fail`,
-# because a worker is a subshell and its assignment dies with it — a suite that
-# compiled 121 fixtures, lost 120 verdicts, and reported a clean run is exactly
-# the failure this repository keeps producing. So every former `fail=1; continue`
-# is now `return 1`, and the drivers below own the accumulation.
+# A unit may not report by assigning to `fail`: a parallel worker is a subshell,
+# and its assignment dies with it. It returns 1, and the drivers accumulate.
 
 # Prove the supported-engine contract independently from class behavior. The
 # same minimal source must build with LuaLaTeX and fail at the package guard
@@ -577,15 +574,8 @@ if fixture_matches components-header-stack-doc; then
   unit_cmds+=("smoke_doc_drift")
 fi
 
-# #450's drift check, gated the same way and for the same reason (#359).
-
-# #458's manual-example-*.tex fixtures deliberately register no drift unit here.
-# Their published-text comparison is a source-level invariant over a whole
-# chapter, owned by no single fixture, and it needs no compile to make -- so it
-# lives in tests/lint/run-manual-examples.sh, which runs first in `make check'
-# and on the TeX-free CI lint runner. The two units above stay here because each
-# is a claim about one fixture, which is what a unit named for a fixture can
-# carry.
+# The manual-example-*.tex fixtures register no drift unit: comparing them with
+# the manual needs no compile, so tests/lint/run-manual-examples.sh does it.
 
 for (( i = 0; i < ${#selected_cases[@]}; i++ )); do
   unit_names+=("${selected_cases[$i]%% *}")

@@ -73,7 +73,7 @@
   % Sum every glue and kern between the rule's line and the next box: that
   % total is the gap a reader sees between the rule and the section's content.
   % Comments here must use TeX's comment character, not Lua's: this argument is
-  % tokenised by TeX first, which folds every newline into a space, so a Lua
+  % tokenized by TeX first, which folds every newline into a space, so a Lua
   % comment would swallow the remainder of the program.
   local function gap_after_rule(boxnumber)
     local seen = false

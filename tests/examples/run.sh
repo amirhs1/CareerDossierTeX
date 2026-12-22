@@ -9,10 +9,9 @@
 # each one and asserts properties the suites already assert on their own
 # fixtures:
 #
-#   1. it builds: latexmk -g, -halt-on-error, exit 0 (tests/smoke/run.sh);
+#   1. it builds: latexmk -g, -halt-on-error, exit 0;
 #   2. its LuaLaTeX log carries no warning, missing character, font
-#      substitution, or overfull box outside the smoke runner's allowlist
-#      (tests/smoke/run.sh, tests/extraction/run.sh);
+#      substitution, or overfull box outside tests/lib/log-allow.sh;
 #   3. its Biber log, when it has one, carries no WARN or ERROR line
 #      (tests/bibliography/run.sh);
 #   4. its extracted text is not empty and holds no U+FFFD or Private Use Area
@@ -26,7 +25,7 @@
 # It takes no baseline from an example: no extracted text, no page count, no
 # string. tests/bibliography/run.sh's header gives the reason (#319): a
 # baseline extracted from examples/ turns red on any edit to an example's
-# prose, and the test's meaning decays from "the behaviour is correct" to "the
+# prose, and the test's meaning decays from "the behavior is correct" to "the
 # example is unchanged". Every property above holds whatever the example says,
 # so the examples stay free to change.
 #
@@ -48,14 +47,11 @@
 #
 # Both builds of property 6 run under a fixed SOURCE_DATE_EPOCH, which fixes
 # the PDF's /CreationDate, /ModDate, and /ID, and under a fixed random seed.
-# The seed is needed for a tagged document only: tagpdf names its user
-# namespace with a UUID drawn by \int_rand, and the engine's seed follows
-# the clock whatever SOURCE_DATE_EPOCH or FORCE_SOURCE_DATE says. Measured on
-# 2026-12-02 on macOS with TeX Live 2026: under the date alone, ten examples
-# built identically and letter-industry, the one with tagging=on, differed
-# by 30 bytes in that UUID; with the seed as well, all eleven were identical.
-# So the check holds for a user who fixes both, not for one who sets only
-# SOURCE_DATE_EPOCH on a tagged document.
+# The seed is for a tagged document under a tagpdf release that names its user
+# namespace with a random identifier: the engine's seed follows the clock
+# whatever SOURCE_DATE_EPOCH says. tagpdf 1.0k draws no such number, so there
+# the seed changes nothing. So the check holds for a user who fixes both, not
+# for one who sets only SOURCE_DATE_EPOCH on a tagged document.
 #
 # Run from anywhere.
 set -uo pipefail

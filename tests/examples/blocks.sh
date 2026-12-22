@@ -13,7 +13,7 @@
 #     (the property `Optional' rests on, and #280's "builds when copied
 #     alone");
 #   - with an `Optional:' block deleted, the copy still builds clean: no
-#     warning or overfull box outside the smoke runner's allowlist, and no
+#     warning or overfull box outside tests/lib/log-allow.sh, and no
 #     stray separator in the extracted text;
 #   - with a `Required:' block deleted, the build stops, and the log carries
 #     the error the comment quotes, so the comment and the class's message

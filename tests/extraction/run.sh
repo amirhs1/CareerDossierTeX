@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# run.sh — CareerDossierTeX extraction fixture runner (Phase 1)
+# run.sh — CareerDossierTeX extraction fixture runner
 #
-# Compiles each *.tex fixture in this directory with LuaLaTeX and gates it on
-# three checks:
+# Compiles each *.tex fixture in this directory with LuaLaTeX and gates it on:
 #
 #   1. Poppler (pdftotext) extraction vs. the committed *.expected.txt baseline.
-#      Proves the visible text, its Unicode mapping, and its reading order agree.
-#   2. No /ActualText in the PDF (#72). Poppler recovers interword spaces
-#      from glyph geometry, so check 1 alone cannot see per-word /ActualText
-#      spans — but PDFKit-class consumers concatenate them and merge words. This
-#      check is the portable guard and runs everywhere, including Linux CI.
-#   3. Apple PDFKit extraction vs. the committed *.pdfkit.txt baseline. The real
-#      end-to-end consumer path behind Preview, Quick Look, Spotlight, Safari,
-#      and macOS copy/paste. macOS only; skipped with a notice elsewhere.
+#   2. No /ActualText in the PDF (#72). PDFKit-class consumers concatenate
+#      per-word /ActualText spans and merge words; Poppler recovers the spaces
+#      from glyph geometry, so check 1 cannot see it.
+#   3. Apple PDFKit extraction vs. the committed *.pdfkit.txt baseline: the path
+#      behind Preview, Quick Look, Spotlight, Safari, and macOS copy/paste.
+#      macOS only; elsewhere the baseline must still exist and pass check 4.
+#   4. No U+FFFD or Private Use Area code point in the extracted text or in a
+#      committed baseline.
+#   5. No log warning outside tests/lib/log-allow.sh.
+#   6. The assertions assertions.txt names for the fixture.
 #
-# Checks 2 and 3 overlap deliberately: 2 catches the known root cause anywhere,
-# 3 catches a merge arriving by some other route, on the platform that can see
-# it. PDFKit and Poppler impose different line structure on multi-column layout,
-# so each keeps its own baseline rather than sharing one.
+# and, after the fixtures, on
 #
-# It also scans the LuaLaTeX log for warnings, treating a small, explicit
-# allowlist of known-benign messages as acceptable and failing on anything else.
+#   7. The print and screen halves of the link-decoration pair extracting alike.
+#
+# PDFKit and Poppler impose different line structure on multi-column layout, so
+# each keeps its own baseline.
 #
 # Requirements: lualatex, pdftotext (poppler). PDFKit check additionally needs
 # macOS + osascript. Run from anywhere.
@@ -142,11 +142,6 @@ fi
 . "$root/tests/lib/fanout.sh"
 fanout_warm_fonts "$root/build/glyph-guard/extraction" || exit 1
 
-# Build uncompressed so /ActualText is greppable in the PDF without needing
-# qpdf, mutool, or a Python zlib helper that CI images may not carry. LuaHBTeX
-# exposes both compression controls directly; changing them does not affect
-# rendered or extracted text.
-
 # PDFKit is macOS-only. Probe once rather than per fixture.
 pdfkit=0
 if [ "$(uname -s)" = "Darwin" ] && command -v osascript > /dev/null 2>&1; then
@@ -165,33 +160,17 @@ compare_to_baseline() { # <baseline> <observed text> <slot>
   runner_compare "$1" "$3.got" "$3.diff"
 }
 
-# Well-formedness of the extracted text, independent of any baseline (issue
-# #514). `ARCHITECTURE.md`, "What ATS-friendly means", requires the
-# extracted text to carry the intended Unicode characters, and names the
-# replacement character and Private Use Area code points among the things it
-# must not contain instead.
+# Well-formedness of the extracted text. ARCHITECTURE.md, "What "ATS-friendly"
+# means, and the layout rules that follow", forbids the replacement character and
+# Private Use Area code points.
 #
-# This is deliberately not a baseline comparison, because a baseline cannot
-# make this claim. The comparisons above assert that the text equals a
-# committed file; regenerate that file over a defect and every later run goes
-# green on the defect. So the property is asserted twice below — once against
-# the text this run produced, and once against the committed baseline itself,
-# which is the half that catches a blessed regression.
-#
-# Nor is it covered by the log triage further down. That greps `Missing
-# character`, which is a *font coverage* warning, and coverage and mapping come
-# apart: a font that has the glyph but carries a wrong or absent ToUnicode
-# entry renders a correct page, warns about nothing, and still extracts as
-# U+FFFD or as a PUA code point. The Inter 4.1 regression cited in
-# "Current external references" is exactly that shape.
+# A baseline comparison cannot make this claim: regenerate the file over a
+# defect and every later run goes green on it. So the committed baselines are
+# scanned too. Nor does the log scan cover it: a font that has the glyph but a
+# wrong or absent ToUnicode entry for it warns about nothing.
 #
 # Returns 0 clean, 1 not clean — the caller's polarity, not the predicate's.
-#
-# Clean scans are counted rather than announced one by one, and the count is
-# reported per fixture below. Announcing nothing would be wrong here in a way
-# it is not for the other checks: a scan that silently never happened looks
-# exactly like four scans that passed, and this suite's characteristic failure
-# is a run that reports green without having done the work.
+# Scans are counted, because a scan that never ran looks like one that passed.
 wf_scans=0
 wf_bad=0
 check_wellformed() { # <what> <text>
@@ -228,6 +207,7 @@ for tex in "${fixtures[@]}"; do
     echo "  MISSING baseline $exp (run with --update to create)"; fail=1; continue
   fi
 
+  # Uncompressed, so /ActualText is greppable without qpdf or mutool.
   lua_input="\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 \\input{$tex}"
   # The second pass resolves end-of-document labels such as the
   # academic-letter total-page footer.
