@@ -295,7 +295,7 @@ fi
   echo "  down a column  - the four muted values at one placement"
   echo "  across a row   - column vs inline vs leader at one muted value"
   echo "  hardest case   - *-inline-italic and *-inline-both: the only place a"
-  echo "                   de-emphasised run sits directly beside the separator,"
+  echo "                   de-emphasized run sits directly beside the separator,"
   echo "                   which must stay upright while the cell after it slants"
   echo "  leader row     - *-leader-*: the dots between title and metadata, which"
   echo "                   stay upright and in the body role under every muted value"

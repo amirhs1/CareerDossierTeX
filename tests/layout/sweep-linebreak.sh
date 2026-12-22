@@ -451,7 +451,7 @@ done
     echo "  none"
   fi
   echo
-  echo "Value -> artifact filename (a value is sanitised for the filesystem;"
+  echo "Value -> artifact filename (a value is sanitized for the filesystem;"
   echo "this is the only record of which file holds which value):"
   for which in fixtures examples; do
     [ -f "$output/.value-map.$which.tsv" ] || continue
