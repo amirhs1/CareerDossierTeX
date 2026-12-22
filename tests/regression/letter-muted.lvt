@@ -1,0 +1,41 @@
+% letter-muted.lvt — the letter class accepts `muted' and forwards it (#886).
+%
+% The claim: `muted=both', a value that differs from the default in shape and
+% in color, reaches \CDossierMutedStyle through \documentclass. Nothing the
+% letter prints uses that role, so the role itself is what is asserted. What
+% each value resolves to is components-muted.lvt's to test.
+%
+% Color is compared with the theme's muted token, not with a literal.
+\input{regression-test}
+\documentclass[muted=both]{careerdossier-letter}
+\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+
+\ExplSyntaxOn
+\tl_new:N \g_cdossiertest_role_tl
+\tl_new:N \g_cdossiertest_muted_tl
+\cs_new_protected:Npn \cdossiertestReport
+  {
+    \group_begin:
+      \CDossierMutedStyle
+      \TYPE { shape = \use:c { f@shape } }
+      \tl_gset:Nx \g_cdossiertest_role_tl { \use:c { current@color } }
+    \group_end:
+    \group_begin:
+      \CDossierMutedColor
+      \tl_gset:Nx \g_cdossiertest_muted_tl { \use:c { current@color } }
+    \group_end:
+    \tl_if_eq:NNTF \g_cdossiertest_role_tl \g_cdossiertest_muted_tl
+      { \TYPE { color = theme-muted-token } }
+      { \TYPE { color = other } }
+  }
+\ExplSyntaxOff
+
+\begin{document}
+\START
+
+\TEST{muted-both-reaches-the-role}{
+  \cdossiertestReport
+}
+
+\END
+\end{document}
