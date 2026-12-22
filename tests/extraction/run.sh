@@ -65,8 +65,8 @@ mkdir -p "$out" || exit 1
 # the run before any build, so a renamed fixture cannot quietly lose them.
 # shellcheck source=tests/lib/assertions.sh
 . "$root/tests/lib/assertions.sh"
-assertions_load "$here/assertions.txt" "$here" contact-wrap pdf-title \
-  pdf-title-note pdf-author || exit 2
+assertions_load "$here/assertions.txt" "$here" contact-wrap contact-item \
+  pdf-title pdf-title-note pdf-author || exit 2
 
 # Fixture selection (#359). The pattern is a shell glob matched anywhere
 # in the basename, so `resume` behaves as a substring search and `statement-*`
@@ -270,6 +270,10 @@ for tex in "${fixtures[@]}"; do
       echo "  wrapped contact lines have no orphan separators"
     fi
     contact_item_fail=0
+    contact_items="$(assertions_get "$base" contact-item)" || {
+      echo "  NO contact-item ENTRY for $base in assertions.txt"
+      fail=1; contact_item_fail=1
+    }
     while IFS= read -r item; do
       text_contains "$contact_text" "$item"; state=$?
       if [ "$state" -eq 1 ]; then
@@ -277,15 +281,8 @@ for tex in "${fixtures[@]}"; do
       elif [ "$state" -ne 0 ]; then
         echo "  UNCHECKABLE CONTACT ITEM: $item"; fail=1; contact_item_fail=1
       fi
-    done <<'EOF'
-alexandria.montgomery.fitzgerald@a-very-long-department.example.org
-+1 416 555 0142
-Greater Toronto Regional Office, Ontario, Canada
-example.org/alexandria-montgomery-fitzgerald/portfolio
-linkedin.com/in/alexandria-montgomery-fitzgerald
-github.com/alexandria-montgomery-fitzgerald
-scholar.google.com/citations?user=AlexandriaMontgomery
-ORCID: 0000-0002-1825-0097
+    done <<EOF
+$contact_items
 EOF
     if [ "$contact_item_fail" -eq 0 ]; then
       echo "  every contact item remains on one visual line"
