@@ -15,42 +15,30 @@
 %%
 %% This work consists of the files listed in manifest.txt.
 %%
-%% careerdossier-components owns the shared rendered document parts: the
-%% identity block and header stack, page furniture, section rules, the contact
-%% line, the entry-heading primitive and its metadata placement, list
-%% page-break policy and its tagged closing edge, and separator handling.
-%% It carries no page geometry (see careerdossier-tokens) and no resume- or
-%% letter-specific structure. Links belong to careerdossier-links (#465) and PDF
-%% document metadata to careerdossier-metadata (#464); this package loads both,
-%% so a class reaches them through the \RequirePackage list it already has.
+%% careerdossier-components owns the shared rendered document parts. It carries
+%% no page geometry (see careerdossier-tokens) and no resume- or
+%% letter-specific structure. Links belong to careerdossier-links and PDF
+%% document metadata to careerdossier-metadata; this package loads both, so a
+%% class reaches them without naming them.
 
-%% Responsibilities, in full: the public header-stack composition API; the
-%% identity block, token-sized and baseline-derived; the shared page-style pair,
-%% single-page suppression, running header, and folio; the medium=print|screen
-%% option, its decision of whether furniture is emitted at all, and the hand-off
-%% of its link half to careerdossier-links; the muted=italic|gray|both|plain
-%% de-emphasis role \CDossierMutedStyle and what it resolves to; the
-%% entrymeta=column|inline|leader placement of an entry's dates and location,
-%% the per-section setter and reset the record classes' \CDossierSection key
-%% calls, the \CDossierEntryMetaSeparator the inline form joins them with, and
-%% the \CDossierEntryMetaLeader mark of the leader form's fill, spaced by the
-%% \CDossierEntryMetaLeaderSep token;
-%% the shared
-%% CV/resume section rule with its token-owned spacing and tagged
-%% layout-artifact treatment; the shared record subsection renderer (#337) that
-%% both record classes expose as \CDossierSubsection -- its depth-3 division and
-%% heading, its two tokens, its needs-N-lines bound, and the test for whether a
-%% section has typeset anything yet, one renderer so the tokens and the tagged
-%% structure cannot drift between two spellings; the record structure itself,
-%% \CDossierSection, \CDossierSubsection, CDossierEntry, and CDossierItemize,
-%% which each record class declares once under its own message module and key
-%% paths (#730); the contact line, its field
-%% order, labels, and row packing; optional-field separator handling; the
-%% entry-heading, date, and location primitives; letterhead pieces that impose
-%% no page geometry; and the no-op \pdffakespace fallback every class relies on
-%% when untagged.
+%% Responsibilities, in full:
+%%
+%%   - the public header-stack composition API and the identity block;
+%%   - the shared page-style pair, single-page suppression, running header, and
+%%     folio, and the `medium' option that decides whether they are emitted;
+%%   - the de-emphasis role \CDossierMutedStyle and the `muted' option;
+%%   - the `entrymeta' placement of an entry's dates and location, for the
+%%     document and for one section, with \CDossierEntryMetaSeparator and
+%%     \CDossierEntryMetaLeader;
+%%   - the section rule and the subsection renderer of the record classes;
+%%   - the record structure: \CDossierSection, \CDossierSubsection,
+%%     CDossierEntry, and CDossierItemize, which each record class declares
+%%     once under its own message module and key paths;
+%%   - the contact line: its field order, labels, separators, and row packing;
+%%   - the entry-heading primitive and the list page-break policy; and
+%%   - the no-op \pdffakespace fallback every class relies on when untagged.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: \__cdossier_components_apply_page_furniture:
 %% Offers: \__cdossier_components_contactparagraph:N
 %% Offers: \__cdossier_components_declare_record_structure:nnn
@@ -71,52 +59,29 @@
 \RequirePackage { careerdossier-typography }
 \RequirePackage { careerdossier-theme }
 
-%% The link layer (#465). Loaded here, before the package options are
-%% processed, because the `medium' handler below hands it the link half of that
-%% decision. It is loaded after theme, but that sets no order between their
-%% two `package/hyperref/after' chunks that anything needs (#731). The hook
-%% runs its chunks in reverse, so links' runs before theme's, and the two
-%% touch different things: theme's sets `colorlinks', `allcolors', and
-%% \urlstyle; links' copies \href and \hyper@link@ and wraps them. Neither
-%% reads what the other sets, so no hook rule pins them.
+%% The link layer. Loaded before the package options are processed, because the
+%% `medium' handler below hands it the link half of that decision. The order of
+%% its `package/hyperref/after' chunk and the theme's does not matter: neither
+%% reads what the other sets.
 \RequirePackage { careerdossier-links }
 
 %% ---------------------------------------------------------------------------
-%% Output medium (#184).
+%% Output medium: whether the running header and the folio are emitted. The
+%% classes forward their validated value; this package validates it again for a
+%% direct \usepackage. \ProcessKeysPackageOptions reads local package options
+%% only, never the global \documentclass list.
 %%
-%% The same dossier is read in two contexts with genuinely different needs. On
-%% screen the PDF viewer already shows page position, so a `Page N of M' folio
-%% is redundant chrome; on paper a loose page has no such affordance, and the
-%% folio is what keeps a multi-page dossier in order after it is put down.
-%% `medium' names that output context, which is what actually drives the
-%% decision -- unlike `theme', which names the (fixed) colour decision.
-%%
-%% Package option forwarded by every public document class. The classes own
-%% their public option surfaces and reject unsupported values; this package
-%% owns the page furniture, so it owns the resulting decision.
-%% \ProcessKeysPackageOptions reads local package options only, never the
-%% global \documentclass list, so a class option reaches this package only
-%% after that class has validated it. Direct package users receive the same
-%% validation contract.
-%%
-%% Only the furniture is suppressed. Page geometry is untouched, so the text
-%% block sits in exactly the same place under both values and `medium' cannot
-%% reflow a document.
+%% Only the furniture is suppressed. Page geometry must stay the same under both
+%% values, so that `medium' cannot reflow a document.
 %% ---------------------------------------------------------------------------
 \RequirePackage { l3keys2e }
 
-%% `screen' is the default (#327), here as in the classes' shared declaration
-%% in careerdossier-base, so the package loaded on its own agrees with every
-%% class: no furniture unless `medium=print' asks for it.
+%% `screen' is the default, here as in the classes' shared declaration in
+%% careerdossier-base; the two must agree.
+%% `medium' also sets the body-copy link decoration, whose state
+%% careerdossier-links owns, through \__cdossier_links_set_screen:n.
 \bool_new:N \l__cdossier_components_furniture_bool
 \bool_set_false:N \l__cdossier_components_furniture_bool
-
-%% `medium' now drives two independent decisions, so each has its own state
-%% rather than one bool read in two senses: the page furniture below, and the
-%% body-copy link decoration of #278, whose state careerdossier-links owns
-%% and this package sets through \__cdossier_links_set_screen:n. They are not
-%% each other's negation by accident -- a third medium, if one is ever added,
-%% would have to answer both questions separately.
 
 \msg_new:nnnn { careerdossier-components } { unknown-option }
   { Unknown~package~option~'#1'~for~careerdossier-components. }
@@ -126,8 +91,8 @@
     'entrymeta'~(column,~inline,~leader).
   }
 
-%% l3keys' own choice error reports that the value is not one of a fixed set
-%% without saying what that set is, so the accepted values are named here.
+%% l3keys' own choice error does not say what the accepted values are, so they
+%% are named here.
 \msg_new:nnnn { careerdossier-components } { unknown-medium }
   { Unknown~'medium'~value~'#1'. }
   {
@@ -136,42 +101,25 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% Entry-metadata de-emphasis (#271, #324).
+%% Entry-metadata de-emphasis.
 %%
-%% `Muted' used to name two mechanisms in two modules -- a gray in the theme and
-%% an italic in typography -- and only the italic reached the page. It now names
-%% one rendered result, chosen by the document:
+%% One rendered result, chosen by the document:
 %%
 %%   muted = italic  the run is italic and black
 %%   muted = gray    the run is upright in cdossier-muted, gray 0.30
 %%   muted = both    the run is italic *and* gray
 %%   muted = plain   the run is upright and black: none of it     (default)
 %%
-%% The first three values are the three corners of shape-by-colour that apply
-%% *some* de-emphasis; `plain' is the fourth, which applies none.
+%% `plain' is the default: italic at small sizes is harder for low-vision and
+%% dyslexic readers, and gray is lost in a fax or a photocopy. The styling is
+%% never the only carrier of meaning, because the dates are identified by their
+%% position and their content.
 %%
-%% There is a real trade-off behind the styled values, which is why they are an
-%% option rather than a fixed decision. Italic at small sizes is harder for
-%% low-vision and dyslexic readers than a high-contrast gray, and entry metadata
-%% is scanned rather than read. But shape is the only de-emphasis that survives
-%% output that loses gray levels -- a fax, a photocopy, a 1-bit print.
+%% The role lives here because it combines a color from careerdossier-theme
+%% with a shape from careerdossier-typography, and neither may reach into the
+%% other.
 %%
-%% `plain' is the default because both halves of that trade-off are real, and a
-%% reader affected by both would otherwise have nothing to select. Applying no
-%% de-emphasis is defensible rather than a loss of meaning: it was never the
-%% only carrier, since the dates are identified by their position and by their
-%% content -- they read as a date range -- and under `entrymeta=inline' the
-%% separator identifies them too. Being body text in the ordinary text token, it
-%% is also the one value that cannot fail a contrast floor. A document that
-%% wants the styling asks for it by name.
-%%
-%% The role lives here because it is the only place it can. careerdossier-theme
-%% owns the colour and careerdossier-typography owns the shape, and neither may
-%% reach into the other; this package owns rendered parts and loads both. The
-%% option is forwarded by every public class, exactly as `medium' is.
-%%
-%% Under every value this is a visual role only: no extractor sees a difference,
-%% and the extraction baselines do not move.
+%% This is a visual role only: no value may change the extracted text.
 %% ---------------------------------------------------------------------------
 \msg_new:nnnn { careerdossier-components } { unknown-muted }
   { Unknown~'muted'~value~'#1'. }
@@ -182,63 +130,24 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% Entry-metadata placement (#230).
+%% Entry-metadata placement.
 %%
-%%   entrymeta = column  dates/location flush right, in their own column  (default)
-%%   entrymeta = inline  dates/location follow title/organization on the line
-%%   entrymeta = leader  dates/location flush right, after a dotted leader (#678)
+%%   entrymeta = column dates/location in a flush-right column (default)
+%%   entrymeta = inline dates/location follow title/organization on the line
+%%   entrymeta = leader dates/location flush right, after a dotted leader
 %%
-%% This option exists to buy back one number, and it is worth stating which.
-%% `\CDossierRecordListEdgeAboveSkip' carries a measured floor of 0.25 that is
-%% not a rhythm decision at all: it is an *extraction* constraint (#219,
-%% PR #229). Poppler splits a line at a large horizontal gap first, groups the
-%% resulting fragments into blocks by vertical proximity second, and orders the
-%% blocks third. A flush-right column guarantees that gap on every heading row,
-%% so once a bullet list closes up against the heading Poppler groups the
-%% heading's left column with the list and reads the whole thing before the
-%% dates. Enough vertical separation below the heading is the only thing that
-%% keeps the two bands apart -- hence the floor on a spacing token.
+%% `column' carries an extraction constraint. Poppler splits a heading line at
+%% the gap before the flush-right column, and once a bullet list closes up
+%% against the heading it reads the heading's left column and the list before
+%% the dates. The floor of 0.25 on \CDossierRecordListEdgeAboveSkip keeps them
+%% apart. `inline' has no gap and `leader' fills it, so the floor is
+%% inapplicable under both. See ARCHITECTURE.md, "Dates and right alignment".
 %%
-%% #219 measured every alternative that keeps the column. Restructuring the
-%% heading does not reach it, because the heading row is already one line box in
-%% source order and that is not what Poppler groups on. Invisible bridge glyphs
-%% do not reach it either, at any code point or position, because the line is
-%% split at the gap *before* the fragments are grouped, so a right-margin glyph
-%% is simply absorbed into the dates block. A dense soft-hyphen run and a
-%% TOC-style leader fill both work, and both put visible ink across the heading.
-%% Removing the column is the one mechanism that removes the gap.
-%%
-%% So it is offered as a choice rather than taken as a default. Design, a clean
-%% text layer, and a sub-0.25 list edge are mutually exclusive; any two are
-%% available. `column' stays the default because it is the layout every existing
-%% document was written against and the one the resume's visual identity rests
-%% on, and because making `inline' the default would reflow every document in
-%% the world to buy a number that only some of them care about.
-%%
-%% Under `inline' the floor is *inapplicable*, not lifted. There is no column,
-%% so there is no gap for Poppler to split on and the constraint never arises;
-%% the committed default of the token is unchanged and `tokens-invariants' still
-%% guards it. A document that wants a tighter list edge sets both, per document.
-%%
-%% `leader' (#678) keeps the column and fills its gap. #219 found that a
-%% TOC-style leader reaches the fault, because the gap is no longer empty, and
-%% kept `column' as the default because the dots are visible ink across the
-%% heading. #678 offers that as the third choice: flush-right dates and a clean
-%% reading order, at the cost of the dots in the heading and in the extracted
-%% text. Like `inline', it makes the floor inapplicable rather than lifting it.
-%% Measured on #678 at half the floor: with 0.25 of the body size on each side
-%% of a mark, Poppler reads every entry's dates and location on its own
-%% heading line, including the last entry's, which no value of the floor fixes
-%% under `column'. The spacing has a working range (see the leader below).
-%%
-%% The separator is a public token rather than a literal so it can be restyled,
-%% and it is emitted only between two cells that are both present -- an entry
-%% with no organization must not open its second line with one, which is the
-%% optional-field rule of AGENTS.md on the horizontal axis.
+%% The separator is emitted only between two cells that are both present: an
+%% entry with no organization must not open its second line with one.
 %% ---------------------------------------------------------------------------
 %% The working value, `column', `inline', or `leader', read only when an entry
-%% heading is built. A token list rather than a boolean, since #678 made the
-%% choice three-way; the joins branch on it with \str_case:Vn.
+%% heading is built.
 \tl_new:N \l__cdossier_components_entrymeta_tl
 \tl_set:Nn \l__cdossier_components_entrymeta_tl { column }
 
@@ -281,24 +190,15 @@
           { \l_keys_key_str } } ,
   }
 
-%% The per-section form of `entrymeta' (#569). The resume and the CV give
-%% \CDossierSection an `entrymeta' key, so one section's entries can take the
-%% other layout, and every entry in a section takes the same one: mixing the
-%% two within a section is not a layout this toolkit offers (maintainer
-%% decision, 2026-11-06). The class does not restate the accepted values: the
-%% key hands its value to the setter below, which runs the declaration above,
-%% the one the package option uses, so the values and the error for any other
-%% value are stated once.
+%% The per-section form of `entrymeta', for the key of that name that the
+%% record classes' \CDossierSection takes. The setter runs the declaration
+%% above, so the accepted values and the error for any other are stated once.
+%% The key must require a value: an empty one reaches the `unknown' branch.
 %%
-%% Two calls, because a section is a command and not a group. The value is
-%% read only when an entry heading is built, inside
-%% \__cdossier_components_entryhead:nnnn, so a value set between two sections
-%% holds for the entries that follow until it is set again. Every
-%% \CDossierSection therefore first resets the value to the document's, taken
-%% once after the package options are read (below), and then applies its own
-%% key if it has one: a section with no key reverts, and nothing a section
-%% sets outlives it. The class key must require a value: an empty one reaches
-%% the `unknown' branch of the declaration and is rejected.
+%% A section is a command and not a group, and the value is read only when an
+%% entry heading is built, so a value holds for the entries that follow until
+%% it is set again. Every \CDossierSection therefore first resets the value to
+%% the document's, and then applies its own key if it has one.
 \tl_new:N \l__cdossier_components_entrymeta_document_tl
 
 \cs_new_protected:Npn \__cdossier_components_set_entrymeta:n #1
@@ -310,12 +210,9 @@
       \l__cdossier_components_entrymeta_document_tl
   }
 
-%% The role is redefined rather than branched at each use, so a de-emphasised
-%% run costs the same as before the option existed and there is exactly one
-%% definition to read. \CDossierBodyStyle carries the family and resets the
-%% shape, so `gray' is upright without saying so twice -- and it is what makes
-%% `plain' the body role itself rather than \normalfont, which would drop back
-%% to the document family and be wrong under `bodyfont=sans'.
+%% \CDossierBodyStyle carries the family and resets the shape, so `gray' is
+%% upright without saying so. Do not use \normalfont for `plain': it would drop
+%% back to the document family and be wrong under `bodyfont=sans'.
 \cs_new_protected:Npn \__cdossier_components_set_muted:n #1
   {
     \str_case:nn {#1}
@@ -336,48 +233,22 @@
   }
 \cs_generate_variant:Nn \__cdossier_components_set_muted:n { V }
 
-%% Declared before the options are read so the default is the same statement as
-%% every other value, and \RenewDocumentCommand above always has a target.
+%% Declared before the options are read, so that \RenewDocumentCommand above
+%% always has a target.
 \NewDocumentCommand \CDossierMutedStyle { } { \CDossierBodyStyle }
 
-%% The `entrymeta=inline' separator (#230). `|' is the same mark the
-%% contact line uses for the same job, so a document has one field separator
-%% rather than two.
+%% The `entrymeta=inline' separator; `|' is also the contact line's.
 %%
-%% Three properties are deliberate and each is pinned by a test.
+%% The mark takes the body role, in its own group, and never the muted one: the
+%% cell that follows it may be italic, and an italic `|' reads as part of the
+%% metadata rather than as the boundary between two fields.
 %%
-%% The rendered mark is wrapped in \CDossierBodyStyle, in its own group. The
-%% cell that follows it on the second line is set in \CDossierMutedStyle, which
-%% under `muted=italic' or `muted=both' is italic -- and an italic `|' is a
-%% visibly slanted rule between two upright-and-slanted runs, which reads as a
-%% glyph belonging to the metadata rather than as the boundary between two
-%% fields. The separator is not metadata; it is punctuation between cells, so it
-%% takes the body role on both lines and never the muted one. \CDossierBodyStyle
-%% resets shape as well as family, so this holds under every `muted' value and
-%% under `bodyfont=sans'.
-%%
-%% The mark is a layout artifact, exactly as the contact line's `|' is. It is
-%% ink that separates two fields, not content of either, so assistive technology
-%% is not made to announce a vertical bar between an entry's title and its
-%% dates, and a consumer reading the structure text receives the same logical
-%% string the `column' form produces.
-%%
-%% The two spaces are not symmetric, and the asymmetry is the point. An artifact
-%% interrupts the enclosing marked-content run, so the heading arrives as two
-%% runs rather than one, and whatever falls *outside* the artifact is what a
-%% consumer concatenating them sees. The leading space is therefore ordinary
-%% content glue -- it is the word boundary, and it is unbreakable so the mark
-%% stays with the cell it follows. The trailing space sits inside the artifact,
-%% because a second content space would concatenate to `Engineer  2024-2026'
-%% with a doubled gap where `column' has one.
-%%
-%% That leading space is also why the inline form needs no \pdffakespace. tagpdf
-%% marks only glue with a positive natural width; `column's `\hfill' has none,
-%% which is the whole of #302, and an interword space has plenty.
-%%
-%% Breaking still works: the trailing space is real glue whether or not it is
-%% marked as an artifact, so a long heading may break after the separator, and
-%% a break there discards the trailing space as TeX discards any other.
+%% The mark is a layout artifact, so that assistive technology does not
+%% announce a vertical bar. The two spaces are therefore not symmetric. The
+%% leading one is ordinary content glue: it is the word boundary in the
+%% structure text, and unbreakable, so the mark stays with the cell before it.
+%% The trailing one sits inside the artifact, because a second content space
+%% would double the gap in that text; a line may still break there.
 \NewDocumentCommand \CDossierEntryMetaSeparator { }
   {
     \nobreakspace
@@ -387,21 +258,13 @@
     }
   }
 
-%% The `entrymeta=leader' fill (#678): one \CDossierEntryMetaLeader mark with
+%% The `entrymeta=leader' fill: one \CDossierEntryMetaLeader mark with
 %% \CDossierEntryMetaLeaderSep of space on each side, repeated across the gap
-%% between a heading line's two cells. Both are public so the leader can be
-%% restyled; the mark defaults to a period, as a table of contents has it.
+%% between a heading line's two cells.
 %%
-%% The spacing is a token, resolved by careerdossier-tokens beside
-%% \CDossierListLabelSep, which also records why its default is what it is.
-%%
-%% The marks take the body role, in the box, for the separator's reason: they
-%% are not metadata, and the cell that follows on the second line may be
-%% italic. The whole fill is a layout artifact, as the separator is, so
-%% assistive technology is not made to announce a row of periods and the
-%% structure text is the one `column' produces; the word boundary that text
-%% needs comes from the \pdffakespace each join puts before the fill, because
-%% the leader's \hfill has no natural width either.
+%% As with the separator, the marks take the body role and the whole fill is a
+%% layout artifact. The leader's \hfill has no natural width, so the word
+%% boundary comes from the \pdffakespace each join puts before the fill.
 \NewDocumentCommand \CDossierEntryMetaLeader { } { . }
 
 \cs_new_protected:Npn \__cdossier_components_entryleader:
@@ -421,10 +284,9 @@
 
 \ProcessKeysPackageOptions { cdossier / components }
 
-%% The document's `entrymeta' value, which every \CDossierSection restores
-%% before applying its own key (#569). Taken here, once the options have set
-%% the working value, so the record is the class option's value and nothing
-%% a section sets later can move it.
+%% The document's `entrymeta' value, which every \CDossierSection restores.
+%% Taken here, once the options have set the working value, so nothing a
+%% section sets later can move it.
 \tl_set_eq:NN \l__cdossier_components_entrymeta_document_tl
   \l__cdossier_components_entrymeta_tl
 
@@ -432,8 +294,8 @@
 %% Contact line.
 %%
 %% Fields are rendered in one fixed, logical order; missing fields are skipped
-%% and separators are inserted only between rendered items, so no stray or
-%% duplicated separators can appear.
+%% and separators are inserted only between rendered items. The extraction
+%% suites depend on both.
 %% ---------------------------------------------------------------------------
 \clist_const:Nn \c__cdossier_components_contactorder_clist
   { email , phone , location , website , linkedin , github , scholar , orcid }
@@ -453,18 +315,11 @@
     split~automatically.
   }
 
-%% Opt-in contact-field labels (#95). A screen reader announces the email
-%% and website as links, but a phone number is read as bare digits with nothing
-%% conveying what it is; plain extraction and ATS parsers see no link
-%% annotations at all. A visible text label is the one mechanism that works in
-%% every consumer, including untagged output, so it is the primary fix.
-%%
-%% Only the fields whose nature the value itself does not convey are labelled:
-%% email, phone, and website. The linkedin, github, and scholar values begin
-%% with their service's domain, orcid always carries its own label (below), and
-%% a location value is a place name. Labels are fixed English strings; the
-%% project is English-only (ARCHITECTURE.md, "English strings and the absence
-%% of a language module").
+%% Opt-in contact-field labels, only for the fields whose nature the value
+%% itself does not convey. The linkedin, github, and scholar values begin with
+%% their service's domain, orcid always carries its own label (below), and a
+%% location is a place name. The labels are fixed English strings: see
+%% ARCHITECTURE.md, "English strings and the absence of a language module".
 \prop_const_from_keyval:Nn \c__cdossier_components_labels_prop
   {
     email   = Email ,
@@ -473,11 +328,9 @@
   }
 
 %% Leaf: typeset one label word tied to the value that follows. A label is
-%% meaningful content, never a layout artifact: it must reach the structure
-%% tree and the extracted text, unlike the separators below. Contact items are
-%% boxed before they are shipped, which puts them outside automatic paragraph
-%% tagging, so the run is marked as content explicitly rather than inheriting
-%% the enclosing artifact default.
+%% content, never a layout artifact. Contact items are boxed before they are
+%% shipped, which puts them outside automatic paragraph tagging, so the run is
+%% marked as content explicitly.
 \cs_new_protected:Npn \__cdossier_components_labeltext:n #1
   { \__cdossier_typography_text_content:n { #1:\nobreakspace } }
 \cs_generate_variant:Nn \__cdossier_components_labeltext:n { V }
@@ -560,12 +413,10 @@
     \par
   }
 
-%% Build a contact line from a caller-supplied ordered field list. This keeps
-%% link normalization and separator insertion component-owned while allowing a
-%% document class to display only the contacts relevant to its document model.
-%% Rows are packed greedily in fixed field order. Separators are added only
-%% after two atomic items are known to fit on the same row, so a bar can never
-%% be orphaned at either visual edge.
+%% Build a contact line from a caller-supplied ordered field list, so that a
+%% class can display only the contacts its document needs. Rows are packed
+%% greedily in that order, and a separator is added only after two items are
+%% known to fit on the same row, so a bar is never left at either edge.
 \cs_new_protected:Npn \__cdossier_components_contactline:N #1
   {
     \bool_set_false:N \l__cdossier_components_printed_bool
@@ -649,81 +500,31 @@
 %% ---------------------------------------------------------------------------
 %% Header stack -- public composition API.
 %%
-%% One emission site for every centered header line and every gap
-%% between two of them, shared by \MakeCDossierHeader below and by
-%% \MakeCDossierStatementHeader (#204). Both headers are the same shape -- a name, a
-%% run of optional lines, and a contact line -- and both used to attach each gap
-%% as a *leading* skip on the optional block that followed it. That is the
-%% "separator attached to the item" shape the project forbids everywhere else,
-%% and it hid a defect: which token guarded the boundary below the name depended
-%% on whether an optional field two lines further down happened to be present.
+%% \CDossierHeaderBegin, \CDossierHeaderLine, and \CDossierHeaderEnd are the one
+%% emission site for every centered header line and every gap between two of
+%% them; \MakeCDossierHeader and \MakeCDossierStatementHeader compose over them.
+%% They are commands and not an environment, because a caller puts arbitrary
+%% conditionals between the lines. The component owns every gap; validation
+%% stays with the callers.
 %%
-%% The stack is public (#224). \MakeCDossierHeader renders a fixed identity
-%% block of up to four lines, but the statement needs up to six lines whose
-%% extra ones *interleave* with it -- its title sits between the name and the
-%% contact line -- so neither an append-only hook nor a split into "identity,
-%% then metadata" preserves the reading order. The statement therefore composed
-%% its header by driving this module's private primitives, which is a boundary
-%% leak. \CDossierHeaderBegin, \CDossierHeaderLine, and \CDossierHeaderEnd are
-%% those primitives promoted verbatim, and both wrappers now compose over them.
-%% Spelled as a command triple rather than a `CDossierHeader' environment: an
-%% environment reads more idiomatically only if its body is genuinely restricted
-%% to line calls, and here it is not -- a caller interleaves arbitrary
-%% conditionals between lines, as both wrappers below do.
+%% A caller pushes only the lines it will print, in reading order. Position
+%% decides the gap token, not presence: the boundary below the first line is
+%% always \CDossierSharedHeaderNameGapSkip and every later boundary is
+%% \CDossierSharedHeaderMetaGapSkip.
 %%
-%% Going public moves nothing else across the boundary. The component still owns
-%% every gap and the triple adds no spacing knob, and validation stays with the
-%% wrappers: neither `name' nor a statement type is a precondition of stacking
-%% lines.
+%% The stack enforces its own bracketing. \CDossierHeaderEnd empties the stack
+%% it renders and closes it, and a \CDossierHeaderLine with no stack open is an
+%% error that drops the line. \CDossierHeaderEnd with no stack open is not an
+%% error: an empty stack renders nothing. The open state is local, like the
+%% sequence it guards.
 %%
-%% The one rule the stack does enforce is its own bracketing (#708).
-%% \CDossierHeaderEnd empties the stack it renders and closes it, and a
-%% \CDossierHeaderLine with no stack open is an error that drops the line.
-%% Before #708 \CDossierHeaderEnd left its lines in place, so a second
-%% `\CDossierHeaderLine ... \CDossierHeaderEnd' written without
-%% \CDossierHeaderBegin printed the earlier header again above the new line.
-%% \CDossierHeaderEnd with no stack open is not an error: the stack is then
-%% empty, and an empty stack renders nothing. The open state is local, like the
-%% sequence it guards, so a stack opened inside a group is closed outside it.
-%%
-%% A caller pushes only the lines it will actually print, in reading order, and
-%% the helper interleaves the gaps. Position decides the token, not presence:
-%% the boundary below the name is always \CDossierSharedHeaderNameGapSkip and
-%% every later boundary is \CDossierSharedHeaderMetaGapSkip, whatever the line
-%% below it turns out to be.
-%%
-%% Each line is its own paragraph, so `\parskip' lands in every boundary. In the
-%% prose classes that is a visible gap the header tokens could not express a
-%% value below, and `\addvspace' cannot absorb it: `\parskip' is inserted at the
-%% next paragraph's start, after `\addvspace' has already read `\lastskip', so
-%% the two always add. The stack therefore zeroes `\parskip' for its own group
-%% and subtracts it from every gap it emits inside that group, so each
-%% between-line token names the rendered gap in every class.
-%%
-%% That isolation is load-bearing and must stay, but the zero is not
-%% a tunable (#220). It used to come from a public \CDossierSharedHeaderParSkip, which
-%% cancelled itself algebraically: the stack emitted every gap as
-%% `gap - \parskip' and the following header line then contributed `\parskip'
-%% again, so the rendered gap was `gap' for every value of the token. It is now
-%% a literal zero; the subtraction below is kept because it is the project-wide
-%% emission contract for a paragraph boundary, not because `\parskip' can be
-%% non-zero here.
-%%
-%% The boundary below the stack is not inside that group -- it is
-%% emitted after `\group_end:' has restored the class's real `\parskip', which
-%% is non-zero in the two prose classes (#419). There the same subtraction is
-%% load-bearing rather than a no-op, so \CDossierHeaderEnd routes that boundary
-%% through the same \__cdossier_components_headerstack_gap:N helper the
-%% between-line boundaries use: one emission contract, applied wherever a
-%% paragraph follows, whether `\parskip' happens to be zero or not.
-%%
-%% The gaps *between* two header lines are genuinely shared -- every
-%% class stacks the same shape and the group-local zero above makes the same
-%% ratio render the same gap in all four (#223). The gap *below* the stack is not: it
-%% is a boundary against whatever the class puts next, and that neighbour
-%% differs per family. The rendering class therefore names its own token once at
-%% load time and the stack emits that. The default is the record token, which is
-%% what a document that loads this package without one of the four classes gets.
+%% Each line is its own paragraph, so `\parskip' would add to every gap. The
+%% stack zeroes it for its own group, and every boundary, the one below the
+%% stack included, goes through \__cdossier_components_headerstack_gap:N, which
+%% subtracts it. The boundary below is emitted after `\group_end:' has restored
+%% the class's `\parskip', so the subtraction is not a no-op there. Its token
+%% differs by family, so the rendering class names its own once, at load time;
+%% the default is the record token.
 %% ---------------------------------------------------------------------------
 \seq_new:N \l__cdossier_components_headerstack_seq
 \bool_new:N \l__cdossier_components_headerstack_open_bool
@@ -749,17 +550,15 @@
     This~line~is~dropped.
   }
 
-%% \CDossierHeaderBegin still discards any lines an abandoned stack left
-%% behind -- one opened and never ended -- before it opens its own.
+%% Clears any lines an abandoned stack, opened and never ended, left behind.
 \NewDocumentCommand \CDossierHeaderBegin { }
   {
     \seq_clear:N \l__cdossier_components_headerstack_seq
     \bool_set_true:N \l__cdossier_components_headerstack_open_bool
   }
 
-%% The argument is stored unexpanded and re-used once, so a line may carry
-%% structure -- the name and the statement's title line each wrap themselves in
-%% \__cdossier_typography_heading:nnn and keep their heading tagging.
+%% The argument is stored unexpanded and used once, so a line may carry
+%% structure, such as a heading.
 \NewDocumentCommand \CDossierHeaderLine { m }
   {
     \bool_if:NTF \l__cdossier_components_headerstack_open_bool
@@ -767,11 +566,8 @@
       { \msg_error:nn { careerdossier-components } { headerline-outside-stack } }
   }
 
-%% A gap that precedes a paragraph has to be reduced by the `\parskip' that
-%% paragraph contributes on its own; see the block comment above. Every
-%% boundary the stack emits routes through this one helper, including the
-%% boundary below the stack (#419), so `\parskip' is read wherever it is
-%% not already zeroed for the group.
+%% A gap that precedes a paragraph is reduced by the `\parskip' that paragraph
+%% contributes on its own. Every boundary of the stack goes through here.
 \cs_new_protected:Npn \__cdossier_components_headerstack_gap:N #1
   { \addvspace { \dim_eval:n { #1 - \parskip } } }
 
@@ -788,11 +584,8 @@
               \int_incr:N \l__cdossier_components_headerline_int
               \int_case:nnF { \l__cdossier_components_headerline_int }
                 {
-                  %% The first line has no boundary above it inside
-                  %% the stack (#220). The retired \CDossierSharedHeaderAboveSkip
-                  %% claimed one, but a header is always the first material on
-                  %% its page, where TeX discards the glue -- so it rendered
-                  %% nothing at any value.
+                  %% The first line has no boundary above it: a header is the
+                  %% first material on its page, where TeX discards glue.
                   { 1 } { }
                   { 2 }
                     {
@@ -816,7 +609,7 @@
           \l__cdossier_components_headerbelow_tl
       }
     %% Emptied and closed at the caller's group level, where Begin and Line set
-    %% them, so the next header starts from nothing (#708).
+    %% them, so the next header starts from nothing.
     \seq_clear:N \l__cdossier_components_headerstack_seq
     \bool_set_false:N \l__cdossier_components_headerstack_open_bool
   }
@@ -826,33 +619,22 @@
 %%
 %% A centered block of name, optional headline, the contact line, and an
 %% optional note, shared by the resume header, the CV header, and the
-%% cover-letter sender identity. Requires `name`. A thin wrapper over the public
-%% header stack above: it owns the validation and the choice of the lines, and
-%% nothing else. An optional line is pushed only when its field is set, so an
-%% absent headline or note leaves no line and no gap (#857).
+%% cover-letter sender identity. Requires `name'. A thin wrapper over the
+%% header stack: it owns the validation and the choice of the lines. An
+%% optional line is pushed only when its field is set.
 %% ---------------------------------------------------------------------------
-%% The name is the document identity and outranks every other
-%% heading, so it is depth 1 of the shared heading primitive -- the only line
-%% in this stack that is (#267).
+%% The name is the document identity, the one depth-1 heading.
 \NewDocumentCommand \MakeCDossierHeader { }
   {
     \__cdossier_base_require_name:N \MakeCDossierHeader
     \CDossierHeaderBegin
     \CDossierHeaderLine
       {
-        %% The name is passed twice on purpose (#305). The second group is
-        %% the rendered line; the first is the same text unformatted, which
-        %% becomes the heading element's `/T'. Both read the same field, so
-        %% they cannot drift.
-        %%
-        %% The title argument uses \CDossierFieldValue, not
-        %% \CDossierPrintField. The title is purified before it is written, and
-        %% purification expands what it can and *discards* what it cannot:
-        %% \CDossierPrintField is protected, so it survives as a stripped
-        %% command whose argument text remains, and the recorded title came out
-        %% as the literal string `name' rather than as the applicant's. A wrong
-        %% title is worse than none, and nothing about the rendered page shows
-        %% it, so the tagging fixture asserts the value.
+        %% The name is passed twice: the second group is the rendered line, and
+        %% the first is the same text unformatted, which becomes the heading
+        %% element's `/T'. That one must use \CDossierFieldValue, not the
+        %% protected \CDossierPrintField, or the title is recorded as the
+        %% literal string `name'; see \__cdossier_typography_heading:nnn.
         \__cdossier_typography_heading:nnn { 1 }
           { \CDossierFieldValue { name } }
           {
@@ -877,8 +659,7 @@
         \CDossierSizeSmall
         \__cdossier_components_contactparagraph:
       }
-    %% The note (#857) is free text in the contact line's style, never a
-    %% heading: it carries no structure of its own and is tagged as text.
+    %% The note is free text in the contact line's style, never a heading.
     \CDossierIfFieldTF { note }
       {
         \CDossierHeaderLine
@@ -897,12 +678,11 @@
 %%
 %% All document classes share one page-style pair. Under `medium=print' a
 %% multi-page document gets a centered "Page N of M" folio throughout and a
-%% centered identity label from page two. A one-page document gets no
-%% furniture. The total comes from the LaTeX kernel's last absolute
-%% page, recorded in the auxiliary file, so the single-page decision settles on
-%% the second pass. On the first clean pass the kernel supplies \maxdimen as the
-%% unknown total; the folio is then provisionally shown as "Page N" alone,
-%% never with \maxdimen as its total (#741).
+%% centered identity label from page two; a one-page document gets neither. The
+%% total comes from the kernel's last absolute page, recorded in the auxiliary
+%% file, so it settles on the second pass. On a first pass the kernel supplies
+%% \maxdimen as the unknown total, which must never be printed: the folio is
+%% then "Page N" alone.
 %%
 %% Under `medium=screen', the default, no furniture is emitted on any page and
 %% the page-style pair is never selected.
@@ -933,9 +713,9 @@
   }
 
 %% The running head is the list of present parts, the name and then the label,
-%% with the separator only between two of them (#741): with no `name' the label
-%% stands alone. The label is tested by its expansion, because a statement
-%% class registers a token-list reference whose value may still change.
+%% with the separator only between two of them. The label is tested by its
+%% expansion, because a statement class registers a token-list reference whose
+%% value may still change.
 \seq_new:N \l__cdossier_components_runninghead_seq
 \tl_new:N \l__cdossier_components_runninghead_label_tl
 
@@ -998,16 +778,9 @@
 }
 \makeatother
 
-%% Named \MakeCDossierPageFurniture until v0.7.0, which put it in
-%% the same family as \MakeCDossierHeader, \MakeCDossierLetterhead,
-%% \MakeCDossierClosing, and \MakeCDossierStatementHeader (#242). It does not belong
-%% there: every one of those emits document material where the author calls it,
-%% while this one emits nothing at all. It selects a \pagestyle and queues an
-%% \AtBeginDocument hook, so it is only meaningful in a class preamble -- by the
-%% time a document body could call it the hook has already run. It is the same
-%% class-to-package plumbing as \__cdossier_components_headerbelow:N alongside
-%% it, and now carries the same private form. See doc/careerdossier.tex,
-%% "Three class-to-package primitives made private".
+%% Class-to-package plumbing, for a class preamble only: it selects a
+%% \pagestyle and queues an \AtBeginDocument hook, so in a document body it
+%% would come too late.
 \cs_new_protected:Npn \__cdossier_components_apply_page_furniture:
   {
     \bool_if:NTF \l__cdossier_components_furniture_bool
@@ -1016,10 +789,8 @@
         \AtBeginDocument { \thispagestyle { cdossierfurniturefirst } }
       }
       {
-        %% medium=screen. The empty style is selected explicitly rather than
-        %% simply left alone: the base class's default `plain' would otherwise
-        %% put a bare page number in the foot, which is the very furniture this
-        %% value asks to remove.
+        %% medium=screen. The empty style is selected explicitly: the base
+        %% class's default `plain' would put a bare page number in the foot.
         \pagestyle { empty }
         \AtBeginDocument { \thispagestyle { empty } }
       }
@@ -1028,20 +799,13 @@
 %% ---------------------------------------------------------------------------
 %% Section rule.
 %%
-%% Shared by the resume and CV. The rule is a rendered component rather than a
-%% paragraph line: suppressing interline glue on both sides makes the calibrated
-%% rule skips own the complete heading-to-rule and rule-to-content gaps. The
-%% rule remains a layout artifact in tagged output, and the keep penalty still
-%% binds the complete heading/rule unit to the content that follows.
+%% Shared by the resume and CV. Suppressing interline glue on both sides makes
+%% the rule skips own the complete heading-to-rule and rule-to-content gaps.
+%% The rule is a layout artifact in tagged output.
 %%
-%% `\CDossierRecordSectionRuleGapSkip' is measured from the
-%% heading's *baseline*, not from the bottom of its line box (#169). A line box is as
-%% deep as its deepest glyph, so a box-relative offset dropped the rule further
-%% under `Experience' (p) than under `Education' -- 4.80 pt versus 2.28 pt at
-%% 11 pt, a visible 2.1x swing within one document. The baseline is the line
-%% the reader perceives, and it is what rules and underlines are conventionally
-%% set from, so the offset is taken from there and the token means exactly what
-%% it says.
+%% `\CDossierRecordSectionRuleGapSkip' is measured from the heading's
+%% *baseline*. A line box is as deep as its deepest glyph, so an offset from the
+%% box would put the rule lower under `Experience' (p) than under `Education'.
 %%
 %% `\prevdepth' carries the heading line's depth here, because the heading
 %% primitive ends with `\par'. Subtracting it converts the token from a
@@ -1049,49 +813,31 @@
 %% `\nointerlineskip' matters: that command sets `\prevdepth' to -1000pt.
 %%
 %% The token must therefore exceed the heading's depth, or the rule would be
-%% drawn through descender ink. The shared smoke regression asserts that lower
-%% bound rather than clamping it here, so an unusable value fails loudly instead
-%% of silently reverting to glyph-dependent placement.
+%% drawn through descender ink. A smoke fixture asserts that bound; it is not
+%% clamped here, so an unusable value fails loudly.
 %% ---------------------------------------------------------------------------
 \dim_new:N \l__cdossier_components_headingdepth_dim
 
 %% ---------------------------------------------------------------------------
-%% \__cdossier_components_heading_need:N -- a heading's keep, as a bound
-%% (#333).
+%% \__cdossier_components_room_short:N {T} -- are fewer than #1 lines of body
+%% leading left on the current page?
+%% \__cdossier_components_heading_need:N -- if so, end the page here.
 %%
-%% Called in vertical mode immediately before a heading contributes anything.
-%% If fewer than #1 lines of body leading remain on the current page, the page
-%% ends here and the heading opens the next one. The subsection calls it with
-%% \CDossierSubsectionNeedLines; the section, since #859, uses the same test to
-%% decide whether to keep its heading with its first block instead (see
-%% \__cdossier_components_section_need: below).
-%% Otherwise nothing is contributed at all, and every boundary the section goes
-%% on to create stays a legal breakpoint.
+%% Both are called in vertical mode, before a heading contributes anything. The
+%% subsection forces the break; the section uses the test to arm a keep
+%% instead, in \__cdossier_components_section_need: below. With enough room
+%% neither contributes anything, and every later boundary stays a legal
+%% breakpoint. See ARCHITECTURE.md, "Where a record document may break".
 %%
-%% `\pagegoal' is `\maxdimen' until the first box lands on a page, which is both
-%% the start of the document and the moment after a page break. Testing the
-%% remaining space then would compare against an effectively infinite goal and
-%% always succeed, which is harmless -- but the guard is written explicitly
-%% because the failure it prevents is the opposite one: were the comparison
-%% inverted or the sentinel forgotten, every section would force a page break and
-%% every document would become one section per page. The smoke and layout
-%% fixtures would catch that, but not as directly as this reads.
+%% `\pagegoal' is `\maxdimen' until the first box lands on a page, so that
+%% state is excluded explicitly: nothing is short on an empty page.
 %%
-%% The break is forced by a private constant, -10000, the value at or below
-%% which TeX always breaks, and not by negating CDossierHeadingKeepPenalty
-%% (#726): a document that lowers the heading keep must not turn this forced
-%% break into a mere suggestion.
-%%
-%% A forced `\penalty' rather than `\newpage': this runs
-%% before the section's own `\addvspace', so the forced break discards the glue
-%% at the boundary in the ordinary way, and the heading arrives at the top of the
-%% next page with no leading skip. `\newpage' would contribute a `\vfil' first.
+%% The break is a private constant, -10000, the value at or below which TeX
+%% always breaks, and not a negated CDossierHeadingKeepPenalty: a document that
+%% lowers the heading keep must not weaken it. It is a `\penalty' and not
+%% `\newpage', which would contribute a `\vfil' first; the break comes before
+%% the heading's `\addvspace', so TeX discards the glue at the boundary.
 %% ---------------------------------------------------------------------------
-%% #337 generalised the body to take the bound as an argument, so the
-%% second heading level states its own line count (\CDossierSubsectionNeedLines)
-%% through the same code rather than through a second copy of it. #859 split
-%% the test out as \__cdossier_components_room_short:NT, so the section can
-%% act on it differently.
 \int_const:Nn \c__cdossier_components_forcebreak_int { -10000 }
 \prg_new_protected_conditional:Npnn \__cdossier_components_room_short:N #1
   { T }
@@ -1113,42 +859,19 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% \__cdossier_components_section_need: -- the section heading's keep (#333,
-%% #859).
+%% \__cdossier_components_section_need: -- the section heading's keep.
 %%
-%% Called where \__cdossier_components_heading_need:N would be, with
-%% \CDossierSectionNeedLines, and asking the same question: are fewer than
-%% that many lines of body leading left? It answers it differently. It
-%% contributes nothing here, and arms a keep instead: the section rule, and a
-%% subsection that opens the section, end with an infinite penalty rather than
-%% a breakpoint, so the heading cannot be placed without the material up to
-%% the section's first legal breakpoint -- its first unbreakable block.
+%% With fewer than \CDossierSectionNeedLines lines left, it arms a keep: the
+%% section rule, and a subsection that opens the section, then end with an
+%% infinite penalty, so the heading cannot be placed without its first
+%% unbreakable block. If the block fits, it stays; if not, the page breaks
+%% before the heading. Armed only when room is short, the keep can never leave
+%% a hole of \CDossierSectionNeedLines lines or more.
 %%
-%% The page builder then decides, as it does for every other keep. Every
-%% vertical token is rigid and every class is \raggedbottom, so every
-%% candidate break short of an overfull page costs the same, and TeX takes the
-%% last one that fits. If the heading's block fits, that is after the block
-%% and the heading stays; if not, the last legal break is the one before the
-%% heading, and the heading opens the next page with its block, as the forced
-%% break used to send it.
-%%
-%% The forced break this replaces (#333) moved the heading whenever fewer than
-%% nine lines remained, so a short section that fitted whole -- a last section
-%% of two items, measured at 67pt against 106pt left -- moved anyway, and at
-%% the end of a document that was a page holding only that section (#859).
-%% The keep cannot leave a larger hole than that break did: it is armed only
-%% when fewer than \CDossierSectionNeedLines lines remain, and the hole it
-%% leaves, when it moves the heading, is that remainder. With room for the
-%% bound the keep is not armed, because the largest block a heading commits is
-%% below nine lines (careerdossier-tokens.sty), and the boundaries inside the
-%% section stay legal, as #333 made them.
-%%
-%% The infinite penalty is a private constant and not
-%% \CDossierHeadingKeepPenalty, for the reason the forced break above is
-%% (#726): a document that lowers the heading keep must not turn this keep
-%% into a suggestion. The flag is global because the subsection that may read
-%% it is a separate command, and a document may group its parts; the next
-%% section heading clears it before anything else can read it.
+%% The infinite penalty is a private constant, for the reason the forced break
+%% above is. The flag is global because the subsection that may read it is a
+%% separate command, and a document may group its parts; the next section
+%% heading clears it before anything else can read it.
 %% ---------------------------------------------------------------------------
 \int_const:Nn \c__cdossier_components_nobreak_int { 10000 }
 \bool_new:N \g__cdossier_components_section_keep_bool
@@ -1160,54 +883,24 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% \__cdossier_components_section_is_empty:TF -- "nothing has been typeset since
-%% the section heading" (#337).
+%% \__cdossier_components_section_is_empty:TF -- has nothing been typeset since
+%% the section heading?
 %%
-%% A section that opens directly with a subsection must not show a wider gap than
-%% the same section opening with an entry. `careerdossier-statement.cls' gets
-%% that from `\@startsection', which guards its before-skip with `\if@nobreak';
-%% the record classes render their headings through the shared primitive instead,
-%% so they need their own answer to the same question.
+%% The answer is `\prevdepth', read in vertical mode. The `\nointerlineskip'
+%% that closes \__cdossier_components_section_rule: sets it to -1000pt, and any
+%% box after that replaces the sentinel with a real depth. Nothing else in this
+%% toolkit may leave that sentinel behind.
 %%
-%% The answer is `\prevdepth', read in vertical mode, and it is a *derived* fact
-%% rather than a flag anything has to maintain. `\prevdepth' is the depth of the
-%% last box on the current vertical list, and the only thing in this toolkit that
-%% sets it to the -1000pt sentinel is the `\nointerlineskip' that closes
-%% \__cdossier_components_section_rule: below. Any box at all after that -- an
-%% entry heading line, a list item's first line, a line of free prose -- replaces
-%% the sentinel with a real depth. So the sentinel means exactly "the section
-%% rule was the last thing contributed", which is the condition being tested.
+%% Three other signals look right and are not. The kernel's `@nobreak' changes
+%% what `\@item' does, so a list that opens a section would lose its own edge.
+%% An `\everypar' flag discards what the kernel keeps there, and a list then
+%% fails with a missing \item error. The `para/begin' hook is off unless a
+%% document enables the paragraph hooks.
 %%
-%% Three mechanisms were tried and rejected before this one, and the reasons are
-%% worth keeping because each looks correct until it is built:
-%%
-%%   * the kernel's own `@nobreak'. `\@item' reads that flag: with it true, a
-%%     list opening a section takes `\@nbitem' instead of `\addvspace\@topsep',
-%%     which would silently replace \CDossierRecordListEdgeAboveSkip for every
-%%     list that opens a section -- and `\CDossierSection{Publications}' followed
-%%     straight by CDossierPublications is a committed example.
-%%   * a private boolean armed as an `\everypar', which is how `\@afterheading'
-%%     carries the kernel's version. Assigning `\everypar' discards whatever the
-%%     kernel already has there, and a list started afterwards then fails with
-%%     "Something's wrong--perhaps a missing \item": `\@item''s own
-%%     `\global\@newlistfalse' never runs for the first item. Restoring the
-%%     previous value in turn needs a token register and an unexpanded round
-%%     trip, which is a lot of machinery for a fact `\prevdepth' already holds.
-%%   * the `para/begin' paragraph hook, which is the tidiest signal of all and
-%%     is off unless a document enables the paragraph hooks, so it cannot carry
-%%     a default-path guard.
-%%
-%% The one other state that reads as the sentinel is the very start of the main
-%% vertical list, where a subsection would be the document's first material. Both
-%% things the test guards are already right there: leading glue at the top of a
-%% page is discarded, and `\pagegoal' is still `\maxdimen', so the need-check
-%% below would decline to fire anyway.
-%%
-%% This couples the subsection to the last line of the section rule. That is a
-%% real coupling and it is deliberate -- the alternatives above all couple to
-%% something less stable -- so `tests/regression/resume-subsection-edges.lvt'
-%% reports this verdict in every position a subsection can arrive at, and pins
-%% the glue each branch actually leaves on the vertical list.
+%% At the very start of the document `\prevdepth' also reads as the sentinel,
+%% which is harmless: leading glue there is discarded, and `\pagegoal' is still
+%% `\maxdimen'. tests/regression/resume-subsection-edges.lvt pins the verdict
+%% in every position a subsection can arrive at.
 %% ---------------------------------------------------------------------------
 \prg_new_protected_conditional:Npnn \__cdossier_components_section_is_empty:
   { T , F , TF }
@@ -1236,95 +929,45 @@
     \nointerlineskip
     \bool_if:NT \g__cdossier_components_section_keep_bool
       { \penalty \c__cdossier_components_nobreak_int }
-    %% No penalty here unless the page is short of room (#333, #859). A
-    %% `\penalty \CDossierHeadingKeepPenalty' at this point, always, forbade
-    %% the break after the rule without bounding what it thereby committed to
-    %% the page -- the keep runs to the next legal breakpoint, wherever that
-    %% happens to fall. Armed only when fewer than \CDossierSectionNeedLines
-    %% lines remain, the same keep is bounded by that remainder: see
-    %% \__cdossier_components_section_need:.
+    %% A penalty here only when the section keep is armed: always emitted, it
+    %% would commit the heading to everything up to the next legal breakpoint,
+    %% however far that is, and an empty section would lose its closing
+    %% breakpoint, because a break at glue is legal only after a
+    %% non-discardable item.
     %%
-    %% It also leaked (#340). With no content after it, the penalty was
-    %% left sitting immediately before the gap glue below, and a break at glue is
-    %% legal only when a non-discardable item precedes it; the next section's
-    %% `\addvspace' collapses into that same glue rather than putting a box
-    %% between them, so an empty section made its own closing boundary illegal to
-    %% break at. Three consecutive empty sections left zero legal breakpoints.
+    %% `\addvspace', not `\vspace': the rule-to-content gap must be the larger
+    %% of this token and the following block's leading space, never their sum,
+    %% and `\vspace' hides its skip from the next `\addvspace'.
     %%
-    %% With room for the bound, nothing is emitted, so every boundary inside
-    %% the section stays legal and a page fills to the last entry that fits
-    %% instead of dumping the whole section.
-    %% The rule-to-content gap must be *this* token, not this token
-    %% plus whatever leading space the following block contributes (#168). `\vspace'
-    %% cannot deliver that: `\@vspace' appends `\vskip\z@skip', so the following
-    %% block's `\addvspace' sees `\lastskip' as zero and adds instead of
-    %% collapsing. `\addvspace' leaves the skip visible, so LaTeX's usual
-    %% collapsing rule applies and the gap is the larger of the two -- never
-    %% their sum -- for entry-led, list-led, and prose-led sections alike.
-    %% The `\nointerlineskip' above is also what
-    %% \__cdossier_components_section_is_empty:TF reads (#337). `\addvspace' does not
-    %% touch `\prevdepth', so the sentinel survives to the next block and a
-    %% subsection arriving with nothing in between can recognise itself as the
-    %% section's opening material. Anything contributed here that sets
-    %% `\prevdepth' would break that; the fixture named there catches it.
+    %% The `\nointerlineskip' above is what
+    %% \__cdossier_components_section_is_empty:TF reads, so nothing contributed
+    %% here may set `\prevdepth'.
     \addvspace { \CDossierRecordSectionBelowSkip }
   }
 
 %% ---------------------------------------------------------------------------
 %% \__cdossier_components_subsection:n {title} -- the record classes' second
-%% heading level (#337).
+%% heading level.
 %%
-%% One renderer, shared by both record classes, for the reason
-%% `careerdossier-statement.cls' gives for wrapping one `\@startsection' twice:
-%% the tokens and the tagged structure cannot then drift between the two
-%% spellings. The classes' own `\CDossierSection' is hand-rolled twice already;
-%% a second hand-rolled heading is the point at which that risk doubles.
+%% Depth 3, one level under a section; its division nests inside the section's.
+%% No rule, which is the section's mark, and body size: the type scale has
+%% nothing between \CDossierSizeSection and \CDossierSizeBody.
 %%
-%% Depth 3. #267 fixed the document identity as the one depth-1 heading
-%% and a section at depth 2, so `sec/3/title' is the level under a section and
-%% maps to `/H3' the same way `sec/2/title' maps to `/H2'. The division
-%% machinery needs nothing new: `sec/end' closes every division at this depth or
-%% deeper before a sibling opens, and a depth-3 division nests inside the
-%% depth-2 one its section opened.
+%% When the subsection opens its section, two things are omitted, and they
+%% stand or fall together:
 %%
-%% No rule, and no size of its own. The full-width rule is the section's mark and
-%% repeating it at the second level flattens the hierarchy the level exists to
-%% show; \CDossierSectionStyle at \CDossierSizeBody is the statement's precedent
-%% for the same level, and the type scale has nothing between
-%% \CDossierSizeSection and \CDossierSizeBody to reach for.
+%%   * the above-skip, so \CDossierRecordSectionBelowSkip owns the boundary, as
+%%     it does for a section that opens with an entry;
+%%   * the need-check, because the section's own keep covers this material, and
+%%     a second test could only break the page between the two headings.
 %%
-%% Two things are conditional on "nothing has been typeset since the section
-%% heading" -- \__cdossier_components_section_is_empty:TF -- and they stand or
-%% fall together:
-%%
-%%   * the above-skip, so the boundary is \CDossierRecordSectionBelowSkip alone
-%%     and a section opening with a subsection leaves the same gap as one
-%%     opening with an entry;
-%%   * the need-check, because the section's own bound already placed
-%%     this material and re-testing it here could only break the page between a
-%%     section heading and the subsection under it -- the stranding #145
-%%     forbids.
-%%
-%% Nothing else is conditional. The division, the heading, the penalty, and the
-%% below-skip are emitted the same way in both branches.
-%%
-%% The `\penalty` after the heading (#340). The shared heading primitive
-%% ends `\par \nobreak', and a break at glue is legal only when a non-discardable
-%% item precedes it, so the below-skip that follows an infinite penalty is not a
-%% breakpoint at all. A section survives this because its rule puts a box between
-%% the two; a subsection has no rule, so without this penalty a run of empty
-%% subsections would leave no legal breakpoint anywhere in it -- exactly the
-%% failure #340 fixed for empty sections. Zero, not a discount: under the
-%% `\raggedbottom' every class inherits, short-page candidates all cost the same,
-%% so this restores the breakpoint without making it attractive, and the
-%% need-check above is what bounds the heading.
-%%
-%% One exception (#859): a subsection that opens a section whose keep is
-%% armed -- fewer than \CDossierSectionNeedLines lines were left at the section
-%% heading -- ends with that keep's infinite penalty instead, because a break
-%% here would leave the section heading and this one at the foot of the page.
-%% Only the opening subsection reads the flag, and it clears it, so a run of
-%% empty subsections after it keeps its breakpoints.
+%% The `\penalty' after the heading restores a breakpoint. The heading primitive
+%% ends `\par \nobreak', and a break at glue is legal only after a
+%% non-discardable item, so without it a run of empty subsections would hold no
+%% legal breakpoint. Zero is enough: under `\raggedbottom' it does not make the
+%% break attractive. The exception is a subsection that opens a section whose
+%% keep is armed: it ends with that keep's infinite penalty, and clears the
+%% flag, so a run of empty subsections after it keeps its breakpoints.
 %% ---------------------------------------------------------------------------
 \cs_new_protected:Npn \__cdossier_components_subsection:n #1
   {
@@ -1346,39 +989,30 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% Structure-text separator fallback (#302).
+%% Structure-text separator fallback.
 %%
 %% `\pdffakespace' is tagpdf's; it emits a real U+0020 into the content stream
 %% at zero rendered width, so a gap made of glue alone still reads as a word
-%% boundary to a consumer of the structure tree. It exists only when tagpdf is
-%% loaded, which is only when the document asked for tagging. Every call site
-%% in this package is therefore on a path that must also work untagged, and on
-%% that path the command must simply do nothing.
+%% boundary to a consumer of the structure tree. It exists only when the
+%% document asked for tagging; on the untagged path it must do nothing.
 %%
-%% The fallback is declared at \begin{document} rather than here. tagpdf uses
+%% The fallback must be declared at \begin{document} and not here: tagpdf uses
 %% \NewDocumentCommand, which errors on an existing definition, so a
-%% \providecommand at package-load time would not merely lose the race -- it
-%% would break the tagged build outright. By \begin{document} tagpdf has either
-%% defined the command or is not present at all.
+%% \providecommand at package-load time would break the tagged build.
 %%
-%% Shared deliberately: careerdossier-letter.cls needs the same fallback for
-%% its recipient block, and every class loads this package.
+%% careerdossier-letter.cls uses the same fallback for its recipient block.
 %% ---------------------------------------------------------------------------
 \AddToHook { begindocument } { \providecommand \pdffakespace { } }
 
-%% The join between a heading line's left cell and its right cell. Under
-%% `column' the cells are pushed to opposite margins by `\hfill', which emits no
-%% character at all, so \pdffakespace supplies the word boundary the structure
-%% text would otherwise lack (#302). Under `inline' they are adjacent and
-%% the visible separator supplies it as ordinary glue (#230). Under `leader'
-%% the cells are at the margins as under `column', and the leader fills the
-%% gap between them; its \hfill has no width, so it takes the fake space too.
+%% The join between a heading line's left cell and its right cell. The `\hfill'
+%% of `column' and of `leader' emits no character, so \pdffakespace supplies
+%% the word boundary of the structure text; under `inline' the separator's own
+%% space does.
 %%
-%% Named rather than written out because the join is the *whole* of what
-%% `entrymeta' changes: no value may differ in cell order, in the semantic
-%% roles the cells take, in the page-break penalty between the two lines, or in
-%% the conditions under which a cell or a line is emitted at all. The second
-%% heading line guards the join itself and so does not call this -- see there.
+%% The join is the *whole* of what `entrymeta' changes: no value may differ in
+%% cell order, in the roles the cells take, in the page-break penalty between
+%% the two lines, or in the conditions under which a cell or a line is emitted.
+%% The second heading line guards the join itself and does not call this.
 \cs_new_protected:Npn \__cdossier_components_entryjoin:
   {
     \str_case:Vn \l__cdossier_components_entrymeta_tl
@@ -1400,65 +1034,27 @@
 %%   Title .......................................... dates
 %%   Organization ................................... location
 %%
-%% Each optional cell is emitted only when its value is nonblank, so a missing
-%% field leaves no dangling punctuation, separator, or empty second line. The
-%% second line is emitted only when organization or location is present.
+%% Each optional cell is emitted only when its value is nonblank, and the
+%% second line only when organization or location is present.
 %%
-%% The right-hand column's *extraction* order is not decided here (#219).
-%% Poppler builds reading order from glyph positions alone, and once a bullet
-%% list closes up against the heading it groups the heading's left column and
-%% the list into one tall block -- which it then reads as the left column of a
-%% two-column page and emits before the dates. The trigger is page-level: the
-%% same code extracts correctly at the same list gap as soon as any body line
-%% happens to reach the dates' horizontal band.
+%% The right-hand column's *extraction* order cannot be repaired from inside
+%% this macro: Poppler infers it from the page, not from the heading's boxes,
+%% and neither the two lines' spacing nor an invisible bridging character
+%% changes it (#219 records each attempt). \CDossierRecordListEdgeAboveSkip
+%% carries the constraint. See ARCHITECTURE.md, "Dates and right alignment".
 %%
-%% Do not try to repair that from inside this macro. The heading row is already
-%% a single line box in source order, which is not what Poppler groups on;
-%% adjusting the two heading lines' spacing does not split the block; and every
-%% invisible bridging character fails, though not all in the same way: Poppler
-%% discards U+0020, U+00A0, and U+200B, while U+2000, U+2002, U+2003, U+2007,
-%% U+2009, and U+205F are each absent from TeX Gyre Heros. U+00AD is the one
-%% Poppler does keep, and it bridges only as a dense run -- about 130 per
-%% heading row, which draws a visible dashed rule across the heading and breaks
-%% phrase search across it; ten evenly spaced glyphs do nothing. The constraint is
-%% carried by `\CDossierRecordListEdgeAboveSkip', which has a measured floor of
-%% 0.25; `tokens-invariants' states it and tests/extraction/ enforces it.
-%% See ARCHITECTURE.md, "Dates and right alignment".
-%%
-%% #230 does not repair that from inside this macro either -- it removes
-%% the column the fault needs. Under `entrymeta=inline' the heading rows carry
-%% no large horizontal gap, so Poppler never splits them and the floor has
-%% nothing to protect. That is a per-document choice and does not move the
-%% token: `column' remains the default and ships at the floor.
-%%
-%% `\hfill' positions the right-hand cell by an absolute coordinate
-%% jump, so no character at all separates the two cells in the content stream (#302).
-%% That is invisible to every extractor in the suite -- each rebuilds words from
-%% glyph geometry and splits on the gap -- but a consumer that reads the
-%% *logical* text of the structure element receives `Engineer2024–2026'.
-%%
-%% `\pdffakespace' is tagpdf's own remedy for exactly this: it marks the
-%% following zero-width skip so the tagging code emits a real U+0020 into the
-%% content stream. Zero width means the fill still absorbs the whole line and
-%% every glyph keeps its position, and on the untagged path the command is the
-%% no-op declared above, so that path is untouched. The interword spaces
-%% inside ordinary prose already arrive by this same route:
-%% tagged output carries real space glyphs where untagged output has only TJ
-%% kerns. The gap here was that tagpdf marks only glue with a positive natural
-%% width, and `\hfill' has none. See tests/tagging/*.structure.txt.
+%% `\hfill' has no natural width, and tagpdf marks only glue that has some, so
+%% without `\pdffakespace' the structure text would read `Engineer2024-2026'.
+%% No extractor shows that, because each rebuilds words from glyph positions;
+%% tests/tagging/*.structure.txt does.
 %%
 %% Under tagging, each cell is its own `text' structure element, and each
-%% heading line turns automatic paragraph tagging off, as
-%% \__cdossier_typography_heading:nnn does for a heading line, so the cell
-%% elements are not nested inside a paragraph's own (#767). With the whole
-%% line in one paragraph element, the `inline' separator's layout artifact sat
-%% inside that element's content, and VoiceOver announced it as "vertical
-%% line" (2026-11-20). The join -- its word boundary and its mark -- is typeset
-%% at the end of the cell it follows, inside that cell's element: the word
-%% boundary must reach the structure text, and the mark, being an artifact,
-%% ends the cell's marked content, so it falls between two elements, as the
-%% contact line's separators do. The untagged branch typesets the same tokens
-%% in the same order as before.
+%% heading line turns automatic paragraph tagging off, so that the cell elements
+%% are not nested inside a paragraph's own. The join is typeset at the end of
+%% the cell it follows, inside that cell's element: its word boundary must reach
+%% the structure text, and its mark, an artifact, then falls between two
+%% elements. An artifact inside an element's content is announced by VoiceOver
+%% as "vertical line".
 %%
 %% #1 title (required, nonblank), #2 organization, #3 location, #4 dates.
 %% ---------------------------------------------------------------------------
@@ -1492,27 +1088,19 @@
       { ! \tl_if_blank_p:n {#2} }
       { ! \tl_if_blank_p:n {#3} }
       {
-        %% The title line and the organization/location line are
-        %% one visual heading unit (#145). Without this, the two lines could land on
-        %% opposite sides of a page break.
+        %% The title line and the organization/location line are one visual
+        %% heading unit, so the page must not break between them.
         \penalty \CDossierHeadingKeepPenalty
         \__cdossier_components_entryline:n
           {
             \tl_if_blank:nTF {#2}
               {
                 %% An organization-less entry must not open its line with a
-                %% separator -- a stray "|", on the horizontal axis --
-                %% so the visible mark and the fake space are both absent
-                %% here. But `column's `\hfill' is not a separator at all: it
-                %% is what puts a lone location at the right margin, which is
-                %% exactly where the column form wants it whether or not an
-                %% organization precedes it, so it stays.
-                %%
-                %% `leader' takes `column's shape here, a plain \hfill with no
-                %% leader: a leader with nothing on its left is the stray
-                %% separator again (#678, #768). Poppler reads that location
-                %% out of place, as under `column' (#682); the manual's
-                %% `entrymeta' section states it.
+                %% separator, so the mark, the leader, and the fake space are
+                %% all absent here. `column's `\hfill' is not a separator: it
+                %% puts a lone location at the right margin, and `leader' does
+                %% the same. Poppler reads that location out of place, as the
+                %% manual's `entrymeta' section states.
                 \tl_if_blank:nF {#3}
                   {
                     \str_if_eq:VnF \l__cdossier_components_entrymeta_tl
@@ -1538,67 +1126,36 @@
 \cs_generate_variant:Nn \__cdossier_components_entryhead:nnnn { VVVV }
 
 %% ---------------------------------------------------------------------------
-%% Bullet-list page-break policy (#145).
+%% Bullet-list page-break policy.
 %%
-%% Shared by the entry-structured classes (resume and CV); the continuous-prose
-%% classes keep ordinary \widowpenalty/\clubpenalty handling.
-%%
-%% A uniform inter-item penalty cannot express this policy. TeX chooses a page
-%% break by total cost, so if every inter-item boundary carries the same
-%% penalty it will still pick whichever one balances the page best -- including
-%% the boundary that strands a single bullet. The penalty therefore has to
-%% depend on the item's position in its list:
+%% Shared by the entry-structured classes, resume and CV. The penalty has to
+%% depend on the item's position, because a uniform one lets TeX pick the
+%% boundary that strands a single bullet:
 %%
 %%   - the boundary after the first item is forbidden when the first item is a
-%%     single typeset line, so one line is never left behind alone;
+%%     single typeset line;
 %%   - the boundary before the last item is forbidden when the last item is a
-%%     single typeset line, so one line is never carried over alone;
-%%   - every other boundary is merely discouraged, so a list longer than a page
-%%     still breaks instead of overflowing.
+%%     single typeset line;
+%%   - every other boundary is merely discouraged.
 %%
-%% Those first two conditions are the whole of that issue (#562). Measured
-%% in items rather than lines, the two guards *compose*: for a list of n items
-%% the interior boundaries are those before items 2..n, so at n = 3 the two
-%% guards are every one of them and at n = 2 they are the same one. Together
-%% with `beginpenalty' and the two heading keeps, the entry -- heading and list
-%% -- then had no legal breakpoint anywhere inside it, and moved whole to the
-%% next page however little it was short by: a measured 132.60pt atom that
-%% missed its page by 1.03pt and left 131.57pt blank, 81.8% of the goal against
-%% the 90% floor tests/layout/run.sh enforces. Three or four bullets is the
-%% ordinary length of an entry, so that was the common case.
+%% The two guards must count typeset lines, not items: a guard that ignored
+%% length would leave a list of two or three long items no breakpoint at all.
+%% See ARCHITECTURE.md, "Where a record document may break".
 %%
-%% The value was never the problem; the unit was. What #145 set out to prevent is
-%% a *single-line* remnant, and the prose families already state that in lines --
-%% \clubpenalty and \widowpenalty at 10000. A two-line bullet carried to the
-%% next page is an ordinary paragraph remnant, not an orphan, and the list guard
-%% was the one place in the policy that counted items. Conditioning it on the
-%% edge item's line count makes the whole policy line-based, and the guarantee
-%% survives intact between the two halves: these guards forbid stranding a
-%% one-line *item*, and club/widow forbid splitting a two- or three-line item so
-%% as to strand one of its lines. A single line is therefore never left alone on
-%% either side of a break, whatever the item lengths.
+%% The item count and the line counts of the first and last items are needed
+%% before the list is typeset, so each list records them in the auxiliary file
+%% under a per-list serial and reads them back on the next run. A count not yet
+%% recorded forbids the break. The line counts are a *separate* aux record from
+%% the item count, so that an auxiliary file without them is still read
+%% correctly.
 %%
-%% Three quantities are needed before the list is typeset: its length, and the
-%% line counts of its first and last items. Each list records all three in the
-%% auxiliary file under a per-list serial and reads them back on the next run --
-%% the same two-pass arrangement the page furniture above relies on for the total
-%% page count. The line counts are read from `\prevgraf', which holds the line
-%% count of the paragraph that has just ended: immediately after the real
-%% `\item' that is the preceding item, and at the list's end it is the last item.
-%% Measured identical on the tagged and untagged paths, so the two builds cannot
-%% paginate differently here.
+%% `\prevgraf' holds the line count of the paragraph that has just ended:
+%% immediately after the real `\item' that is the preceding item, and at the
+%% list's end the last one. An item of several paragraphs is measured by its
+%% final one.
 %%
-%% Unknown counts stay conservative. On a first clean pass nothing is recorded
-%% and both guards apply, which is the behaviour before this policy became
-%% line-aware, so the breaks are provisional until the second run. The edge line
-%% counts are a *separate* aux record from the item count rather than a wider
-%% one, for the same reason: an auxiliary file written by an earlier version
-%% carries the count and not the line counts, and a record it has never heard of
-%% is absent rather than misread.
-%%
-%% `\prevgraf' reports the last paragraph of a multi-paragraph item, so an item
-%% built from several paragraphs is measured by its final one. Every item in this
-%% project's classes and examples is a single paragraph.
+%% The four commands below take the LaTeX2e `@' name form because the auxiliary
+%% file calls them, and it is read with `@' a letter and `_' and `:' not.
 %% ---------------------------------------------------------------------------
 \ExplSyntaxOff
 \makeatletter
@@ -1619,9 +1176,9 @@
 \ExplSyntaxOn
 
 \int_new:N \g__cdossier_components_listid_int
-%% This list's own serial (#686). The global counter has moved on by the time
-%% a list that holds a nested list ends, so the aux records are written under
-%% the serial the list took when it began.
+%% This list's own serial. The global counter has moved on by the time a list
+%% that holds a nested list ends, so the aux records are written under the
+%% serial the list took when it began.
 \int_new:N \l__cdossier_components_listid_int
 \int_new:N \l__cdossier_components_itemidx_int
 \int_new:N \l__cdossier_components_itemtotal_int
@@ -1641,36 +1198,24 @@
     rerun~LaTeX~to~settle~the~list~page~breaks.
   }
 
-%% Give the edge below a list its own token (#191). LaTeX's `\list' has a
-%% single `topsep' and uses it at both ends: at the top directly, and at the
-%% bottom through `\@topsepadd', the register `\@trivlist' loads with
-%% `topsep' (+ `\partopsep') on entry and `\@endparenv' contributes as the
-%% list's closing `\addvspace'. Reassigning that register while the list is
-%% still open is therefore the point where the two edges can differ, and it is
-%% the only one: enumitem exposes no bottom-spacing key, and adding a separate
-%% skip after the list would not collapse with the following block's own
-%% `\addvspace' the way one list-owned skip does.
+%% Give the edge below a list its own token. LaTeX's `\list' uses `topsep' at
+%% both ends, at the bottom through `\@topsepadd', which `\@endparenv'
+%% contributes as the closing `\addvspace'. Reassigning that register while the
+%% list is still open is the only way to make the two edges differ: enumitem has
+%% no bottom-spacing key, and a separate skip after the list would not collapse
+%% with the following block's `\addvspace'.
 %%
-%% The assignment is local to the list's group, so it cannot leak into an
-%% enclosing list, and it must run before the list ends -- each list environment
-%% calls this immediately before its `\end{itemize}' or `\end{enumerate}'.
-%%
-%% This is the untagged mechanism only. A tagged list never reads `\@topsepadd'
-%% -- see \__cdossier_components_tagged_list_begin:nn below -- but the assignment is a local
-%% register write either way, so the list environments call it unconditionally
-%% rather than branching twice on the same condition.
+%% The assignment is local to the list's group, and must run before the list
+%% ends: each list environment calls this immediately before its `\end'. A
+%% tagged list never reads `\@topsepadd', so the call has no effect there.
 \cs_new_protected:Npn \__cdossier_components_listedge_after:
   { \use:c { @topsepadd } = \CDossierRecordListEdgeBelowSkip \scan_stop: }
 
 %% ---------------------------------------------------------------------------
-%% The same closing edge on the tagged path (#193).
+%% The same edges on the tagged path.
 %%
 %% Under `\DocumentMetadata{tagging=on}' LaTeX Lab replaces LaTeX's list
-%% internals with its own block templates. `\@topsepadd' measures 0 pt inside a
-%% tagged list, so the mechanism above cannot reach that path and the closing
-%% gap was LaTeX Lab's own instance default -- 12 pt against the token's 4.25 pt
-%% at the resume default, enough to shift the last line of a one-page resume by
-%% a full line of body text relative to the untagged build of the same source.
+%% internals with its own block templates, which never read `\@topsepadd'.
 %%
 %% The block template exposes both edges, each as two keys:
 %%
@@ -1679,31 +1224,16 @@
 %%   end-vspace          the gap below the list
 %%   end-extra-vspace    added below in vertical mode
 %%
-%% Both closing keys are needed. An emulation that maps `topsep' and
-%% `partopsep' to the opening pair alone leaves the closing pair at the
-%% interface default, and `end-extra-vspace' then adds `\partopsep' as the
-%% `article' class left it: a fixed 3 pt that no token owns. Measured on the
-%% resume fixture, setting `end-vspace' alone gives token + 3 pt, and setting
-%% both gives the token.
+%% All four must be set. With `end-extra-vspace' left alone, LaTeX Lab adds
+%% `\partopsep' as the `article' class left it, 3 pt that no token owns.
 %%
-%% A tagged record list is therefore opened here, with all four keys set from
-%% the two record-list tokens, and with no `topsep' or `partopsep' (#852).
-%% Those two are `meta' equivalents since latex-lab-enumitem v0.80g, and the
-%% template code that expands a meta key (lttemplates v1.0o) reads the value it
-%% was given as a key type, inside `\csname': a skip register such as
-%% `\CDossierRecordListEdgeAboveSkip' there stops the build with `Missing
-%% \endcsname inserted', where a literal such as `4pt' only happens to pass.
-%% The four keys above are the template's own, so their values are stored, not
-%% parsed, on every LaTeX Lab this package has been built with.
+%% Do not pass `topsep' or `partopsep' instead: the template code reads a meta
+%% key's value inside `\csname', so a skip register there stops the build with
+%% `Missing \endcsname inserted'.
 %%
-%% The function takes the list environment and the list's other keys, so the
-%% classes name no LaTeX Lab key: the key names stay in this one place (#478).
-%% A LaTeX Lab that renames or withdraws one of them now stops a tagged build
-%% at an unknown-key error. Until #852 a `\SetEnumitemKey' key stood in for the
-%% closing pair, with a guard that kept the build going without them, but that
-%% guard looked the keys up in l3keys, and since lttemplates v1.0n template
-%% keys are not l3keys: it reported them missing while they were offered. The
-%% weekly texlive-latest-scheduled workflow is what reports such a change now.
+%% The key names must stay in this one place; the function takes the list
+%% environment and the list's other keys. See ARCHITECTURE.md, "Testphase
+%% interfaces stay behind one wrapper".
 \cs_new_protected:Npn \__cdossier_components_tagged_list_begin:nn #1#2
   {
     \begin {#1}
@@ -1716,15 +1246,13 @@
       ]
   }
 
-%% Where CDossierItemize sets an item's label (#750), on the untagged path:
-%% enumitem's `align = cdossier-label'. A label no wider than the label box,
-%% which is sized from the bullet, is right-aligned in it, as enumitem's
-%% default `right' sets it. A wider label starts at the box's left edge, the
-%% text edge, and pushes the first line right by its excess, as the kernel's
-%% list sets it; enumitem's `right' would \llap it into the margin instead.
-%% enumitem sets a wide label without the box, so the \hss has its natural
-%% width, nothing. The tagged path is LaTeX Lab's list, which already places
-%% a label so, and takes no `align'.
+%% Where CDossierItemize sets an item's label on the untagged path: enumitem's
+%% `align = cdossier-label'. A label no wider than the label box, which is
+%% sized from the bullet, is right-aligned in it. A wider label starts at the
+%% box's left edge, the text edge, and pushes the first line right by its
+%% excess, as the kernel's list sets it; enumitem's default `right' would \llap
+%% it into the margin instead. LaTeX Lab's list on the tagged path already
+%% places a label so, and takes no `align'.
 %%
 %% The classes load enumitem after this package, so the alignment is declared
 %% when enumitem arrives; that hook runs at once if enumitem came first.
@@ -1735,18 +1263,12 @@
 
 %% Choose this boundary's penalty from the item's position in its list. The
 %% kernel reads \@itempenalty inside \item, so the value must be assigned
-%% before the real \item runs rather than contributed as a separate penalty
-%% node: two adjacent penalties would give TeX the cheaper of the two as a
-%% legal breakpoint and defeat the protection.
-%% Each guard now carries the condition that makes it a *line*
-%% guard (#562). The boundary after the first item is forbidden only when item 1 is one
-%% line, and the boundary before the last only when the last item is one line;
-%% a recorded 0 means the count is not known yet and forbids the break, which is
-%% the conservative first-pass state.
+%% before the real \item runs. A separate penalty node would not do: TeX takes
+%% the cheaper of two adjacent penalties.
 %%
-%% The two conditions are or'd rather than chained because at n = 2 the one
-%% interior boundary is both guards at once, and a one-line remnant on either
-%% side of it is enough to forbid the break.
+%% A recorded 0 means the line count is not known yet, and forbids the break.
+%% The two conditions are or'd because at n = 2 the one interior boundary is
+%% both guards at once.
 \cs_new_protected:Npn \__cdossier_components_itempenalty:
   {
     \int_compare:nNnT { \l__cdossier_components_itemidx_int } > { 1 }
@@ -1796,13 +1318,11 @@
       \l__cdossier_components_wasfirstlines_int { cdossier@listfirst@ }
     \__cdossier_components_listedge_read:Nn
       \l__cdossier_components_waslastlines_int { cdossier@listlast@ }
-    %% Save the real `\item' only when it is not already the policy's own
-    %% (#686). Inside a nested list `\item' is the enclosing list's
-    %% wrapper, which calls the saved copy by name, so saving it again would
-    %% make the wrapper call itself. The enclosing list's copy is still in
-    %% scope and is the right one. The copy is taken here rather than at load
-    %% time because LaTeX Lab replaces `\item' at the start of a tagged
-    %% document.
+    %% Save the real `\item' only when it is not already the policy's own.
+    %% Inside a nested list `\item' is the enclosing list's wrapper, which calls
+    %% the saved copy by name, so saving it again would make the wrapper call
+    %% itself. The copy is taken here rather than at load time because LaTeX
+    %% Lab replaces `\item' at the start of a tagged document.
     \cs_if_eq:NNF \item \__cdossier_components_item:
       { \cs_set_eq:NN \__cdossier_components_saved_item:w \item }
     \cs_set_eq:NN \item \__cdossier_components_item:
@@ -1810,11 +1330,9 @@
 
 %% The policy's `\item'. The kernel's `\item' and LaTeX Lab's both look for
 %% their optional label with the very next token, so the wrapper takes the
-%% `[<label>]' itself and hands it on directly after the real `\item' (#686);
-%% left in the input, it would sit behind the measurement below and be typeset
-%% as text after the default bullet. Spaces before the `[' are skipped, as the
-%% kernel skips them. The label is passed on braced, so a label that holds a
-%% `]' inside braces reaches the real `\item' whole.
+%% `[<label>]' itself and hands it on directly after the real `\item'. Spaces
+%% before the `[' are skipped, as the kernel skips them. The label is passed on
+%% braced, so a `]' inside braces survives.
 \cs_new_protected:Npn \__cdossier_components_item:
   {
     \peek_remove_spaces:n
@@ -1831,10 +1349,9 @@
     \int_incr:N \l__cdossier_components_itemidx_int
     \__cdossier_components_itempenalty:
     \__cdossier_components_saved_item:w #1
-    %% The real `\item' has just ended the preceding item's paragraph, so
-    %% `\prevgraf' is that item's line count -- and at item 2 the preceding
-    %% item is item 1. This is measurement for the *next* run; this run's
-    %% penalty above was decided from the last one.
+    %% The real `\item' has just ended the preceding item's paragraph, so at
+    %% item 2 `\prevgraf' is item 1's line count. This is measurement for the
+    %% *next* run.
     \int_compare:nNnT { \l__cdossier_components_itemidx_int } = { 2 }
       {
         \int_set:Nn \l__cdossier_components_firstlines_int
@@ -1843,8 +1360,7 @@
   }
 
 %% Read one recorded edge line count, leaving the register at 0 when the
-%% auxiliary file does not carry it -- an unwritten first pass, or an auxiliary
-%% file from a version that predates the record.
+%% auxiliary file does not carry it.
 \cs_new_protected:Npn \__cdossier_components_listedge_read:Nn #1#2
   {
     \int_zero:N #1
@@ -1854,33 +1370,22 @@
       { \int_set:Nn #1 { \use:c { \l__cdossier_components_listkey_tl } } }
   }
 
-%% Warn only when a previously recorded quantity disagrees with this run -- the
-%% item count, or either edge line count -- which means the document changed and
-%% the page breaks have not settled. A first clean pass has nothing recorded yet
-%% and stays silent, exactly as the page furniture above does while the total
-%% page count is still unknown. Any one of the three is enough: each is an input
-%% to a boundary's penalty, so a stale one can have chosen the wrong break.
+%% Warn only when a previously recorded quantity -- the item count, or either
+%% edge line count -- disagrees with this run, because a stale one can have
+%% chosen the wrong break. A first clean pass has nothing recorded yet and stays
+%% silent.
 \cs_new_protected:Npn \__cdossier_components_listpolicy_end:
   {
-    %% Discard the space that ends the final item's text before the
-    %% list closes (#170). Readable source puts `\end{CDossierItemize}' on its own
-    %% line, and that newline is a space token at the end of the item's
-    %% paragraph. When the item's last line already fills the measure, TeX
-    %% carries that space onto a line of its own: a box with no glyphs, zero
-    %% height, and zero depth, preceded by a full `\baselineskip'. The result is
-    %% an invisible extra line that inflates the next structural gap -- 27.84 pt
-    %% instead of 14.28 pt above the following section in the default resume.
-    %%
-    %% Only the final item is affected; an inter-item boundary discards the
-    %% space already. The guard is needed because this runs in vertical mode
-    %% when the item body ended with its own `\par', and there `\unskip' would
-    %% remove the list's own vertical spacing instead.
+    %% Discard the space that ends the final item's text, from the source line
+    %% end before `\end{CDossierItemize}'. When the item's last line already
+    %% fills the measure, TeX would carry that space onto an empty line of its
+    %% own and inflate the next gap by a `\baselineskip'. In vertical mode, when
+    %% the item body ended with its own `\par', `\unskip' would remove the
+    %% list's own spacing instead, hence the test.
     \mode_if_horizontal:T { \unskip }
-    %% End the final item's paragraph here rather than leaving it to
-    %% `\endtrivlist', which does the same `\unskip\par' a moment later (#562). That
-    %% is what makes `\prevgraf' the last item's line count at this point; in
-    %% vertical mode -- an item body that ended with its own `\par' -- the
-    %% `\par' is a no-op and `\prevgraf' already holds it.
+    %% End the final item's paragraph here, so that `\prevgraf' is its line
+    %% count. In vertical mode the `\par' is a no-op and `\prevgraf' already
+    %% holds it.
     \par
     \int_set:Nn \l__cdossier_components_lastlines_int { \tex_prevgraf:D }
     %% A one-item list has no item 2 at which to measure the first item, and its
@@ -1926,87 +1431,39 @@
 %% \__cdossier_components_declare_record_structure:nnn
 %%   {message module} {key path prefix} {missing-title help text}
 %%
-%% The record structure the resume and the CV share (#730): \CDossierSection,
-%% \CDossierSubsection, CDossierEntry, and CDossierItemize, written once. Each
-%% record class calls it once, at load time, with what differs between them:
-%% the module its messages are raised under, the prefix of its key paths, and
-%% the help text of a missing entry title, whose example names a job that suits
-%% that document. The resume passes `cdossier', so its keys are
-%% `cdossier / section' and `cdossier / entry'; the CV passes `cdossier / cv'.
-%% Both paths are kept because the key path is printed in an error message that
-%% the regression baselines pin. Only one record class loads in a document, so
-%% the variables below serve whichever class called this.
+%% The record structure the resume and the CV share. Each record class calls
+%% this once, at load time. The resume passes the prefix `cdossier', so its
+%% keys are `cdossier / section' and `cdossier / entry'; the CV passes
+%% `cdossier / cv'. The key path is printed in an error message, so neither may
+%% change. Only one record class loads in a document, so the variables below
+%% serve whichever class called this.
 %%
-%% \CDossierSection {title} -- a section heading followed by a full-width
-%% rule. Uses the semantic section style with class-controlled size, spacing,
-%% and rule colour. The keep-together penalty (#145) after the heading
-%% and rule keeps the title with the content that follows it, so a section
-%% heading is never stranded alone at the foot of a page.
+%% \CDossierSection [entrymeta = <value>] {title} -- a section heading, at
+%% depth 2 under the name, followed by a full-width rule. It opens the division
+%% that encloses the heading and the content it introduces. The division must
+%% open after the `\addvspace', which would otherwise not see the previous
+%% section's skip, and before the heading, its first child. The optional key
+%% sets the layout of this section's entries; the next \CDossierSection returns
+%% to the document's value. Any other key is rejected. The keep that binds the
+%% heading to its content is \__cdossier_components_section_need:.
 %%
-%% Depth 2, not 1 -- the document identity (the name, in
-%% \MakeCDossierHeader) is the document's one depth-1 heading, so every
-%% resume/CV section heading sits one level under it (#267).
+%% \CDossierSubsection {title} -- the level between a section and an entry; see
+%% \__cdossier_components_subsection:n.
 %%
-%% The heading also opens the division that encloses it and the
-%% entries it introduces, and passes its plain title so the heading element
-%% records it (#268). A CV's publication list has no sectioning of its own -- it
-%% is a list placed under an ordinary \CDossierSection -- so this one division
-%% is what encloses it too. The division opens *after* the `\addvspace' so that
-%% the skip is still contributed against the previous section's vertical list,
-%% and *before* the heading so the heading is the division's first child. The
-%% rule that follows is drawn inside the division but stays a layout artifact,
-%% so it adds nothing to the structure tree.
+%% CDossierEntry -- one entry (job, degree, project, ...). Only title is
+%% required. The shared entry-heading primitive renders the heading; this
+%% environment supplies the spacing around it. The body is free content.
 %%
-%% The optional argument takes `entrymeta = column|inline|leader' for this
-%% section alone (#569): every entry in a section shares one layout, and the
-%% next \CDossierSection reverts to the document value whether or not it carries
-%% the key. This package owns the option, so the key hands its value to the
-%% setter, which validates it against the declaration the class option reaches,
-%% and the reset that precedes it is this package's too. Any other key is
-%% rejected.
-%%
-%% \CDossierSubsection {title} -- the level between a section and an entry
-%% (#337), for a section with natural groupings that are not themselves
-%% sections: Experience split into industry and academic, Publications into
-%% journal, conference, and preprint. The renderer,
-%% \__cdossier_components_subsection:n, is where the depth, the rule-less
-%% styling, and the section-opens-with-a-subsection guard are explained. The
-%% name matches `careerdossier-statement.cls', so one profile's documents are
-%% written the same way.
-%%
-%% CDossierEntry -- one entry (job, degree, project, ...). Named keys are
-%% self-documenting and extensible; only title is required. The heading itself
-%% is rendered by the shared entry-heading primitive so the optional-field and
-%% separator rules stay in one place; this environment supplies only the
-%% spacing around it. The body is free content, typically a CDossierItemize.
-%%
-%% CDossierItemize -- a flush-left bullet list using shared list and rhythm
-%% tokens. Prefer this over redefining itemize globally.
-%%
-%% `beginpenalty' keeps the first bullet with whatever precedes the
-%% list -- here the entry heading (#145). The inter-item boundaries are governed
-%% by the position-aware list policy above, which forbids the boundaries that
-%% would strand a single bullet and merely discourages the rest, so a list
-%% longer than a page still breaks.
-%%
-%% `partopsep' is zeroed so the list-edge tokens alone own the
-%% distance between the list and the content around it, as documented (#176).
-%% LaTeX adds `\partopsep' on top of `topsep' whenever a list opens a new
-%% paragraph, and the `article' default is 3 pt plus stretch: a quantity no
-%% token owns and that does not rescale with `fontsize'. Left in place it would
-%% make the list edge both wider than the token says and proportionally wider
-%% at 10pt than at 12pt. The token's own ratio absorbs the 3 pt instead.
-%%
-%% `topsep' is LaTeX's only list-edge key and applies at both ends,
-%% so `\CDossierRecordListEdgeAboveSkip' passes through it and
+%% CDossierItemize -- a flush-left bullet list with the shared list and rhythm
+%% tokens. `beginpenalty' keeps the first bullet with the entry heading; the
+%% list policy above governs the boundaries between items. `partopsep' must be
+%% zero so that the list-edge tokens alone own the distance to the content
+%% around the list. `topsep' is LaTeX's only list-edge key, so it carries
+%% \CDossierRecordListEdgeAboveSkip, and
 %% \__cdossier_components_listedge_after: substitutes
-%% `\CDossierRecordListEdgeBelowSkip' for the closing edge (#191).
-%%
-%% That substitution works on the untagged path only, because a
-%% tagged list is built by LaTeX Lab's block templates and never reads the
-%% register it assigns (#193). The tagged branch opens its list through
-%% \__cdossier_components_tagged_list_begin:nn instead, which sets both edges
-%% from the same tokens (#852), so both paths place the same gaps.
+%% \CDossierRecordListEdgeBelowSkip at the end. The tagged branch opens its
+%% list through \__cdossier_components_tagged_list_begin:nn, which sets both
+%% edges from the same tokens.
 %% ---------------------------------------------------------------------------
 \tl_new:N \l__cdossier_components_entry_title_tl
 \tl_new:N \l__cdossier_components_entry_org_tl
@@ -2034,9 +1491,7 @@
         \par
         \__cdossier_components_entrymeta_reset:
         \keys_set:nn { #2 / section } {##1}
-        %% The section keep, applied before the heading contributes
-        %% anything, so the bound is on what the heading commits rather than a
-        %% prohibition on breaking after it (#333).
+        %% The section keep must run before the heading contributes anything.
         \__cdossier_components_section_need:
         \addvspace { \CDossierRecordSectionAboveSkip }
         \__cdossier_typography_division_begin:n { 2 }
@@ -2083,49 +1538,23 @@
           \l__cdossier_components_entry_org_tl
           \l__cdossier_components_entry_loc_tl
           \l__cdossier_components_entry_dates_tl
-        %% Keep the entry heading with the first line of its body, so
-        %% the heading cannot be stranded alone at the foot of a page (#145).
-        %%
-        %% Guarded on a non-empty body (#332). Emitted unconditionally, this
-        %% penalty outlives the heading it was meant to bind: with no body
-        %% there is no first line to bind to, so it is left sitting
-        %% immediately before the gap glue. A break at glue is legal only when
-        %% a non-discardable item precedes it, and a penalty is discardable,
-        %% so the boundary stops being a breakpoint at all -- and because the
-        %% next entry opens with `\addvspace', which collapses into the skip
-        %% already present rather than appending after a box, nothing ever
-        %% intervenes to restore it. Chained across the body-less entries that
-        %% make up a normal Education or Certificates section, the effect
-        %% accumulates into one unbreakable block.
-        %%
-        %% The body is taken as a `+b' argument purely so this test can be
-        %% made. The issue proposed contributing the penalty at the start of
-        %% the body instead, but no start-of-body hook can do it: `\everypar'
-        %% fires in horizontal mode while the breakpoint being guarded is in
-        %% the vertical list, and removing the penalty afterwards is not
-        %% reliable either, because the page builder may already have migrated
-        %% the material off the contribution list where `\unpenalty' can no
-        %% longer reach it.
-        %%
-        %% The cost is that the body is read as an argument, so
-        %% catcode-sensitive content -- `\verb', `listings' -- cannot appear
-        %% directly in an entry body. Neither the classes nor the examples use
-        %% any, and a v0.8.0 entry body is prose or a CDossierItemize.
+        %% Keep the entry heading with the first line of its body. Only with a
+        %% body: after an empty one the penalty would sit immediately before
+        %% the gap glue and make that boundary an illegal break, and a run of
+        %% body-less entries would become one unbreakable block. The body is
+        %% taken as a `+b' argument so that this test can be made, so
+        %% catcode-sensitive content such as `\verb' cannot appear directly in
+        %% an entry body.
         \tl_if_blank:nF {##2}
           { \penalty \CDossierHeadingKeepPenalty }
-        %% `\addvspace', not `\vspace' (#204). As a `\vspace' this was extra
-        %% space that added to whatever the entry body opened with, so a bullet
-        %% list sat further from the entry heading that owns it than from the
-        %% next entry. As an `\addvspace' the token is the *floor* for the
+        %% `\addvspace', not `\vspace': the token is the *floor* for the
         %% heading -> body boundary, which a list overrides with its own edge.
         \addvspace { \CDossierRecordEntryGapSkip }
         ##2
       }
       {
-        %% The entry's closing boundary is owned by whatever opens next
-        %% -- \CDossierRecordEntryAboveSkip or \CDossierRecordSectionAboveSkip
-        %% (#204). The retired \CDossierRecordEntryBelowSkip lost both of
-        %% those maxima.
+        %% The entry's closing boundary is owned by whatever opens next:
+        %% \CDossierRecordEntryAboveSkip or \CDossierRecordSectionAboveSkip.
         \par
       }
 
@@ -2133,10 +1562,9 @@
       {
         \tag_if_active:TF
           {
-            %% LaTeX Lab emulates enumitem while tagging is active and parses
-            %% leftmargin as a dimension, so its interface cannot accept
-            %% enumitem's `*' calculation. Measure the fixed bullet and supply
-            %% the equivalent flush-left dimensions explicitly on that path.
+            %% LaTeX Lab's emulation of enumitem parses leftmargin as a
+            %% dimension and cannot accept enumitem's `*'. Measure the bullet
+            %% and supply the equivalent flush-left dimensions explicitly.
             \hbox_set:Nn \l_tmpa_box { \textbullet }
             \dim_set:Nn \l__cdossier_components_label_width_dim
               { \box_wd:N \l_tmpa_box }
@@ -2180,15 +1608,9 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% PDF document metadata (#464).
-%%
-%% Owned by careerdossier-metadata, which this package loads so that every class
-%% still reaches it through its existing \RequirePackage list. It is loaded here,
-%% last, rather than with the other shared packages at the top, because that is
-%% where the block sat before it moved. Its `begindocument' chunk therefore
-%% runs after this package's, which needs nothing (#731): this package's chunk
-%% only provides the \pdffakespace fallback, which metadata never uses. The
-%% order that metadata does need, its chunk before hyperref's, is declared by
-%% the hook rule in careerdossier-metadata.sty, not left to load position.
+%% PDF document metadata, owned by careerdossier-metadata. Loaded here so that
+%% every class reaches it through this package. Its `begindocument' chunk needs
+%% no order against this package's; the one order it does need, before
+%% hyperref's, is declared in careerdossier-metadata.sty.
 %% ---------------------------------------------------------------------------
 \RequirePackage { careerdossier-metadata }

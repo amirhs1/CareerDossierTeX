@@ -392,6 +392,13 @@ the `\nobreak` between closing text and signature name (#421), which the club
 and widow parameters cannot reach because it is two one-line paragraphs rather
 than one paragraph's edges.
 
+LaTeX's `\raggedbottom` leaves `\topskip` rigid and puts its stretch in the
+output routine, where the page builder never sees it. Plain TeX's puts the
+stretch in `\topskip`, where the builder does. Making `\topskip` stretchable
+would therefore let the builder trade a stranded line for a fuller page, and
+would also make LaTeX's `-300` `\@secpenalty` take effect, which moves breaks
+earlier. It would price the no-stranded-line guarantee instead of keeping it.
+
 #### Hyphenation
 
 `\hyphenpenalty` and `\exhyphenpenalty` are deliberately left at TeX's default
@@ -480,6 +487,13 @@ It owns no colour and no dimension.
 Semantic monochrome colour, rule, and link tokens, and no dimension of any kind.
 The file's own header comment states the responsibilities.
 
+Raising `\hyphenpenalty` from `50` to `500` removed 18 line-end hyphens from the
+committed examples and created 10 lines looser than badness 99. Most of the
+hyphens, 48 of 56, were in the statements, which are continuous prose.
+Forbidding hyphenation outright gave 68 overfull boxes across the fixture
+sweep. `\exhyphenpenalty`, which prices only the hyphens an author typed,
+changed no committed example between `50` and `1000`.
+
 ### `careerdossier-components.sty`
 
 The reusable rendered pieces every class arranges: identity, furniture, section
@@ -501,6 +515,36 @@ implements it in `careerdossier-components.sty`; each decision is in its issue.
 
 Optional fields follow the project-wide rule: collect the present fields, then
 insert separators between them, so an absent `phone` leaves no separator behind.
+
+#### Where a record document may break
+
+The resume and the CV decide which boundaries may end a page. Every vertical
+token is rigid and every class is `\raggedbottom`, so every break short of an
+overfull page costs the same and TeX takes the last legal one that fits. A
+penalty below `10000` therefore changes little: what matters is which
+boundaries are legal.
+
+**The section heading.** A penalty after the section rule does not say "keep
+the heading with its first few lines". It says "keep the heading with everything
+up to the next legal breakpoint", which has no limit. The keep is therefore set
+only when fewer than `\CDossierSectionNeedLines` lines remain on the page. If
+the heading and its first unbreakable block fit, they stay; if not, both move.
+The hole a moved heading leaves is then always smaller than that bound, and a
+short section that fits whole is never moved. The bound is nine lines because
+the largest block a heading commits, a subsection followed by an entry with two
+or more bullets, takes 8.15. The keeps that must hold use private constants and
+not `\CDossierHeadingKeepPenalty`, so a document that lowers that token does
+not weaken them.
+
+**The bullet list.** One penalty for every item boundary cannot protect the
+edges of a list, because TeX would still pick the boundary that strands a single
+bullet. The penalty depends on the item's position, and the guards at the two
+edges apply only when the edge item is one typeset line. Guards that counted
+items would combine: in a list of three items they would forbid both
+boundaries, and the whole entry would become one unbreakable block. The club
+and widow penalties protect the longer items, so no single line is left alone
+on either side of a break. The line counts come from the previous run through
+the auxiliary file. Until they are known, both guards apply.
 
 ### `careerdossier-links.sty`
 

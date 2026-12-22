@@ -23,27 +23,16 @@
 %% bibliography must build without BibLaTeX or Biber.
 %%
 %% Responsibilities: select Letter or A4 and delegate geometry to
-%% careerdossier-tokens; process the fontsize, margin, paper, bodyfont, medium,
-%% muted, and entrymeta options, forwarding the last three to
-%% careerdossier-components; render the first-page identity in the body;
-%% register the `Curriculum Vitae' running label and enable shared page
-%% furniture without making contact details running-only content; have
-%% careerdossier-components define the generic section, entry, and item-list
-%% interfaces and the second heading level \CDossierSubsection (#337) under
-%% this class's message module and key paths -- the second level is what lets
-%% Publications carry journal, conference, and preprint groups without
-%% promoting each to a ruled section; own the manual-publication list and its
-%% source-order numbering, including whether a grouped list restarts or carries
-%% on (#355) -- a property of the list, so the key sits on CDossierPublications
-%% and not on \CDossierSubsection; keep entries together across page breaks
-%% where practical without boxing a whole long entry; and preserve logical
-%% source and extraction order.
+%% careerdossier-tokens; process the class options, forwarding medium, muted,
+%% and entrymeta to careerdossier-components; register the `Curriculum Vitae'
+%% running label and enable shared page furniture; have careerdossier-components
+%% define the record structure under this class's message module and key paths;
+%% and own the manual-publication list and its source-order numbering.
 %%
-%% Not this file: shared metadata, contact-link normalisation, bibliography
-%% formatting, or font selection. A kernel page style is preferred to reviving
-%% the prototypes' fancyhdr/lastpage dependency solely for `Page n of m'.
+%% Not this file: shared metadata, contact-link normalization, bibliography
+%% formatting, or font selection.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: none
 %% Reads: \@auxout \@filesw \c@enumi
 
@@ -53,14 +42,12 @@
 
 \RequirePackage { l3keys2e }
 
-%% careerdossier-base declares the six options every class shares
-%% and the entrymeta option the two record classes share, each with its
-%% storage, its accepted values, and its class-named message; see `Shared class
-%% options' there (#266). The class adds its unknown-option message and its
+%% careerdossier-base declares the options the classes share; see `Shared class
+%% options' there. This class adds its unknown-option message and its
 %% unknown-key handler to the same key path, and sets the two defaults that
-%% differ by class.
-%% careerdossier-components would load base later anyway; it is loaded here
-%% because the declarations must exist before \ProcessKeysOptions.
+%% differ by class. The package is loaded here, before careerdossier-components
+%% would load it, because the declarations must exist before
+%% \ProcessKeysOptions.
 \RequirePackage { careerdossier-base }
 \__cdossier_base_declare_shared_options:nn
   { careerdossier-cv } { cdossier / cv }
@@ -104,10 +91,8 @@
       }
       { careerdossier-tokens }
   }
-%% The class validates the public values;
-%% careerdossier-components owns the page furniture, the de-emphasis role, and
-%% the entry-heading primitive, and therefore owns all three resulting
-%% decisions (#184, #271, #230).
+%% The class validates the public values; careerdossier-components owns the
+%% decisions they make.
 \use:x
   {
     \exp_not:N \PassOptionsToPackage
@@ -139,30 +124,21 @@
 \setlength { \parindent } { 0pt }
 \setlength { \parskip }   { \CDossierRecordParSkip }
 
-%% The shared line-breaking flexibility every family applies (#272). This
-%% was previously spent only at `a4paper', on the reasoning that A4's narrower
-%% text block needs more paragraph flexibility for prose-heavy CV entries --
-%% true, but not a reason to withhold it from letter paper, which is only less
-%% likely to need it, never harmed by having it. The policy and its reasoning
-%% live with the token in careerdossier-tokens.
+%% The shared line-breaking flexibility; see careerdossier-tokens.
 \setlength { \emergencystretch } { \CDossierEmergencyStretch }
 
 \__cdossier_components_runninglabel:n { Curriculum~Vitae }
 \__cdossier_components_apply_page_furniture:
 \CDossierApplyPageBreakPenalties
 
-%% The shared header stack ends at a boundary against whatever the
-%% class puts next -- here a ruled \CDossierSection -- so the class names the
-%% token that owns it rather than sharing one gap with the letter and the
-%% statement, whose next block is not a ruled section at all (#223).
+%% The block below the header stack is a ruled \CDossierSection, so the class
+%% names the token that owns that boundary.
 \__cdossier_components_headerbelow:N \CDossierRecordHeaderBelowSkip
 
 %% The record structure: \CDossierSection, \CDossierSubsection, CDossierEntry,
-%% and CDossierItemize. careerdossier-components defines all four for the CV
-%% and the resume, and explains them there (#730); a CV's publication list sits
-%% under an ordinary \CDossierSection, whose division encloses it. This class
-%% gives its message module, its key paths, `cdossier / cv / section' and
-%% `cdossier / cv / entry', and the help text for an entry without a title.
+%% and CDossierItemize. careerdossier-components defines and explains all four.
+%% This class gives its message module, its key paths, `cdossier / cv / section'
+%% and `cdossier / cv / entry', and the help text for an entry without a title.
 \__cdossier_components_declare_record_structure:nnn { careerdossier-cv } { cdossier / cv }
   { Add~a~title,~for~example:~\c_backslash_str begin\c_left_brace_str CDossierEntry\c_right_brace_str [title~=~Research~Fellow]. }
 
@@ -213,20 +189,15 @@
     'continue'~(this~list~carries~on~from~the~last~one).
   }
 
-%% Numbering across grouped lists (#355).
+%% Numbering across grouped lists.
 %%
-%% `restart' is the default and is the behaviour the class shipped with: each
-%% CDossierPublications is a self-contained list and its first item is `1)'.
-%% Under \CDossierSubsection one section commonly carries several groups, and a
-%% document whose numbers are cited from a cover letter or a grant form needs a
-%% number to identify a publication outright rather than within its group; that
-%% document asks for `continue'.
+%% `restart', the default, makes each CDossierPublications a self-contained
+%% list whose first item is `1)'. `continue' is for a document whose numbers
+%% must identify a publication across several groups.
 %%
 %% `continue' resumes from the final number of the *preceding* list, not from a
-%% running total the class maintains behind the user's back, so a `restart' list
-%% in between resets what a later `continue' picks up. Mixing the two in one
-%% document is degenerate by construction and this is the reading that keeps the
-%% key local to the list it appears on.
+%% running total, so a `restart' list in between resets what a later `continue'
+%% picks up. That keeps the key local to the list it appears on.
 \tl_new:N \l__cdossier_cv_publications_numbering_tl
 \int_new:N \g__cdossier_cv_publications_carry_int
 
@@ -281,24 +252,20 @@
   }
 
 %% Normalize a DOI or fallback URL target while leaving the displayed value
-%% unchanged. A DOI may be a bare identifier, doi.org path, or complete URL,
-%% and a bare identifier may carry a leading `doi:' prefix, which is dropped
-%% from the target before the resolver is added (#688): left in, it would
-%% give `https://doi.org/doi:10.1234/abc', which resolves to no DOI. The
-%% prefix is matched in lower case, as written in the DOI's own URI form, and
-%% any space after it goes too. l3regex matches a character by its code
-%% whatever its category, so the user's catcode-12 colon matches the pattern's
-%% letter one.
+%% unchanged. A DOI may be a bare identifier, doi.org path, or complete URL. A
+%% bare identifier may carry a leading lower-case `doi:' prefix, which is
+%% dropped with any space after it before the resolver is added: left in, it
+%% gives an address that resolves to no DOI. l3regex matches a character by its
+%% code, so the user's catcode-12 colon matches the pattern's letter one.
 %%
 %% The resolver itself, and the catcode of the colon it inserts, belong to
-%% careerdossier-links: see \__cdossier_links_resolve:Nn there (#328, #732).
+%% careerdossier-links: see \__cdossier_links_resolve:Nn there.
 \regex_const:Nn \c__cdossier_cv_publication_doi_prefix_regex { \A doi: \s* }
 
 %% The value is checked first by careerdossier-links, which owns the rule that
-%% a link value holds text, not markup (#687): formatting in a DOI or URL is
-%% one error naming the key, and the value is then typeset unlinked. The same
-%% check rewrites `\$' to the raw `$', so the shown value is read back from it
-%% and the target copied from that.
+%% a link value holds text, not markup; a value that fails is typeset unlinked.
+%% The same check rewrites `\$' to the raw `$', so the shown value is read back
+%% from it and the target copied from that.
 \cs_new_protected:Npn \__cdossier_cv_publication_link:nn #1#2
   {
     \tl_set:Nn \l__cdossier_cv_publication_shown_tl {#2}
@@ -317,9 +284,8 @@
           { } \l__cdossier_cv_publication_target_tl
       }
     %% Whether the target already carries a scheme is careerdossier-links'
-    %% rule, not this class's (#740): `://', or a leading `mailto:' or `tel:'.
-    %% A fallback URL is then normalized exactly as \CDossierLink is; a DOI
-    %% takes the resolver instead of the bare scheme.
+    %% rule, not this class's. A fallback URL is then normalized exactly as
+    %% \CDossierLink is; a DOI takes the resolver instead of the bare scheme.
     \str_if_eq:nnTF {#1} { DOI }
       {
         \__cdossier_links_target_if_scheme:NF
@@ -330,23 +296,19 @@
           }
       }
       { \__cdossier_links_scheme:N \l__cdossier_cv_publication_target_tl }
-    %% The link itself is built by careerdossier-links, the one builder every
-    %% link goes through (#732). It rewrites a raw `#' in the target and the
-    %% shown value, which is ordinary in a publication URL with a fragment
-    %% (#353), and leaves the link plain under `medium=screen', since the
-    %% visible text is the identifier itself (#278). Its fallback for a
-    %% missing \href never runs here, because the class loads hyperref.
+    %% careerdossier-links builds the link. It rewrites a raw `#' in the target
+    %% and the shown value, and leaves the link plain under `medium=screen',
+    %% since the visible text is the identifier itself.
     \__cdossier_links_link:nVV { #1:\nobreakspace }
       \l__cdossier_cv_publication_target_tl
       \l__cdossier_cv_publication_shown_tl
   }
 
-%% The period that closes a value is added only when the value does not
-%% already end in `.', `?', or `!' (#688), so `Lovelace, A.' and `Can
-%% Machines Think?' are not followed by a second mark. Closing braces after the
-%% mark are looked through, so a value ending `\emph{Why?}' counts as ending in
-%% `?'. The test reads the value as written, so a mark produced by a macro at
-%% the end of a value is not seen and the period is still added.
+%% The period that closes a value is added only when the value does not already
+%% end in `.', `?', or `!'. Closing braces after the mark are looked through, so
+%% a value ending `\emph{Why?}' counts as ending in `?'. The test reads the
+%% value as written, so a mark produced by a macro at the end of a value is not
+%% seen and the period is still added.
 \regex_const:Nn \c__cdossier_cv_publication_stop_regex { [\.\?\!] \cE.* \Z }
 \tl_new:N \l__cdossier_cv_publication_last_tl
 
@@ -401,45 +363,31 @@
       }
   }
 
-%% The numbered list takes the same two paths as CDossierItemize, and for the
-%% same two reasons: LaTeX Lab's emulation parses `leftmargin' as a dimension
-%% and cannot accept enumitem's `*' calculation, and it places the closing edge
-%% from the block template's own keys rather than from `\@topsepadd', so the
-%% tagged list opens through \__cdossier_components_tagged_list_begin:nn (#852),
-%% which names those keys where they are owned. CDossierItemize
-%% gained the first branch with the calibrated token system and this list did
-%% not, so until now it had no tagged path at all (#218 and #193).
+%% The numbered list takes the same two paths as CDossierItemize, for the same
+%% two reasons: LaTeX Lab's emulation cannot accept enumitem's `*', and it
+%% places the closing edge from the block template's own keys, which
+%% \__cdossier_components_tagged_list_begin:nn names.
 %%
-%% The label box is as wide as the widest label the list prints, on both
-%% paths (#688). enumitem's `*' sized it from the first label alone and kept
-%% that width however long the list ran, so from `10)' on every label sat a
-%% digit's width in the margin. The last label is known only once the list has
+%% The label box is as wide as the widest label the list prints, on both paths.
+%% enumitem's `*' would size it from the first label alone, and set every label
+%% from `10)' on in the margin. The last label is known only once the list has
 %% ended, so each list records it in the auxiliary file under a per-list serial
-%% and reads it back on the next run -- the two-pass arrangement
-%% careerdossier-components uses for a bullet list's length, and the page
-%% furniture for the page count. The box is the widest of the labels from the
-%% first to the recorded last, each measured, and a list that ends with a
-%% different width from the one it was set with warns that another run is
-%% needed. With nothing recorded yet the box is sized from the first label
-%% alone, as before, so a first pass of a list that reaches `10)' still sets
-%% those labels in the margin and warns.
+%% and reads it back on the next run. A list that ends with a different width
+%% from the one it was set with warns that another run is needed; the warning
+%% compares widths, not counts, so a list of nine or fewer never asks for one.
 %%
-%% A list of nine or fewer entries keeps the box `1)' gave, on every pass,
-%% because the figures of both body fonts share one width; the measurement does
-%% not rely on that, and the warning compares widths, not counts, so such a
-%% list never asks for a rerun.
+%% The label is written out here and not derived from the `label' key below,
+%% because that key is a template for every item and this is one rendered
+%% instance of it.
 %%
-%% The label is written out here rather than derived from the `label' key
-%% below because that key is a template for every item and this is one
-%% rendered instance of it; CDossierItemize states its own `\textbullet' twice
-%% for the same reason.
+%% The record must be written to the aux at once, with \iow_now:Ne: a deferred
+%% \write leaves a node in the list, where it blocks the closing edge's
+%% \addvspace and joins the last item's paragraph. Like LaTeX's own aux writes
+%% it is skipped under \nofiles, where the aux is never opened.
 %%
-%% The record is written to the aux at once, with \iow_now:Ne, never
-%% through a deferred \write: a deferred write leaves a node in the list, and
-%% there it blocks the closing edge's \addvspace and joins the last item's
-%% paragraph. The value is the list's own, not a page number, so it does not
-%% need to wait for shipout. Like LaTeX's own aux writes it is skipped under
-%% \nofiles, where the aux is never opened.
+%% \cdossier@cv@setpublast takes the LaTeX2e `@' name form because the
+%% auxiliary file calls it, and it is read with `@' a letter and `_' and `:'
+%% not.
 \cs_new_protected:Npn \cdossier@cv@setpublast #1#2
   { \cs_gset:cpn { cdossier@cv@publast@ #1 } {#2} }
 
@@ -469,23 +417,12 @@
       }
   }
 
-%% The carry is seeded onto `enumi' after \begin{enumerate} rather than through
-%% enumitem's `start' or `resume' key, and that is deliberate. The tagged branch
-%% below is not enumitem at all -- it is LaTeX Lab's key emulation, which is why
-%% `leftmargin' has to be a dimension there -- so a key either of them might not
-%% implement is exactly what this must not depend on. The list counter is a
-%% LaTeX counter on both branches, and \begin{enumerate} has already zeroed it
-%% through \usecounter by the time the seed lands, so the first \item steps from
-%% the seeded value. `enumi' is named outright because this list is a top-level
-%% CV construct: it holds \CDossierPublication and nothing else, and every
-%% documented use puts it directly under a section or a subsection. A list
-%% nested inside another LaTeX list would take `enumii' and `continue' would
-%% seed the wrong counter -- an undocumented shape, and the cost of noticing it
-%% is a number that starts in the wrong place, not a broken document.
-%%
-%% tests/regression/cv-publication-numbering.lvt covers the untagged branch and
-%% tests/tagging/cv-publication-numbering.structure.txt the tagged one, which is
-%% where a branch that ignored the seed would show up.
+%% The carry is seeded onto `enumi' after \begin{enumerate} and not through
+%% enumitem's `start' or `resume' key: the tagged branch below is LaTeX Lab's
+%% key emulation, which may not implement them. \begin{enumerate} has already
+%% zeroed the counter by the time the seed lands. `enumi' is named outright
+%% because this list is a top-level CV construct; inside another LaTeX list,
+%% an undocumented shape, `continue' would seed the wrong counter.
 \NewDocumentEnvironment { CDossierPublications } { O{} }
   {
     \bool_set_true:N \l__cdossier_cv_publications_active_bool
@@ -551,7 +488,7 @@
   }
   {
     %% Read before \end{enumerate}: the counter is stepped inside the list's
-    %% group, and this is the last number the list actually labelled.
+    %% group, and this is the last number the list actually labeled.
     \int_gset_eq:NN \g__cdossier_cv_publications_carry_int \c@enumi
     \__cdossier_cv_publications_label_width:Nn
       \l__cdossier_cv_publication_label_final_dim { \c@enumi }

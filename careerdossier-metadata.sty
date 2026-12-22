@@ -19,17 +19,15 @@
 %% and /Author it builds from the profile's `name' and the document type a class
 %% declares, the /Lang it declares, the ViewerPreferences /DisplayDocTitle
 %% request, and the precedence rules that leave every value a document sets
-%% itself untouched, on both build paths. It renders nothing, carries no page
-%% geometry, and does not load hyperref: the classes own that, and every entry
-%% point here is guarded so the package still loads without it.
+%% itself untouched, on both build paths. It renders nothing and does not load
+%% hyperref: the classes own that, and every entry point here is guarded so the
+%% package still loads without it.
 %%
 %% The one inbound interface is \__cdossier_metadata_doctype:n, which each class
 %% calls once to name the kind of document it produces. careerdossier-components
-%% loads this package, so a class reaches it without loading it by name. Until
-%% #464 this block lived in careerdossier-components; it moved because it
-%% shares no code with that module and has its own suite, `make metadata'.
+%% loads this package, so a class reaches it without loading it by name.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: \__cdossier_metadata_doctype:n
 %% Reads: \@pdfauthor \@pdflang \@pdftitle \Hy@ \Hy@pdfusetitle
 %% Reads: \ifHy@pdfusetitle
@@ -43,34 +41,20 @@
 %% ---------------------------------------------------------------------------
 %% PDF document metadata.
 %%
-%% A PDF with no /Title shows its filename in viewer tab bars and document
-%% properties, and /Lang is the document's natural-language declaration. Both
-%% are derivable from the profile careerdossier-base holds, so they are set
-%% here rather than duplicated in every class.
-%%
 %% Timing: the values are applied at \begin{document}. They cannot be applied
-%% earlier, because the class loads hyperref while the profile is still empty --
-%% \CDossierSetup does not run until the preamble.
+%% earlier, because the profile is empty until \CDossierSetup runs in the
+%% preamble.
 %%
 %% Precedence: each field is written only when the document has not already set
-%% it, so a user's own \hypersetup wins wherever it appears in the preamble, and
-%% so do a \title and an \author passed through hyperref's `pdfusetitle'
-%% (#740).
-%% That matters because tests/smoke/ats-user-template-doc.tex
-%% places \hypersetup *before* \CDossierSetup; a blind write here would silently
-%% discard it.
+%% it, so a user's own \hypersetup wins wherever it appears in the preamble,
+%% before \CDossierSetup included, and so do a \title and an \author passed
+%% through hyperref's `pdfusetitle'.
 %%
 %% Detecting "already set" takes two readers, not one, and every field here
 %% needs both. hyperref's own \@pdf... macros are the record on the default
 %% path; under \DocumentMetadata the value goes to the kernel instead, and the
-%% \@pdf... macro the module would otherwise trust is left empty. Reading one
-%% route only is the failure mode this block has had twice -- #276 for /Lang,
-%% #440 for /Title and /Author -- and it is silent both times, because the two
-%% mechanisms are writing the same PDF entry by different means. The two
+%% \@pdf... macro is left empty. Reading one route only fails silently. The two
 %% conditionals below are those readers.
-%%
-%% hyperref is not loaded by this module (the classes own it), so every entry
-%% point is guarded and the package still loads without it.
 %% ---------------------------------------------------------------------------
 \tl_new:N \l__cdossier_metadata_doctype_tl
 \tl_new:N \l__cdossier_metadata_pdfname_tl
@@ -84,24 +68,15 @@
 
 %% Has the document already supplied this hyperref metadata field?
 %%
-%% This reads hyperref's internals, so the observed states are spelled out
-%% rather than assumed. On a fresh hyperref, \@pdftitle and \@pdfauthor are
-%% defined and empty, while \@pdflang is \relax. expl3 reports a \relax-meaning
-%% control sequence as *not existing*, so the \relax and never-defined cases
-%% collapse into the same branch -- and both mean the document has not supplied
-%% a value. Only a defined, non-empty value counts as user-supplied.
+%% This reads hyperref's internals, and never redefines them. On a fresh
+%% hyperref, \@pdftitle and \@pdfauthor are defined and empty, while \@pdflang
+%% is \relax, which expl3 reports as *not existing*. Only a defined, non-empty
+%% value counts as user-supplied. Getting this backwards is silent;
+%% tests/regression/metadata-pdfmeta.lvt pins all three states.
 %%
-%% Getting this backwards is silent: the field simply never reaches the PDF, and
-%% no log records it. tests/regression/metadata-pdfmeta.lvt pins all three
-%% states.
-%%
-%% Emptiness is tested through the macro's expansion rather than with
-%% \tl_if_empty:c, which compares meaning against \c_empty_tl and therefore
-%% reports an empty \long macro as non-empty. hyperref's fields happen to be
-%% non-long today, so \tl_if_empty:c would work by luck; expanding first does
-%% not depend on that.
-%%
-%% These names are read, never redefined.
+%% Emptiness is tested through the macro's expansion and not with
+%% \tl_if_empty:c, which compares meanings and so reports an empty \long macro
+%% as non-empty.
 \prg_new_protected_conditional:Npnn \__cdossier_metadata_hyp_if_unset:n #1
   { T , TF }
   {
@@ -117,29 +92,17 @@
 %% Build "Doctype - Name" with an en dash, or just "Name" when the class
 %% declared no doctype.
 %%
-%% The separator is written as the character it is, not as `--' (#428).
-%% Spelling it `--' produced two different titles from one source, because the
-%% two build paths hand the string to different writers. On the default path
-%% hyperref's \pdfstringdef performs the usual TeX ligature substitution on its
-%% way to the PDF string, so `--' arrives as U+2013; under \DocumentMetadata the
-%% kernel's PDF management writes the Info dictionary itself, \pdfstringdef is
-%% never involved, and the two hyphens reach the file literally. Neither path
-%% logs anything, and the difference is only in the catalog, which is why it
-%% survived every suite -- see tests/metadata/run.sh, which now pins the two
-%% against each other.
+%% The separator is written as the character it is, not as `--', because the two
+%% build paths hand the string to different writers: hyperref's \pdfstringdef
+%% performs the TeX ligature substitution, and the kernel's PDF management
+%% under \DocumentMetadata does not. tests/metadata/run.sh pins the two paths
+%% against each other. The ^^^^ notation keeps this file ASCII.
 %%
-%% U+2013 is the spelling the manual has always documented, and the one the
-%% default path has always shipped, so the tagged path was the side that was
-%% wrong. Naming it by code point keeps this file ASCII, which matters for a
-%% package that ships to CTAN; ^^^^ notation is the kernel's own way to do that
-%% and needs no package.
-%%
-%% The doctype is spliced in with \exp_not:V, not expanded (#687). On the
-%% statement class it is the user's `title', and expanding stored user text
-%% a second time breaks on ordinary markup: `\emph' stopped the build at
-%% \begin{document}. Left unexpanded, it reaches \pdfstringdef, or the
-%% kernel's PDF management on the tagged path, as the user wrote it, and each
-%% of those reduces markup to its text.
+%% The doctype is spliced in with \exp_not:V, not expanded. On the statement
+%% class it is the user's `title', and expanding stored user text a second time
+%% breaks on ordinary markup such as `\emph'. Unexpanded, it reaches
+%% \pdfstringdef, or the kernel's PDF management, as the user wrote it, and
+%% each of those reduces markup to its text.
 \cs_new_protected:Npn \__cdossier_metadata_pdftitle:
   {
     \tl_set:Nx \l__cdossier_metadata_pdfname_tl { \CDossierFieldValue { name } }
@@ -154,54 +117,25 @@
     \__cdossier_metadata_pdfligatures:N \l__cdossier_metadata_pdfname_tl
   }
 
-%% Spell TeX's input ligatures the same way on both build paths (#439).
+%% Spell TeX's input ligatures the same way on both build paths. The `--' may
+%% be the user's own, in `name' or in a statement's `title', so this is applied
+%% to the composed string.
 %%
-%% The comment above fixed the separator this package writes, and could, by
-%% naming the character instead of spelling it `--'. That does not reach a `--'
-%% the package did not write: `name = {Ada Lovelace--Byron}' still arrived as an
-%% en dash on the default path and as two hyphens under \DocumentMetadata, and
-%% the package does not get to choose how a user spells their own name. The
-%% doctype is user text too on one class -- careerdossier-statement derives it
-%% from \CDossierStatementSetup{title=...} -- so this is applied to the composed
-%% string rather than to the name alone.
-%%
-%% Converting unconditionally is deliberate, and is why there is no test for
-%% which path is running. Every sequence below maps to a character that
-%% \pdfstringdef then leaves alone, so pre-converting is idempotent: the default
-%% path reaches the same string it always did, and the tagged path -- where
-%% \pdfstringdef never runs -- reaches it too. A path test here would be a
-%% second thing to keep correct for no difference in output.
-%%
-%% The table is measured, not assumed, against \pdfstringdef under LuaHBTeX
-%% 1.24.0 / TeX Live 2026, and it is shorter than #439 supposed:
+%% Converting unconditionally is deliberate: every sequence below maps to a
+%% character that \pdfstringdef then leaves alone, so no test for the running
+%% path is needed. The table matches \pdfstringdef's own conversions:
 %%
 %%   --  -> U+2013     ---  -> U+2014     !`  -> U+00A1     ?`  -> U+00BF
 %%
-%% and, notably, `` and '' are NOT converted -- they reach the PDF as the two
-%% ASCII characters typed, on both paths, and so must not be listed here. So are
-%% <<, >> and ,,. The order matters: --- is tried before --, or three hyphens
-%% would become an en dash followed by a stray hyphen. Longer runs then agree
-%% with \pdfstringdef by falling out of the same greedy left-to-right pass
-%% (---- gives U+2014 then a hyphen, both ways round).
+%% \pdfstringdef does NOT convert `` and '', nor <<, >> and ,,, so they must not
+%% be listed here. The order matters: --- is tried before --, or three hyphens
+%% would become an en dash followed by a stray hyphen.
 %%
-%% Naming the outputs by code point keeps this file ASCII, which matters for a
-%% package that ships to CTAN; ^^^^ notation is the kernel's own way to do that
-%% and needs no package.
-%%
-%% Reach. This covers the strings this package composes -- /Title and /Author,
-%% both from `name'. It cannot cover a value the document sets itself, which
-%% since #440 this package deliberately passes through untouched, nor
-%% pdfsubject or pdfkeywords, which it never sees. Those follow hyperref's and
-%% the kernel's own behaviour and still differ between the paths. #442
-%% settled that as accepted rather than worked around: a workaround would
-%% rewrite values this package passes through on purpose, and would still reach
-%% only the two fields above. pdfsubject is the evidence it is not this
-%% package's to fix -- nothing here reads or writes it, and it diverges exactly
-%% like the two fields that are -- and `article' with `hyperref' and none of
-%% these classes loaded diverges identically too. The manual documents the
-%% behaviour and tests/metadata pins it, deliberately asserting that the two
-%% paths DISAGREE; if that pair ever fails, read its note before changing
-%% anything here.
+%% This covers only the strings this package composes, /Title and /Author. A
+%% value the document sets itself passes through untouched, and pdfsubject and
+%% pdfkeywords are never seen here, so those still differ between the paths.
+%% That is accepted: tests/metadata deliberately asserts that the two paths
+%% DISAGREE. Read #442 before changing anything here.
 \cs_new_protected:Npn \__cdossier_metadata_pdfligatures:N #1
   {
     \regex_replace_all:nnN { --- } { ^^^^2014 } #1
@@ -212,20 +146,16 @@
 
 %% Has \DocumentMetadata already declared the document's language?
 %%
-%% There are two ways into /Lang and the module can only see one of them.
-%% \__cdossier_metadata_hyp_if_unset:n reads hyperref's \@pdflang, which
-%% catches \hypersetup{pdflang=...} but not \DocumentMetadata{lang=...}: the
-%% kernel records that separately and writes the catalog itself. Read only
-%% \@pdflang and a document that declared `de' looks like a document that
-%% declared nothing, so the derived `en' overwrites it -- silently, since both
-%% mechanisms are simply writing the same catalog key.
+%% There are two ways into /Lang. \__cdossier_metadata_hyp_if_unset:n reads
+%% hyperref's \@pdflang, which catches \hypersetup{pdflang=...} but not
+%% \DocumentMetadata{lang=...}: the kernel records that separately and writes
+%% the catalog itself. Without this second reader the derived `en' would
+%% silently overwrite a declared `de'.
 %%
 %% \GetDocumentProperties is the kernel's own record of it, and is undefined
-%% when \DocumentMetadata was never used at all -- which is the default path,
-%% where this module's derived value is exactly what should apply. Note that
-%% \DocumentMetadata *always* yields a language, defaulting to `en' when the
-%% document gave no lang key, so on that path the kernel owns /Lang outright and
-%% this module correctly stays out of it.
+%% when \DocumentMetadata was never used. \DocumentMetadata *always* yields a
+%% language, `en' when the document gave no lang key, so on that path the
+%% kernel owns /Lang outright.
 \prg_new_protected_conditional:Npnn \__cdossier_metadata_kernel_lang_if_set:
   { T , F , TF }
   {
@@ -239,29 +169,18 @@
   }
 
 %% Has the document already supplied this Info dictionary entry through the
-%% kernel's PDF management? (#440)
+%% kernel's PDF management?
 %%
-%% The /Lang trap above, again, for /Title and /Author. There are two ways into
-%% each of those too, and \__cdossier_metadata_hyp_if_unset:n sees only one.
-%% Under \DocumentMetadata, hyperref's driver writes pdftitle and pdfauthor
-%% straight into the kernel's PDF management and never populates \@pdftitle or
-%% \@pdfauthor, which stay defined and empty -- indistinguishable, to the reader
-%% above, from a document that supplied nothing. So a document's own
-%% \hypersetup{pdftitle=...} was detected as absent and overwritten by the
-%% derived title, silently, with nothing in the log.
+%% The same trap as /Lang above, for /Title and /Author. Under
+%% \DocumentMetadata, hyperref's driver writes pdftitle and pdfauthor straight
+%% into the kernel's PDF management and leaves \@pdftitle and \@pdfauthor
+%% defined and empty, which looks like a document that supplied nothing.
 %%
-%% /Lang is asked through \GetDocumentProperties, and that is not the accessor
-%% here: measured on 2026-08-16, \GetDocumentProperties{document/title} is blank
-%% on the tagged path even when the document set pdftitle, because the kernel's
-%% document properties do not record it. \pdfmanagement_get:nnN is the public
-%% l3pdfmanagement reader for the dictionary the value does land in; pdflscape
-%% uses it with this same \quark_if_no_value: idiom.
-%%
-%% Like \GetDocumentProperties it is undefined when \DocumentMetadata was never
-%% used -- which is the default path, where hyperref owns the Info dictionary,
-%% \@pdftitle is populated, and the reader above is sufficient on its own. So
-%% the guard is not a fallback: on each path exactly one of the two readers can
-%% see anything, and a field counts as user-supplied when either says so.
+%% \GetDocumentProperties is not the accessor here: it does not record
+%% pdftitle. \pdfmanagement_get:nnN is the public l3pdfmanagement reader for
+%% the dictionary the value lands in. It too is undefined without
+%% \DocumentMetadata. On each path exactly one of the two readers can see
+%% anything, and a field counts as user-supplied when either says so.
 \tl_new:N \l__cdossier_metadata_info_tl
 \prg_new_protected_conditional:Npnn \__cdossier_metadata_kernel_info_if_set:n #1
   { T , F , TF }
@@ -280,32 +199,20 @@
       { \prg_return_false: }
   }
 
-%% Has the document supplied this field through hyperref's `pdfusetitle'? (#740)
+%% Has the document supplied this field through hyperref's `pdfusetitle'?
 %%
-%% #1 is `title' or `author'. A third way into /Title and /Author, and one
-%% neither reader above can see, because when this package runs nothing has
-%% been written yet. `pdfusetitle' makes hyperref record the argument of \title
-%% in \Hy@title and of \author in \Hy@author, and the value reaches the PDF
-%% later: at the first page on the default path, where hyperref copies it into
-%% \@pdftitle or \@pdfauthor, and at the last page under \DocumentMetadata,
-%% where the kernel's title support sets pdftitle and pdfauthor from \title and
-%% \author itself. Both copy only when the field has not been set by then --
-%% and this package sets the derived values at \begin{document}, earlier than
-%% either, so the document's own \title and \author used to lose on both
-%% paths. The fix is to stand aside, not to write the value here: each writer
-%% then spells it as it would for any document.
+%% #1 is `title' or `author'. A third way into /Title and /Author, which
+%% neither reader above can see, because nothing has been written yet when this
+%% package runs. hyperref records the arguments of \title and \author in
+%% \Hy@title and \Hy@author, and the value reaches the PDF later, and only when
+%% the field has not been set by then. So this package stands aside and does
+%% not write the value here: each writer then spells it as it would for any
+%% document.
 %%
-%% \Hy@title and \Hy@author are defined only once the command has been given
-%% -- hyperref also records one given before it loaded, and skips the
-%% kernel's `No \title given' and `No \author given' defaults -- so existence
-%% is the reading, and a blank argument counts as none. The value is read
-%% through one expansion, never expanded further: it is the user's text
-%% (#687). Without `pdfusetitle' the switch is false and neither command plays
-%% any part in the metadata, as before. The switch is defined only when
-%% hyperref is loaded, which the one caller already requires; the guard keeps
-%% the conditional safe on its own.
-%%
-%% These names are read, never redefined.
+%% \Hy@title and \Hy@author are defined only once the command has been given,
+%% so existence is the reading, and a blank argument counts as none. The value
+%% is read through one expansion, never expanded further: it is the user's
+%% text. These names are read, never redefined.
 \prg_new_protected_conditional:Npnn \__cdossier_metadata_usetitle_if_set:n #1
   { F , TF }
   {
@@ -345,10 +252,8 @@
           }
         \__cdossier_metadata_kernel_info_if_set:nF { Author }
           {
-            %% /Author is the second route out of `name' and does not go
-            %% through the title builder, so it needs the ligature pass in its
-            %% own right (#439). Handing \hypersetup the raw field here
-            %% passes the /Title check and fails the /Author one.
+            %% /Author does not go through the title builder, so it needs the
+            %% ligature pass in its own right.
             \__cdossier_metadata_hyp_if_unset:nT { @pdfauthor }
               {
                 \__cdossier_metadata_usetitle_if_set:nF { author }
@@ -364,13 +269,11 @@
           }
       }
       { }
-    %% /Lang, in three levels (#288): the document's own declaration, then
-    %% the profile's `language', then `en'. The document can declare it two
-    %% ways, its own \hypersetup and \DocumentMetadata, and both win.
-    %% Declaring a language translates nothing: CareerDossierTeX is
-    %% English-only by settled decision (see ARCHITECTURE.md, "English
-    %% strings and the absence of a language module"), and the key only lets a
-    %% document say truthfully which language its own text is in.
+    %% /Lang, in three levels: the document's own declaration, then the
+    %% profile's `language', then `en'. The document can declare it two ways,
+    %% its own \hypersetup and \DocumentMetadata, and both win. Declaring a
+    %% language translates nothing; see ARCHITECTURE.md, "English strings and
+    %% the absence of a language module".
     \__cdossier_metadata_kernel_lang_if_set:TF
       { \__cdossier_metadata_language_check_kernel: }
       {
@@ -390,20 +293,15 @@
       }
   }
 
-%% Under \DocumentMetadata the kernel owns /Lang (#288).
+%% Under \DocumentMetadata the kernel owns /Lang.
 %%
-%% \DocumentMetadata always settles on a language, `en' when it is given no
-%% lang key, and the kernel writes /Lang from it -- and tags the structure tree
-%% with it -- itself. The profile's `language' therefore cannot reach /Lang on
-%% that path, and is not written over it: a catalog that disagreed with the
-%% structure tree would be worse than either. What the module can do is say so.
-%% A document that declared `fr-CA' and opted into tagging without a lang key
-%% would otherwise ship /Lang(en) with nothing in the log.
+%% The kernel writes /Lang from \DocumentMetadata's own language, `en' when it
+%% is given no lang key, and tags the structure tree with it. The profile's
+%% `language' is not written over it, because a catalog that disagreed with the
+%% structure tree would be worse than either; a difference is reported instead.
 %%
 %% Language tags are case-insensitive (RFC 5646, section 2.1.1), so the two are
-%% compared case-folded: `fr-CA' and `fr-ca' are one tag, and agree in silence.
-%% Without a declared language there is nothing to compare, and nothing is
-%% said.
+%% compared case-folded. Without a declared language nothing is said.
 \tl_new:N  \l__cdossier_metadata_pdflang_tl
 \str_new:N \l__cdossier_metadata_lang_declared_str
 \str_new:N \l__cdossier_metadata_lang_kernel_str
@@ -439,66 +337,37 @@
 \AddToHook { begindocument }
   { \cs_if_exist:NT \hypersetup { \__cdossier_metadata_pdfmeta: } }
 
-%% Ask the viewer to show the derived /Title (#277).
+%% Ask the viewer to show the derived /Title.
 %%
-%% A /Title in the file is not what a viewer puts in its window title, tab bar,
-%% or recent-documents list; it uses the filename unless the catalog's
-%% ViewerPreferences carry /DisplayDocTitle true. Without the flag the title
-%% derived above is present and unused, which is what PDF/UA-2 clause 8.11.2
-%% and WCAG 2.1 AA 2.4.2 are about. hyperref only sets it when the document
-%% asks, or when \DocumentMetadata is given pdfstandard=ua-2, so the documented
-%% tagged path -- \DocumentMetadata{tagging=on} -- did not get it.
+%% A viewer shows the filename in its window title and tab bar unless the
+%% catalog's ViewerPreferences carry /DisplayDocTitle true.
 %%
-%% Why this is not part of \__cdossier_metadata_pdfmeta: above. That function
-%% runs at \begin{document} and protects a user's value by *detecting* it, which
-%% works because pdftitle/pdfauthor/pdflang are string fields with an observable
-%% unset state. pdfdisplaydoctitle is a boolean, and its default is false --
-%% exactly what an explicit `pdfdisplaydoctitle = false' leaves behind. Neither
-%% driver records the difference: the legacy one has only the switch
-%% \ifHy@pdfdisplaydoctitle, and under \DocumentMetadata the key writes straight
-%% to the catalog, so an unset flag and a refused one are both simply an absent
-%% entry. There is nothing to detect, and a write at \begin{document} could
-%% therefore only overwrite a document's own choice.
+%% This cannot be part of \__cdossier_metadata_pdfmeta: above, which protects a
+%% user's value by *detecting* it. pdfdisplaydoctitle is a boolean whose
+%% default, false, is exactly what an explicit `pdfdisplaydoctitle = false'
+%% leaves behind, so there is nothing to detect.
 %%
-%% So precedence is obtained by ordering instead. The flag is set as soon as
-%% hyperref exists, which is while the class is still loading -- before any
-%% preamble line the document itself writes. Both drivers honour the last write
-%% (the pdfmanagement key removes the catalog entry again), so a document that
-%% wants the filename back writes the ordinary \hypersetup { pdfdisplaydoctitle
-%% = false } and wins. The one case ordering cannot cover is the value arriving
-%% as a package option, via \PassOptionsToPackage before \documentclass: those
-%% are processed while hyperref loads, so this hook still runs last. See
-%% doc/careerdossier.tex.
+%% Precedence is obtained by ordering instead. The flag is set as soon as
+%% hyperref exists, before any preamble line the document writes, and the last
+%% write wins, so a document's own \hypersetup { pdfdisplaydoctitle = false }
+%% holds. Ordering cannot cover the value arriving as a package option through
+%% \PassOptionsToPackage: this hook still runs last. See doc/careerdossier.tex,
+%% "/DisplayDocTitle".
 %%
-%% Unlike the derived fields this is not gated on `name'. It carries no value of
-%% its own, and with no /Title in the file a viewer falls back to the filename
-%% exactly as it does now, so there is nothing to suppress -- and `name' is not
-%% known yet at this point in any case.
+%% It is not gated on `name': with no /Title in the file a viewer falls back to
+%% the filename anyway.
 \cs_new_protected:Npn \__cdossier_metadata_pdfdisplaydoctitle:
   { \hypersetup { pdfdisplaydoctitle = true } }
 
 \AddToHook { package/hyperref/after }
   { \__cdossier_metadata_pdfdisplaydoctitle: }
 
-%% Ordering against hyperref's own begindocument code (#276).
+%% Ordering against hyperref's own begindocument code.
 %%
-%% /Lang is not written at \end{document} with the rest of the metadata. Without
-%% \DocumentMetadata the kernel's PDF management is inactive, so hyperref writes
-%% the catalog itself, from its own begindocument chunk -- /Lang(\@pdflang) in
-%% hluatex.def's \pdfcatalog. Anything that sets pdflang after that chunk has
-%% run is simply not in the file. /Title and /Author are unaffected: those go to
-%% the Info dictionary from \PDF@FinishDoc at \end{document}.
-%%
-%% So the derived pdflang above reaches the PDF only if this package's chunk of
-%% `begindocument' precedes hyperref's. Today it does, but only as an accident
-%% of load order: the four classes \RequirePackage careerdossier-components,
-%% which loads this package, before they \RequirePackage hyperref, and
-%% `begindocument' runs its chunks in the order their packages were loaded. Load
-%% this package after hyperref -- which a document using it or
-%% careerdossier-components directly may well do -- and /Lang silently
-%% disappears from the output, with nothing in the log.
-%%
-%% State the requirement instead of inheriting it. The rule is declared, not
-%% assumed, so the ordering survives a change in load order.
+%% Without \DocumentMetadata, hyperref writes the catalog, /Lang included, from
+%% its own begindocument chunk, and anything that sets pdflang after that is
+%% silently absent from the file. So this package's chunk must run before
+%% hyperref's. The rule declares it, because the default order is the load
+%% order, which a document that loads this package after hyperref changes.
 \DeclareHookRule { begindocument } { careerdossier-metadata } { before }
   { hyperref }

@@ -15,24 +15,20 @@
 %%
 %% This work consists of the files listed in manifest.txt.
 %%
-%% careerdossier-resume owns resume-specific page behaviour for the English
-%% industry dossier: Letter/A4 geometry and class options. The section,
-%% entry, and list structures it shares with the CV are defined in
-%% careerdossier-components (#730).
-%% Reusable identity and contact logic lives in careerdossier-components; this
-%% class only arranges it on the page.
+%% careerdossier-resume owns resume-specific page behavior for the English
+%% industry dossier: Letter/A4 selection and class options. The section, entry,
+%% and list structures it shares with the CV, and the identity and contact
+%% logic, live in careerdossier-components; this class only arranges them on
+%% the page.
 %%
-%% Responsibilities: load an appropriate base class; select Letter or A4 and
-%% delegate geometry to careerdossier-tokens; process the fontsize, margin,
-%% paper, bodyfont, medium, muted, and entrymeta options, forwarding medium,
-%% muted, and entrymeta to careerdossier-components, which owns the furniture,
-%% de-emphasis, and entry-metadata decisions; register the `Resume' running
-%% label and enable shared page furniture; have careerdossier-components
-%% define the record structure -- sections, the shared second heading level
-%% \CDossierSubsection (#337), entries, and lists -- under this class's message
-%% module and key paths; and preserve logical source and extraction order.
+%% Responsibilities: load the base class; select Letter or A4 and delegate
+%% geometry to careerdossier-tokens; process the class options, forwarding
+%% medium, muted, and entrymeta to careerdossier-components; register the
+%% `Resume' running label and enable shared page furniture; and have
+%% careerdossier-components define the record structure under this class's
+%% message module and key paths.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: none
 %% Reads: none
 
@@ -46,14 +42,12 @@
 %% ---------------------------------------------------------------------------
 \RequirePackage { l3keys2e }
 
-%% careerdossier-base declares the six options every class shares
-%% and the entrymeta option the two record classes share, each with its
-%% storage, its accepted values, and its class-named message; see `Shared class
-%% options' there (#266). The class adds its unknown-option message and its
+%% careerdossier-base declares the options the classes share; see `Shared class
+%% options' there. This class adds its unknown-option message and its
 %% unknown-key handler to the same key path, and sets the two defaults that
-%% differ by class.
-%% careerdossier-components would load base later anyway; it is loaded here
-%% because the declarations must exist before \ProcessKeysOptions.
+%% differ by class. The package is loaded here, before careerdossier-components
+%% would load it, because the declarations must exist before
+%% \ProcessKeysOptions.
 \RequirePackage { careerdossier-base }
 \__cdossier_base_declare_shared_options:nn
   { careerdossier-resume } { cdossier / resume }
@@ -98,10 +92,8 @@
       }
       { careerdossier-tokens }
   }
-%% The class validates the public values;
-%% careerdossier-components owns the page furniture, the de-emphasis role, and
-%% the entry-heading primitive, and therefore owns all three resulting
-%% decisions (#184, #271, #230).
+%% The class validates the public values; careerdossier-components owns the
+%% decisions they make.
 \use:x
   {
     \exp_not:N \PassOptionsToPackage
@@ -125,8 +117,8 @@
 %% ---------------------------------------------------------------------------
 %% Shared modules. careerdossier-components pulls in base, typography (the
 %% LuaLaTeX engine guard and fonts), and theme; geometry, enumitem, and hyperref
-%% complete the page and link machinery. hyperref loads last so the theme's
-%% print-safe link hook applies regardless of order.
+%% complete the page and link machinery. hyperref loads last; the theme and the
+%% other shared modules reach it through hooks that wait for it.
 %% ---------------------------------------------------------------------------
 \RequirePackage { careerdossier-components }
 \RequirePackage { careerdossier-tokens }
@@ -146,25 +138,19 @@
 
 \setlength { \parindent } { 0pt }
 \setlength { \parskip }   { \CDossierRecordParSkip }
-%% The shared line-breaking flexibility every family applies (#272). The
-%% resume set none until then, though it is fully justified and its bullet text
-%% carries the toolkit's longest unbreakable strings. The policy and its
-%% reasoning live with the token in careerdossier-tokens.
+%% The shared line-breaking flexibility; see careerdossier-tokens.
 \setlength { \emergencystretch } { \CDossierEmergencyStretch }
 \CDossierApplyPageBreakPenalties
 
-%% The shared header stack ends at a boundary against whatever the
-%% class puts next -- here a ruled \CDossierSection -- so the class names the
-%% token that owns it rather than sharing one gap with the letter and the
-%% statement, whose next block is not a ruled section at all (#223).
+%% The block below the header stack is a ruled \CDossierSection, so the class
+%% names the token that owns that boundary.
 \__cdossier_components_headerbelow:N \CDossierRecordHeaderBelowSkip
 
 %% ---------------------------------------------------------------------------
 %% The record structure: \CDossierSection, \CDossierSubsection, CDossierEntry,
-%% and CDossierItemize. careerdossier-components defines all four for the
-%% resume and the CV, and explains them there (#730). This class gives its
-%% message module, its key paths, `cdossier / section' and `cdossier / entry',
-%% and the help text for an entry without a title.
+%% and CDossierItemize. careerdossier-components defines and explains all four.
+%% This class gives its message module, its key paths, `cdossier / section' and
+%% `cdossier / entry', and the help text for an entry without a title.
 %% ---------------------------------------------------------------------------
 \__cdossier_components_declare_record_structure:nnn { careerdossier-resume } { cdossier }
   {
