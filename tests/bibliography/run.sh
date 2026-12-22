@@ -1,27 +1,30 @@
 #!/usr/bin/env bash
-# Build the focused Biber fixture, compare its extracted text, and reject Biber
-# warnings/errors. The baseline pins ydnt ordering and DOI -> e-print -> URL
-# precedence against a fixture this suite owns, and deliberately does not pin
-# the user-facing example: a baseline extracted from `examples/academic/' would
-# turn red on any edit to that example's prose, profile, or database, and the
-# test's meaning would decay from "sorting and precedence are correct" to "the
-# example is unchanged".
+# run.sh — the bibliography suite: what Biber and careerdossier-biblatex put on
+# the page. Its sections, in order:
 #
-# The final section is the complement of that rule rather than an exception to
-# it (#319). It builds the shipped example and asserts only that it
-# rendered as many entries as its database declares. It pins no string, no
-# order, no field, no key, and no year, so adding a fourth entry keeps it green
-# and the example stays free to change; it cannot become a content baseline
-# because it holds no content.
+#   * cv-bibliography.tex builds without a Biber or LaTeX warning, and its
+#     extracted text matches the baseline: ydnt order, and the DOI, e-print,
+#     URL precedence;
+#   * each entry number shares its entry's baseline;
+#   * \bibitemsep and \biblabelsep follow the CV's list tokens, at
+#     \begin{document} and when the bibliography prints;
+#   * a multi-word author name is bolded, and a declaration that matches no
+#     name is reported;
+#   * a DOI that wraps at its own hyphen extracts intact;
+#   * the shipped example renders as many entries as its database declares;
+#   * a negative control: that check rejects a document whose database is
+#     missing.
 #
-# That check has to build the example, because the fixture here cannot exhibit
-# the defect it guards. The fixture resolves a directory-local
-# `\addbibresource{publications.bib}' with cwd=tests/bibliography, while the
-# example writes a root-relative path. When that path does not resolve, Biber
-# fails, `\nocite{*}' against no database is not a LaTeX error, latexmk exits 0,
-# and a PDF ships with the entries silently missing. Measured: with
-# `publications.bib' removed, `make academic-bibliography' exits 0 and produces
-# 12297 bytes where a complete build produces 24514.
+# The baseline comes from a fixture this suite owns, never from the shipped
+# example, so an edit to the example cannot turn it red. For the same reason
+# the example's check counts entries and pins no content.
+#
+# The example must be built here because it writes a root-relative database
+# path. When that path does not resolve, latexmk exits 0 and a PDF ships
+# without its entries.
+#
+# Requirements: lualatex, latexmk, Biber, and pdftotext. mutool is optional;
+# without it the bold-run check is skipped with a notice.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -553,15 +556,9 @@ check_bibliography_render() { # <build-base-without-extension> <bib-path>
 }
 
 echo "== examples/academic/cv-bibliography.tex (the shipped example renders its entries) =="
-# This guard builds the same source the `academic-bibliography' Makefile target
-# builds, and both are reached by `make check'. It writes into its own output
-# directory rather than the target's build/examples/ (#378). Serially the
-# two only ever overwrote each other's artifacts, which -g already made
-# harmless; concurrently they would race on the same .aux, .bcf, .bbl, and .pdf,
-# and the loser of that race is a corrupt intermediate read as a lost
-# bibliography — this guard's own failure mode, reported against a defect that
-# is not there. Separate directories remove the race rather than ordering the
-# two targets around it, which would have serialised them again.
+# This guard builds the same source as the `academic-bibliography' Makefile
+# target. It writes to its own directory, so the two can run at the same time
+# without racing on one set of intermediate files.
 example_outdir="$root/build/bibliography-example"
 example_build="$example_outdir/cv-bibliography"
 mkdir -p "$example_outdir"

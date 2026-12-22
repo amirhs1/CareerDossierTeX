@@ -28,16 +28,13 @@
 # rest of the suite from passing vacuously. It manufactures the over-threshold
 # gap with a rigid muskip rather than by provoking justification into producing
 # one, because the latter lands within a point or two of the threshold and fell
-# on opposite sides of it on the two supported toolchains; see the fixture's own
-# header for the measurements (#312).
+# on opposite sides of it on the two supported toolchains.
 #
 # The decision is made from `pdftotext -bbox` coordinates by link-token-check.awk,
 # which is where the wrap-versus-split distinction lives; see its header for why
 # extracted text cannot make that call.
 #
-# Coverage, one fixture per site that renders a link: the resume contact line,
-# the CV contact line and its manual publication list, both letter families, and
-# the BibLaTeX bibliography.
+# Each fixture's header names the site or the kind of address it covers.
 #
 # Requirements: lualatex and pdftotext (Poppler) for every fixture; latexmk and
 # Biber additionally for the two `*-bibliography-*` fixtures, which are the ones

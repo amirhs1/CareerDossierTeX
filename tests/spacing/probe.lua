@@ -127,7 +127,7 @@ function cdossier_probe.report(boxnumber, context, labels)
 end
 
 -- The first few characters set in a box, used to name a boundary that no
--- fixture labelled. Page-level compositions -- the identity stack, the
+-- fixture labeled. Page-level compositions -- the identity stack, the
 -- letterhead, the recipient block -- are assembled by \MakeCDossierHeader and
 -- \MakeCDossierLetterhead rather than written by the document, so a \vbox
 -- fixture cannot reach them and there is nothing to label them with in

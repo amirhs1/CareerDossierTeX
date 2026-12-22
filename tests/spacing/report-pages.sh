@@ -10,8 +10,7 @@
 #
 # The two runners are complementary, not redundant: this one reaches every
 # boundary but names them only by the text on either side, while report.sh
-# names each boundary by construction. Where both reach a boundary they must
-# agree, which is the cross-check worth having.
+# names each boundary by construction. Nothing compares their output.
 #
 # Requirements: lualatex. Run from the repository root.
 set -euo pipefail
