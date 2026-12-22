@@ -268,11 +268,11 @@ review-linebreak-parallel: ## review-linebreak with one sweep per value in paral
 review-pagefill: ## Report page fill and the atom forcing each break (#334)
 	tests/layout/report-pagefill.sh
 
-# Two runners. report.sh measures \vbox fixtures and so names every boundary by
-# construction; report-pages.sh walks a real shipped page and so reaches the
-# identity stack and the letterhead, which no \vbox can hold, but can only name a
-# boundary by the text on either side. Where both reach the same gap they must
-# agree.
+# Two runners, deliberately. report.sh measures \vbox fixtures and so names
+# every boundary by construction; report-pages.sh walks a real shipped page and
+# so reaches the identity stack and the letterhead, which no \vbox can hold, but
+# can only name a boundary by the text on either side. Where both reach the same
+# gap they must agree, which is the cross-check between them.
 review-spacing: ## Report the structural and visible gap at every boundary (#417)
 	tests/spacing/report.sh
 	tests/spacing/report-pages.sh
