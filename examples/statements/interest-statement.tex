@@ -1,0 +1,53 @@
+% examples/statements/interest-statement.tex
+%
+% Supported statement-of-interest example. It sets no `type', because
+% `interest' is the class's default.
+%
+% Compile with LuaLaTeX, from the repository root:
+%   latexmk -lualatex -interaction=nonstopmode -halt-on-error \
+%     examples/statements/interest-statement.tex
+%
+% To build a copy of this file from another directory, see
+% examples/README.md, "Building a copy outside the repository".
+\documentclass{careerdossier-statement}
+\input{examples/profiles/profile-academic.tex}
+\CDossierStatementSetup{
+  application-context={Research visit, Example Institute for Analytical Computing}
+}
+\begin{document}
+\MakeCDossierStatementHeader
+
+I am writing to express my interest in a research visit with the verification
+group at the Example Institute for Analytical Computing. My work asks how the
+authors of scientific software can show that a computed result deserves trust,
+and the group's studies of adaptive methods address the same question from the
+side of numerical analysis.
+
+\CDossierSection{Background}
+
+I develop reproducible methods for scientific computing and data-driven
+modeling. In recent projects I have built reference cases for solvers with
+spatially varying parameters, compared estimated with observed error, and
+published the tests beside the code so that others can repeat the comparison.
+That work taught me to treat a test as part of the argument a paper makes, not
+as a chore that follows it.
+
+\CDossierSection{What I Hope to Do}
+
+During the visit I would like to study how error estimates behave when a
+simulation is coupled to a component trained on data. I would begin with one
+small model whose exact solution is known, agree with the group on what counts
+as a failure, and record the cases in which the usual estimates mislead. The
+outcome I have in mind is modest and concrete: a documented set of test
+problems that both groups can extend.
+
+\CDossierSection{What I Would Bring}
+
+I bring experience with numerical software, automated testing, and open
+documentation, and I enjoy explaining methods to people from other fields. I
+would be glad to give a seminar on reproducible research software and to work
+with students who are preparing their first public release. I would also welcome
+advice on which of the institute's open problems would benefit most from this
+approach.
+
+\end{document}

@@ -1,19 +1,26 @@
 # Examples
 
-Eleven complete documents, one per supported configuration, and the two
-profiles they share. Every example uses only the public interface the manual
-documents, and the personal data in them is fictional.
+Twelve complete documents, and the two profiles they share. Every example uses
+only the public interface the manual documents, and the personal data in them is
+fictional.
 
 | Directory     | Holds                                                              |
 | ------------- | ------------------------------------------------------------------ |
 | `profiles/`   | the shared profiles: `profile-english.tex`, `profile-academic.tex` |
 | `industry/`   | a resume and a cover letter, both on `profile-english.tex`         |
 | `academic/`   | a CV, a CV with a BibLaTeX bibliography, and a letter              |
-| `statements/` | one statement of each of six types                                 |
+| `statements/` | one statement of each of the seven types                           |
 
 A profile is not a document: an example reads it with `\input`, and several
 examples read the same one. That is the pattern to copy for your own
 application.
+
+The examples show every document class, both letter families, every statement
+type, both margins, and tagged output, but not every option value. These have no
+example here: `fontsize=10pt`, `paper=a4`, `bodyfont=sans`, `medium=print`,
+`muted=italic`, `muted=gray`, `muted=both`, `entrymeta=inline`, and
+`entrymeta=leader`. The manual's section "Options and their defaults" lists every
+option, and the sections after it show what each one changes.
 
 ## Templates
 
