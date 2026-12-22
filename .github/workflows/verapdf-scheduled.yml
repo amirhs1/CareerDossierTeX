@@ -153,7 +153,7 @@ jobs:
           # ready-to-run "verapdf" launcher script. Create a minimal wrapper
           # here so tests/tagging/run.sh can invoke the CLI uniformly.
           verapdf_cli_jar="$(find verapdf-src/cli/target -maxdepth 1 -type f \
-            -name 'cli-*.jar' | head -1)"
+            -name 'cli-*.jar' | sed -n '1p')"
           if [ -z "$verapdf_cli_jar" ]; then
             echo "veraPDF build did not produce the CLI jar under cli/target" >&2
             exit 1
