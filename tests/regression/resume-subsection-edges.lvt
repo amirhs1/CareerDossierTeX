@@ -110,7 +110,7 @@
 % first is the section-opens-with-a-subsection case; an entry, a bullet list, and
 % a line of free prose each end it, and each is a separate mechanism reaching
 % \prevdepth, so each is stated rather than assumed to follow from the others.
-\TEST{guard-verdict-by-neighbour}{
+\TEST{guard-verdict-by-neighbor}{
   \CDossierSection{Experience}
   \cdossiertestGuard{after-section-rule}
   \begin{CDossierEntry}[title = {Staff Engineer}]
@@ -152,7 +152,7 @@
 % \CDossierRecordListEdgeAboveSkip. If it ever tied either of them, the token
 % would stop reaching the page and this pair of lists would stop differing when
 % it changed.
-\TEST{below-skip-owns-both-neighbours}{
+\TEST{below-skip-owns-both-neighbors}{
   \setbox9=\vbox{\CDossierSubsection{T}%
     \begin{CDossierEntry}[title = {First Entry}]\end{CDossierEntry}}
   \cdossiertestList{subsection-then-entry}

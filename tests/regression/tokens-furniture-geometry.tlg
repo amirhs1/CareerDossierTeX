@@ -8,7 +8,7 @@ fontsize=11pt; furniture-leading=11.0pt
 fontsize=12pt; furniture-leading=12.0pt
 ============================================================
 ============================================================
-TEST 2: furniture-centred-in-margins
+TEST 2: furniture-centered-in-margins
 ============================================================
 10pt normal letterpaper:headheight=10.0pt; headsep=34.135pt; footskip=38.135pt
 10pt normal letterpaper:above-head=31.135pt; below-head=31.135pt; above-foot=31.135pt; below-foot=31.135pt

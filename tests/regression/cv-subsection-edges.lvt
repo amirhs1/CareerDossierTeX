@@ -43,7 +43,7 @@
 % Point 1. The guard's verdict against this class's own section, and against the
 % publication list, which is the one content block in the toolkit that reaches
 % the vertical list without going through the shared list policy.
-\TEST{guard-verdict-by-neighbour}{
+\TEST{guard-verdict-by-neighbor}{
   \CDossierSection{Publications}
   \cdossiertestGuard{after-section-rule}
   \begin{CDossierPublications}

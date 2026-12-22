@@ -69,11 +69,11 @@
     \cdossiertestCaptureColor \g_cdossiertest_body_tl  { \CDossierTextColor  }
     \cdossiertestCaptureColor \g_cdossiertest_muted_tl { \CDossierMutedColor }
     \tl_if_eq:NNTF \g_cdossiertest_role_tl \g_cdossiertest_muted_tl
-      { \TYPE{ colour = theme-muted-token } }
+      { \TYPE{ color = theme-muted-token } }
       {
         \tl_if_eq:NNTF \g_cdossiertest_role_tl \g_cdossiertest_body_tl
-          { \TYPE{ colour = theme-text-token } }
-          { \TYPE{ colour = neither-token } }
+          { \TYPE{ color = theme-text-token } }
+          { \TYPE{ color = neither-token } }
       }
   }
 

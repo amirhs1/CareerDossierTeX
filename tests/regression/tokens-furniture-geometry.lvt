@@ -138,7 +138,7 @@
   \cdossiertestFurnitureLeading{12pt}
 }
 
-\TEST{furniture-centred-in-margins}{
+\TEST{furniture-centered-in-margins}{
   \cdossiertestReplay
 }
 
