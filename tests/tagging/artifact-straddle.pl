@@ -99,6 +99,7 @@ for my $num (sort { $a <=> $b } keys %obj) {
 die "$path: no page objects found\n" unless @pages;
 
 my $page_number = 0;
+my $found = 0;    # marked-content runs read, on any page
 for my $page (@pages) {
   my ($page_obj, $contents) = @$page;
   $page_number++;
@@ -120,6 +121,7 @@ for my $page (@pages) {
     if (defined $bdc_tag) {
       if ($bdc_dict =~ m{/MCID\s+(\d+)}) {
         push @events, { mcid => $1 };
+        $found++;
         $open = undef;
       } elsif ($bdc_tag eq 'Artifact' && $bdc_dict =~ m{/Type\s*/Layout\b}) {
         push @events, { layout => 1, text => 0 };
@@ -149,3 +151,6 @@ for my $page (@pages) {
       "$first->[0] 0 obj", $first->[1]), "\n";
   }
 }
+
+die "$path: no marked-content runs read; rerun with compresslevel=0\n"
+  unless $found;

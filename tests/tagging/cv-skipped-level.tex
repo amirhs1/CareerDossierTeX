@@ -1,0 +1,20 @@
+% cv-skipped-level.tex -- the suite's negative control. Two faults on purpose:
+% a subsection with no section above it, so the levels go from /H1 to /H3, and
+% no pdfstandard=ua-2, so the file does not declare the standard it is
+% validated against.
+%
+% False if this group fails: check_heading_hierarchy reports a skipped level,
+% and ua2_verdict rejects a PDF that veraPDF calls non-compliant.
+\DocumentMetadata{lang=en,tagging=on}
+\pdfvariable compresslevel=0
+\pdfvariable objcompresslevel=0
+\documentclass{careerdossier-cv}
+\CDossierSetup{
+  name={Skipped Level CV},
+  email={skipped@example.test}
+}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSubsection{Orphan Subsection}
+Text under a heading whose parent level is missing.
+\end{document}
