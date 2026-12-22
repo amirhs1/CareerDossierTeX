@@ -1633,7 +1633,7 @@
 \int_new:N \l__cdossier_components_wasfirstlines_int
 \int_new:N \l__cdossier_components_waslastlines_int
 \tl_new:N  \l__cdossier_components_listkey_tl
-\cs_new_eq:NN \l__cdossier_components_saved_item \relax
+\cs_new_eq:NN \__cdossier_components_saved_item:w \relax
 
 \msg_new:nnn { careerdossier-components } { list-rerun }
   {
@@ -1804,7 +1804,7 @@
     %% time because LaTeX Lab replaces `\item' at the start of a tagged
     %% document.
     \cs_if_eq:NNF \item \__cdossier_components_item:
-      { \cs_set_eq:NN \l__cdossier_components_saved_item \item }
+      { \cs_set_eq:NN \__cdossier_components_saved_item:w \item }
     \cs_set_eq:NN \item \__cdossier_components_item:
   }
 
@@ -1830,7 +1830,7 @@
   {
     \int_incr:N \l__cdossier_components_itemidx_int
     \__cdossier_components_itempenalty:
-    \l__cdossier_components_saved_item #1
+    \__cdossier_components_saved_item:w #1
     %% The real `\item' has just ended the preceding item's paragraph, so
     %% `\prevgraf' is that item's line count -- and at item 2 the preceding
     %% item is item 1. This is measurement for the *next* run; this run's

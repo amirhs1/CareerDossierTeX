@@ -354,7 +354,7 @@
   }
 
 \prg_new_protected_conditional:Npnn
-  \__cdossier_biblatex_highlight_part:nn #1#2 { T , TF }
+  \__cdossier_biblatex_highlight_part:nn #1#2 { T }
   {
     \__cdossier_biblatex_highlight_normalize:Nn
       \l__cdossier_biblatex_highlight_name_str {#1}
@@ -381,7 +381,7 @@
       }
   }
 
-\prg_new_protected_conditional:Npnn \__cdossier_biblatex_highlight_if: { T , F , TF }
+\prg_new_protected_conditional:Npnn \__cdossier_biblatex_highlight_if: { TF }
   {
     \bool_gset_true:N \g__cdossier_biblatex_highlight_tested_bool
     \bool_set_false:N \l__cdossier_biblatex_highlight_bool
