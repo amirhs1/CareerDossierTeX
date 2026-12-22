@@ -200,7 +200,7 @@ while [ "$#" -gt 0 ]; do
       # An unrecognised option is rejected rather than ignored: a typo that
       # silently became "run with the defaults" would report a clean run of
       # something other than what was asked for.
-      die "unrecognised option: $1"
+      die "unrecognized option: $1"
       ;;
   esac
 done
@@ -541,7 +541,7 @@ prepare_par_caches() {
     if ! mkdir -p "$dir"; then
       printf 'check-parallel: cannot create the per-worker biber cache\n' >&2
       printf '%s\n' "  $dir" >&2
-      printf 'Without one cache per worker the three biber targets corrupt\n' >&2
+      printf 'Without one cache per worker the four biber targets corrupt\n' >&2
       printf "each other's unpacked binary. Nothing was dispatched.\n" >&2
       return 1
     fi
@@ -597,7 +597,7 @@ probe_biber_extraction() {
     # failed, and the message points at it.
     printf 'check-parallel: biber could not unpack itself (exit %s).\n' \
       "$status" >&2
-    printf 'The three targets that need it (bibliography-test, links,\n' >&2
+    printf 'The four targets that need it (bibliography-test, links, tagging,\n' >&2
     printf 'example-test) would fail deep inside latexmk instead. Nothing was\n' >&2
     printf 'dispatched.\n' >&2
     printf 'Probe cache: %s\n' "$dir/par-*" >&2
@@ -828,6 +828,11 @@ self_test() {
     printf 'biber: extracting arm64 binary with lipo failed (wstatus=256)\n'
   } > "$cold"
   printf 'biber version: 2.21\n' > "$warm"
+  # One log per half of the verdict: only the marker greps reject the first,
+  # and only the positive version check rejects the second.
+  local marked="$scratch/biber-marked.log" silent="$scratch/biber-silent.log"
+  cat "$cold" "$warm" > "$marked"
+  : > "$silent"
 
   if biber_extract_verdict 2 "$cold"; then
     printf '  FAIL: a failed extraction was accepted\n'
@@ -836,6 +841,13 @@ self_test() {
     printf '  FAIL: a failed extraction that exited 0 was accepted; the status\n'
     printf '        is not the proof, the log is.\n'
     fails=$((fails + 1))
+  elif biber_extract_verdict 0 "$marked"; then
+    printf '  FAIL: a log with failure markers was accepted because it also\n'
+    printf '        holds a version line\n'
+    fails=$((fails + 1))
+  elif biber_extract_verdict 0 "$silent"; then
+    printf '  FAIL: an empty log was accepted because biber exited 0\n'
+    fails=$((fails + 1))
   elif biber_extract_verdict 0 "$scratch/biber-absent.log"; then
     printf '  FAIL: a missing log was accepted\n'
     fails=$((fails + 1))
@@ -843,7 +855,8 @@ self_test() {
     printf '  FAIL: a genuine extraction was rejected\n'
     fails=$((fails + 1))
   else
-    printf '  ok: refused on failure, on a zero-exit failure, and on no log;\n'
+    printf '  ok: refused on failure, on a zero-exit failure, on markers beside a\n'
+    printf '      version line, on an empty log, and on no log;\n'
     printf '      accepted only a proven extraction\n'
   fi
 
