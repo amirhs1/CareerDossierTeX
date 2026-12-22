@@ -204,18 +204,28 @@ echo "== the derived /Title is the same on both build paths =="
 # report a difference that is only syntax. title_hex normalises both to the
 # UTF-16BE code units they encode, which is the level at which "the same title"
 # is a meaningful claim.
+
+# The UTF-16BE code units an ASCII string encodes, as uppercase hex.
 #
-# The expected value is written out as hex rather than as text because that is
-# what the assertion compares; in readable form it is
-#
-#   Cover Letter <U+2013 EN DASH> Metadata Fixture
-#
-# and it is built here from the string, not copied out of a build, so a fixture
-# cannot pass by agreeing with whatever the package currently emits.
+# Expected values are built from the string here rather than copied out of a
+# build, so a fixture cannot pass by agreeing with whatever the package
+# currently emits. Only awk is used: iconv and xxd are not guaranteed on the
+# CI image, and every string this is applied to is ASCII by fixture design.
+ascii_utf16be_hex() {
+  printf '%s' "$1" | awk '
+    BEGIN { for (n = 32; n < 127; n++) ord[sprintf("%c", n)] = n }
+    {
+      out = ""
+      for (i = 1; i <= length($0); i++) { out = out sprintf("00%02X", ord[substr($0, i, 1)]) }
+      print out
+    }'
+}
+
+# EN DASH, the one non-ASCII character in the expected values.
+en_dash_hex=2013
+# Built from the string "Cover Letter <EN DASH> Metadata Fixture".
 expected_title_hex="\
-0043006F0076006500720020004C0065007400740065007200202013\
-0020004D00650074006100640061007400610020004600690078007400750072\
-0065"
+$(ascii_utf16be_hex 'Cover Letter ')$en_dash_hex$(ascii_utf16be_hex ' Metadata Fixture')"
 
 # Read an Info dictionary string -- /Title or /Author -- as uppercase UTF-16BE
 # hex, BOM removed.
@@ -290,22 +300,6 @@ read_info() {
   printf '%s\n' "$found" >"$work/$job.$key"
 }
 
-# The UTF-16BE code units an ASCII string encodes, as uppercase hex.
-#
-# Expected values are built from the string here rather than copied out of a
-# build, so a fixture cannot pass by agreeing with whatever the package
-# currently emits. Only awk is used: iconv and xxd are not guaranteed on the
-# CI image, and every string this is applied to is ASCII by fixture design.
-ascii_utf16be_hex() {
-  printf '%s' "$1" | awk '
-    BEGIN { for (n = 32; n < 127; n++) ord[sprintf("%c", n)] = n }
-    {
-      out = ""
-      for (i = 1; i <= length($0); i++) { out = out sprintf("00%02X", ord[substr($0, i, 1)]) }
-      print out
-    }'
-}
-
 title_default=""
 title_tagged=""
 if compile_fixture letter-title-default.tex letter-title-default; then
@@ -346,7 +340,6 @@ echo "== a user's own '--' is spelled the same on both paths =="
 # emits. `2013' is EN DASH, the spelling the manual documents and the one the
 # default path has always shipped; ascii_utf16be_hex is ASCII-only, hence the
 # splice.
-en_dash_hex=2013
 expected_ligature_title_hex="\
 $(ascii_utf16be_hex 'Cover Letter ')$en_dash_hex\
 $(ascii_utf16be_hex ' Metadata Fixture')$en_dash_hex\

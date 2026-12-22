@@ -42,7 +42,30 @@ export TEXINPUTS="$root:${TEXINPUTS:-}"
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/text.sh
+. "$root/tests/lib/text.sh"
+
+# A missing tool fails the suite and never skips it: every assertion below
+# reads what Biber wrote, so a run without Biber has checked nothing.
+missing_tool=0
+for tool in biber latexmk pdftotext; do
+  if ! command -v "$tool" > /dev/null 2>&1; then
+    echo "MISSING REQUIRED TOOL: $tool. This suite cannot run without it."
+    missing_tool=1
+  fi
+done
+[ "$missing_tool" -eq 0 ] || exit 1
+
 fanout_warm_fonts "$root/build/glyph-guard/bibliography" || exit 1
+
+# biber_log_scan <blg>
+#
+# Prints Biber's warnings and errors. 0 found, 1 clean, 2 could not be read,
+# as in tests/lib/runner.sh; a missing log answers 2, never 1.
+biber_log_scan() {
+  [ -s "$1" ] || return 2
+  grep -Ei '(^| - )(WARN|ERROR) -' "$1"
+}
 
 base="cv-bibliography"
 expected="$base.expected.txt"
@@ -58,13 +81,15 @@ if ! runner_latexmk "$out/$base.stdout" -outdir="$out" "$base.tex"; then
   exit 1
 fi
 
-if [ ! -f "$out/$base.blg" ]; then
-  echo "  MISSING Biber log $out/$base.blg"
+biber_lines="$(biber_log_scan "$out/$base.blg")"
+biber_rc="$?"
+if [ "$biber_rc" -gt 1 ]; then
+  echo "  UNREADABLE BIBER LOG: $out/$base.blg was not scanned"
   exit 1
 fi
-if grep -Eiq '(^| - )(WARN|ERROR) -' "$out/$base.blg"; then
+if [ "$biber_rc" -eq 0 ]; then
   echo "  BIBER WARNINGS/ERRORS:"
-  grep -Ei '(^| - )(WARN|ERROR) -' "$out/$base.blg" | sed 's/^/    /'
+  printf '%s\n' "$biber_lines" | sed 's/^/    /'
   # If Biber rejected the `date` of every entry that has one, the fault is its
   # date parser, not this fixture's data: the years vanish and the ydnt sort
   # order silently comes out wrong. Counting `date` fields rather
@@ -103,7 +128,12 @@ case "$?" in
   *) echo "  UNREADABLE LOG: $out/$base.log was not scanned"; exit 1 ;;
 esac
 
-got="$(pdftotext -enc UTF-8 "$out/$base.pdf" - | runner_normalize)"
+raw="$(text_extract "$out/$base.pdf")"
+if text_is_unavailable "$raw"; then
+  echo "  UNREADABLE PDF: pdftotext could not read $out/$base.pdf"
+  exit 1
+fi
+got="$(printf '%s\n' "$raw" | runner_normalize)"
 
 # The observed text goes to a scratch file so `diff` reads two ordinary paths.
 # This was `diff -u "$expected" <(printf '%s\n' "$got")` until #392, which
@@ -352,11 +382,16 @@ if ! runner_latexmk "$out/$dh.stdout" -outdir="$out" "$dh.tex"; then
   echo "  BUILD FAILED (see $out/$dh.log and $out/$dh.blg)"
   exit 1
 fi
-if grep -Eiq '(^| - )(WARN|ERROR) -' "$out/$dh.blg"; then
-  echo "  BIBER WARNINGS/ERRORS:"
-  grep -Ei '(^| - )(WARN|ERROR) -' "$out/$dh.blg" | sed 's/^/    /'
-  exit 1
-fi
+biber_lines="$(biber_log_scan "$out/$dh.blg")"
+case "$?" in
+  1) ;;
+  0)
+    echo "  BIBER WARNINGS/ERRORS:"
+    printf '%s\n' "$biber_lines" | sed 's/^/    /'
+    exit 1
+    ;;
+  *) echo "  UNREADABLE BIBER LOG: $out/$dh.blg was not scanned"; exit 1 ;;
+esac
 # Overfull as well as the font checks: suppressing a break point must not buy
 # an intact identifier with a line set into the margin.
 unexpected="$(runner_log_scan "$out/$dh.log" '')"
@@ -447,7 +482,7 @@ echo "  the wrapped DOI extracts as its doi field: $expected_doi"
 # with a diagnosis otherwise. The negative control below calls this same
 # function: a control that exercised a different code path would prove nothing.
 check_bibliography_render() { # <build-base-without-extension> <bib-path>
-  local build="$1" bib="$2" declared rendered labels
+  local build="$1" bib="$2" declared rendered labels biber_lines
 
   # Entry count from the database. The trailing comma requirement excludes
   # @string{k = {v}}, @preamble, and @comment, which declare no entry.
@@ -462,13 +497,15 @@ check_bibliography_render() { # <build-base-without-extension> <bib-path>
   fi
 
   # Tier 1: Biber's own log.
-  if [ ! -f "$build.blg" ]; then
-    echo "    missing Biber log $build.blg"; return 1
-  fi
-  if grep -Eiq '(^| - )(WARN|ERROR) -' "$build.blg"; then
-    grep -Ei '(^| - )(WARN|ERROR) -' "$build.blg" | sed 's/^/      /' | head -5
-    echo "    Biber reported warnings or errors"; return 1
-  fi
+  biber_lines="$(biber_log_scan "$build.blg")"
+  case "$?" in
+    1) ;;
+    0)
+      printf '%s\n' "$biber_lines" | sed 's/^/      /' | head -5
+      echo "    Biber reported warnings or errors"; return 1
+      ;;
+    *) echo "    missing or unreadable Biber log $build.blg"; return 1 ;;
+  esac
 
   # Tier 2: what Biber emitted, before any typesetting. This is the floor that
   # needs no Poppler.

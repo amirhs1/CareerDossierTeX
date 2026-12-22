@@ -1,0 +1,17 @@
+% resume-gotor-control.tex — the negative control for the GoToR check: a link
+% to a local PDF is emitted as a GoToR action, and run.sh must find it. If this
+% fails, a pass of the other fixtures no longer shows that they carry none.
+%
+% GOTOREXPECT
+% URIEXPECT: mailto:ada@example.test
+\documentclass{careerdossier-resume}
+\input{uncompressed.inc}
+\CDossierSetup{
+  name  = {Ada Lovelace},
+  email = {ada@example.test},
+}
+\begin{document}
+\MakeCDossierHeader
+\CDossierSection{Notes}
+A link to a local file: \href{appendix.pdf}{the appendix}.
+\end{document}

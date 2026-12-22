@@ -30,7 +30,10 @@
 # much a defect as a missing one, and a GoToR left behind by a half-fix would
 # otherwise pass unnoticed by a subset check.
 #
-# It additionally fails any fixture whose PDF carries a GoToR action at all.
+# A fixture that declares `% GOTOREXPECT' is the negative control: it must
+# carry a GoToR action, and the check must find it.
+#
+# It additionally fails any other fixture whose PDF carries a GoToR action at all.
 # That is the redundant half of the assertion and it is deliberate: it names
 # the actual #328 symptom in the failure output, so a future regression reads
 # as "a GoToR came back" rather than as an opaque multiset difference.
@@ -103,7 +106,7 @@ uri_targets() {
 check_actions() {
   local job="$1" source="$2"
   local pdf="$work/$job.pdf"
-  local expected="$work/$job.expected" found="$work/$job.found"
+  local expected="$work/$job.expected" found="$work/$job.found" gotor
 
   # Positive control: the fixture must have rendered links at all. Without it a
   # document that silently stopped emitting annotations — a broken \href, a
@@ -114,9 +117,16 @@ check_actions() {
     return
   fi
 
-  if grep -qa '/S */GoToR' "$pdf"; then
+  gotor="$(tr '\n\r' '  ' < "$pdf" | grep -oa '/F *([^)]*) */S */GoToR')"
+  if grep -q '^% GOTOREXPECT$' "$here/$source"; then
+    if grep -qa '/S */GoToR' "$pdf"; then
+      echo "  $job: negative control fired, $gotor"
+    else
+      record_failure "$job: NEGATIVE CONTROL DID NOT FIRE, so this check can no longer see a GoToR action"
+    fi
+  elif grep -qa '/S */GoToR' "$pdf"; then
     record_failure "$job: a link is emitted as a GoToR (remote-PDF) action, not a URI action"
-    tr '\n\r' '  ' < "$pdf" | grep -oa '/F *([^)]*) */S */GoToR' | sed 's/^/    /'
+    printf '%s\n' "$gotor" | sed 's/^/    /'
   fi
 
   sed -n 's/^% URIEXPECT:[[:space:]]*//p' "$here/$source" | LC_ALL=C sort > "$expected"
