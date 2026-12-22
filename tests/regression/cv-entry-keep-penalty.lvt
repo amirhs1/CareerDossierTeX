@@ -1,33 +1,11 @@
-% cv-entry-keep-penalty.lvt — #332, the CV half; and #726, the entry's keeps
-% and the list's edge guard read different tokens.
+% cv-entry-keep-penalty.lvt — the entry's keep penalties on the CV class.
 %
-% careerdossier-cv declares its own CDossierEntry rather than sharing the
-% resume's, so the guard that decides whether the keep penalty is emitted exists
-% twice and can drift. resume-entry-edges.lvt asserts the resume copy; this file
-% asserts the CV copy, and exists at all because the CV class had no entry-edge
-% regression of its own.
-%
-% The contract, and why \pagetotal cannot express it, are documented at the
-% matching test in resume-entry-edges.lvt. In short: an entry with a body emits
-% \CDossierHeadingKeepPenalty between its heading and that body so the two
-% cannot be split; an entry without a body emits nothing, because a penalty left
-% sitting before the gap glue makes the following boundary unbreakable and a run
-% of bodiless entries then welds into a single block. A penalty contributes 0pt,
-% so no page-total measurement distinguishes those cases.
-%
-%
-% The two `whatsit' nodes at the list's closing edge are the
-% auxiliary-file writes that carry the list's item count and its edge line
-% counts (#562). They moved into the vertical list when the policy began ending the
-% final item's paragraph itself in order to read `\prevgraf'; before that the
-% writes were contributed while the last item's paragraph was still open, so they
-% sat in a horizontal list this dump cannot see. Every skip and penalty around
-% them is unchanged, and the breakpoints are too — the `P-51' beside them was
-% already one — which is the whole of why the baseline moved and the 55 layout
-% fixtures' PDFs did not.
-% Consecutive glue collapses to a single `g': the assertion is where the penalty
-% sits relative to the heading box and the body's first box, not how much space
-% surrounds it.
+% An entry with a body emits \CDossierHeadingKeepPenalty between its heading
+% and that body, so the two cannot be split. An entry without a body emits no
+% penalty: one left before the gap glue would make the next boundary
+% unbreakable, and a run of bodiless entries would weld into one block. A
+% penalty contributes 0pt, so \pagetotal cannot see either case; the probe in
+% support/vertical-list.inc reads the node list.
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{profile-name-email.inc}

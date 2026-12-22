@@ -14,8 +14,6 @@
 % under test here — so the assertion has to read the node list, the way
 % cv-entry-keep-penalty.lvt reads the entry's keep.
 %
-% The tokeniser below is that file's, deliberately: the same spelling of "what
-% is in this vertical list" keeps the two readable against each other.
 % Consecutive glue collapses to a single `g', because the assertion is where the
 % penalty sits relative to the two line boxes, not how much space surrounds it.
 %

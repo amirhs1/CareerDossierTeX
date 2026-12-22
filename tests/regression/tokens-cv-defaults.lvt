@@ -1,4 +1,7 @@
 % tokens-cv-defaults.lvt — CV class layout-input defaults; see support/tokens-defaults.inc.
+%
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{tokens-defaults.inc}

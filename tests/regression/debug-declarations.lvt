@@ -6,7 +6,7 @@
 % raises an error in a regression test. Without the check all three are silent,
 % so the recorded errors disappear from the log.
 %
-% The expected errors are expl3's documented behaviour: interface3,
+% The expected errors are expl3's documented behavior: interface3,
 % "Debugging support", `check-declarations'.
 \input{regression-test}
 \documentclass{article}

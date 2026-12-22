@@ -1,4 +1,7 @@
 % tokens-resume-defaults.lvt — resume class layout-input defaults; see support/tokens-defaults.inc.
+%
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{tokens-defaults.inc}

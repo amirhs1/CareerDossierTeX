@@ -1,13 +1,10 @@
 % statement-prose-edges.lvt — #255 rendered prose heading boundaries.
 %
-% The six tokens that shape a statement's vertical rhythm were pinned only by
-% value: `tokens-statement-defaults' echoes them, `tokens-invariants' compares
-% them to each other, and `statement-headerstack' traces the header stack's
-% \addvspace *claims*. None of those is evidence that a gap reaches the page.
-% A token that loses its maximum at every boundary a fixture happens to contain
-% still moves an echoed number when its ratio changes, so the baseline shifts
-% and the test looks like it is doing its job — the condition #204 exists
-% to prevent, reproduced once inside `resume-entry-edges' and found again here.
+% `tokens-scale' echoes the six tokens that shape a statement's vertical
+% rhythm, `tokens-invariants' compares them to each other, and
+% `statement-headerstack' traces the header stack's \addvspace *claims*. None
+% of those shows that a gap reaches the page: a token that loses its maximum at
+% every boundary still moves an echoed number. This file measures the gaps.
 %
 % \pagetotal is the assertion, as in `resume-entry-edges': it is the height of
 % the page so far, so the difference across a boundary is the rendered gap after
@@ -17,7 +14,7 @@
 % token that only moves a claim changes none.
 %
 % One document supplies every shape, because each of the six tokens needs a
-% different neighbour. A heading's mark is taken after `\@xsect' has already
+% different neighbor. A heading's mark is taken after `\@xsect' has already
 % contributed the after-skip, so a heading carries *both* of its gaps into the
 % difference against the mark before it; the mark after the following paragraph
 % is then a plain paragraph step. Each token therefore first moves exactly one
@@ -45,10 +42,8 @@
 % is discarded: the first heading here cannot render an above-gap at any value,
 % which is why the header boundary above it is recorded separately.
 %
-% The tokens are not echoed here. `tokens-statement-defaults' pins their values
-% and that is a separate, legitimate contract; repeating it in this file would
-% put an echoed number next to a rendered one and invite the same confusion the
-% fixture exists to remove.
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{careerdossier-statement}
 \input{profile-name-email.inc}

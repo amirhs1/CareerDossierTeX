@@ -1,62 +1,32 @@
-% tokens-invariants.lvt — #204 vertical-boundary token invariants.
+% tokens-invariants.lvt — vertical-boundary token invariants.
 %
 % Every vertical boundary is owned by exactly one token, and `\addvspace' takes
-% the maximum of the adjacent claims. Which token therefore reaches the page at
-% a shared boundary is decided by the *relative order* of the calibrated ratios,
-% not by any one of them alone. These relations are that order, written down.
+% the maximum of the adjacent claims. Which token reaches the page at a shared
+% boundary is decided by the *relative order* of the calibrated ratios, not by
+% any one of them alone. These relations are that order, written down. Each one
+% reports `holds' or `violated', so a ratio change that makes a token
+% unreachable shows up as a reviewable diff. Every relation holds at the
+% committed defaults.
 %
-% The saved baseline is the assertion. Each relation reports `holds' or
-% `violated', so a ratio change that silently makes a token unreachable — or
-% that repairs one — shows up as a reviewable diff rather than as a token no
-% document responds to. #204 fixed the mechanism that made several of
-% these expressible at all; #206 assigns the ratios that satisfy them.
-%
-% Several relations are therefore recorded as `violated' at the committed
-% defaults. That is deliberate and is the point of committing this test before
-% the retune rather than with it: the baseline states exactly which orderings
-% #206 has to repair, and the retune's diff will show them flipping to `holds'
-% one at a time instead of arriving as one opaque block of new numbers.
-%
-% One relation is not a design ordering at all. The extraction floor on
-% `\CDossierRecordListEdgeAboveSkip' (#219) records a bound imposed from
-% outside the type scale: below it, the entry heading's right-hand column stops
-% extracting with its entry. It is stated here because it constrains the same
-% retune the orderings above constrain, and because nothing in the component it
-% affects can express it. Unlike the rest, it must hold at every value #206 may
-% choose; it is not a target to be repaired later.
+% The extraction floor on `\CDossierRecordListEdgeAboveSkip' is not a design
+% ordering: below it, the entry heading's right-hand column stops extracting
+% with its entry (#219). It is stated here because nothing in the component it
+% affects can express it.
 %
 % The three heading pairs without a rule (the record subsection and the two
-% prose pairs) are recorded as `above >= 2 x below', not as an equality,
-% because the ratio of the *tokens* is not the ratio a reader perceives. A token owns only the explicit glue; TeX adds interline glue that
-% no token can reach, and a heading box -- tall and shallow -- starves it above
-% the heading and returns it below.
+% prose pairs) are recorded as `above >= 2 x below' in *tokens*, which is not
+% the ratio a reader sees: TeX adds interline glue that no token reaches.
+% `make review-spacing' reports the rendered ratios at every boundary.
 %
-% Which way that skews the ratio depends on how the white is measured, and the
-% two measures disagree. Re-measured at 12 pt in the statement class (#417):
-% under `pdftotext -bbox' this pair renders 2.95:1, wider than its 2.33:1 in
-% tokens; measured ink to ink it renders 1.32:1, flatter. An earlier note here
-% said "reads flatter than 2:1" and then cited a trial at 2.67:1 measuring
-% 3.5:1 -- which is wider. Both numbers were right and the two measures were
-% never named apart, so the sentence contradicted itself.
+% The ruled record section pair is not held to that floor. A rule takes no
+% interline glue, so the gap below it is its token alone and is not comparable
+% with the other three. It is calibrated against the prose heading-to-body
+% white instead (ARCHITECTURE.md, "Vertical rhythm"); the relations on its
+% below-token here keep the rule part of its heading and keep a list from
+% reading as a section.
 %
-% What the floor therefore buys is less than "2:1" suggests: in ink the prose
-% section pair renders 1.31-1.37:1 across 10/11/12 pt, the prose subsection
-% pair 1.14:1, and the record subsection pair 1.20-1.21:1. The relation names
-% the floor the hierarchy depends on and leaves the surplus to the calibration;
-% it is not a promise of two-to-one separation on the page. `make review-spacing'
-% reports both measures at every boundary.
-%
-% The ruled record section pair is not held to that floor (#420). Its gap below
-% runs from the rule to the body, and a rule takes no interline glue, so that gap
-% is its token alone. The other three pairs each receive glue below. A floor
-% stated across both kinds compares quantities that are not comparable: at the
-% former 0.4375 the record pair met the 2:1 floor and still left 28-46% less
-% white below its rule than a prose section leaves below its heading. The record section is calibrated against the prose
-% heading-to-body white instead, which `make review-spacing' measures (see
-% ARCHITECTURE.md, "Vertical rhythm"). What this test pins for it are the
-% orderings that keep the rule part of its heading and keep a list from reading
-% as a section: the relations the record section's below-token must satisfy,
-% below.
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{article}
 \usepackage{careerdossier-tokens}
@@ -76,10 +46,7 @@
     %% The gap below the header stack is one token per family, and
     %% each is stated against the block its own class actually puts next -- a
     %% ruled section in the record classes, a prose section in the statement,
-    %% and the date line (\CDossierLetterBlockSkip) in the letter (#223). Before the
-    %% split one token answered for all three, so it was floored by whichever
-    %% neighbour was largest in any class and a heading retune in one family
-    %% moved output in the other two.
+    %% and the date line (\CDossierLetterBlockSkip) in the letter.
     \cdossiertest_invariant:nn
       { RecordHeaderBelowSkip > RecordSectionAboveSkip }
       {
@@ -99,7 +66,7 @@
           { \CDossierLetterHeaderBelowSkip } > { \CDossierLetterBlockSkip }
       }
     %% The ruled record section is ordered against its own rule and its
-    %% neighbours, not against the 2:1 floor below (#420; see the header).
+    %% neighbors, not against the 2:1 floor below (#420; see the header).
     %%
     %% The rule belongs to the heading above it only while the heading-to-rule
     %% gap stays unambiguously smaller than the rule-to-content gap: at 1:2 the
@@ -135,7 +102,7 @@
     %% follows.
     %%
     %% The 2 sp tolerance is not slack in the design rule; it removes a rounding
-    %% artefact. Each token is rounded to a whole scaled point independently, so
+    %% artifact. Each token is rounded to a whole scaled point independently, so
     %% a pair set at exactly 2:1 can miss by 1 sp depending on which way the
     %% halves fall: at 11pt the body leading is 13.6pt = 891290 sp, and
     %% 0.75 x 891290 rounds up to 668468, whose double exceeds 1.5 x 891290 by
@@ -298,12 +265,12 @@
     %% extracts with its entry at 0.25 and reorders at 0.1875, identically for
     %% the resume and CV classes at 10pt, 11pt, and 12pt. The floor is therefore
     %% a property of the ratio rather than of any body size. Retuning this token
-    %% below it silently breaks extraction on both classes at once; the three
+    %% below it silently breaks extraction on both classes at once; the
     %% `*-entry-dates-*' fixtures in tests/extraction/ catch it, and this
     %% relation states the bound they enforce. See
     %% ARCHITECTURE.md#dates-and-right-alignment.
     %%
-    %% The 2 sp tolerance is the rounding artefact documented above: the token is
+    %% The 2 sp tolerance is the rounding artifact documented above: the token is
     %% rounded to a whole scaled point independently of the comparison value, so
     %% a ratio set at exactly 0.25 can miss the bound by 1 sp.
     \cdossiertest_invariant:nn

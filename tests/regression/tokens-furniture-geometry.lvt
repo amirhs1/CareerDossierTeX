@@ -1,5 +1,8 @@
 % tokens-furniture-geometry.lvt — page-furniture placement (#183).
 %
+% Source of the values: the derivation in ARCHITECTURE.md, "Page-furniture
+% placement".
+%
 % Pins the three furniture dimensions \__cdossier_tokens_apply_geometry:n
 % derives from the resolved margin at every fontsize x margin x paper
 % combination, and asserts that deriving them leaves the text block exactly
@@ -22,7 +25,7 @@
     \__cdossier_tokens_apply_geometry:n {#3}
     %% The four gaps the acceptance criterion is stated in. Both \headsep and
     %% \footskip resolve to a baseline, so each nominal line box is bounded by
-    %% baseline - 0.7 H above and baseline + 0.3 H below. Centred means the two
+    %% baseline - 0.7 H above and baseline + 0.3 H below. Centered means the two
     %% gaps in each pair are equal; mirror-symmetric means above-head equals
     %% below-foot and below-head equals above-foot.
     \tl_put_right:Nx \l__cdossiertest_log_tl

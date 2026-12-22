@@ -19,7 +19,7 @@
 % each value. It is raised when the value is stored, not by the link, and is
 % expected: none of these values is an ORCID iD.
 %
-% Property test: the expected behaviour is the approved acceptance criterion
+% Property test: the expected behavior is the approved acceptance criterion
 % in #687, not a rendering. The baseline pins the message text.
 %
 % Each helper is defined under \ExplSyntaxOn so the private names tokenize

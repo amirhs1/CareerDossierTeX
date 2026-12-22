@@ -1,10 +1,8 @@
 % components-muted.lvt — the entry-metadata de-emphasis role (#271, #324).
 %
-% `Muted' named two mechanisms in two modules before this: a gray in the theme
-% and an italic in typography, of which only the italic ever reached the page.
-% It now names one rendered result, chosen by `muted=italic|gray|both|plain'.
+% `Muted' names one rendered result, chosen by `muted=italic|gray|both|plain'.
 % `plain' applies no de-emphasis at all and is the default, so it is the one
-% value where the role must report the *body* shape and the *body* colour
+% value where the role must report the *body* shape and the *body* color
 % together; every other value differs from the body role in at least one of the
 % two. Reading only one of the two would let the default pass while it silently
 % resolved to `gray' or to `italic'.
@@ -13,16 +11,16 @@
 % while the feature was broken:
 %
 %   1. what each value *resolves to* -- shape from careerdossier-typography and
-%      colour from careerdossier-theme. A resolution test alone would still pass
+%      color from careerdossier-theme. A resolution test alone would still pass
 %      if no component called the role.
 %   2. that a rendered entry's metadata actually *goes through* the role. The
-%      four semantic roles are replaced by markers and an entry heading is
+%      three semantic roles are replaced by markers and an entry heading is
 %      typeset, so the baseline records which role each of the four cells
 %      reaches, in order. A use test alone would still pass if the role resolved
 %      to the wrong thing.
 %
-% Colour is compared against the theme tokens rather than against a driver's
-% literal colour string, so the assertion is `this is the theme's muted token',
+% Color is compared against the theme tokens rather than against a driver's
+% literal color string, so the assertion is `this is the theme's muted token',
 % not `this is the text 0.3 g'.
 %
 % The values are set through \keys_set:nn rather than \usepackage, which takes
@@ -50,7 +48,7 @@
     \group_end:
   }
 
-%% Report the resolved role as font class, series, shape, and which theme colour
+%% Report the resolved role as font class, series, shape, and which theme color
 %% token it matches. Family is compared against the NFSS defaults, as in
 %% typography-roles.lvt, so the assertion survives font-internal changes.
 \cs_new_protected:Npn \cdossiertestReportMuted
@@ -80,7 +78,7 @@
 \cs_new_protected:Npn \cdossiertestSetOption #1
   { \keys_set:nn { cdossier / components } {#1} }
 
-%% Replace the four semantic roles with markers and typeset one entry heading,
+%% Replace the three semantic roles with markers and typeset one entry heading,
 %% so the baseline records which role each rendered cell reaches. Boxing keeps
 %% the heading out of the page being shipped; \TYPE fires as the box is built,
 %% so the markers appear in rendered order.
@@ -101,7 +99,7 @@
 \begin{document}
 \START
 
-% The default must report the body shape *and* the body colour. Reading only one
+% The default must report the body shape *and* the body color. Reading only one
 % of the two would let it pass while it resolved to `gray' or to `italic'.
 \TEST{plain-is-the-default}{
   \cdossiertestReportMuted
@@ -123,7 +121,7 @@
 }
 
 % Selecting `plain' explicitly must reach the same role the default resolves to,
-% and must clear both the shape and the colour left by `both' above.
+% and must clear both the shape and the color left by `both' above.
 \TEST{plain-restores-the-undecorated-role}{
   \cdossiertestSetOption{muted=plain}
   \cdossiertestReportMuted

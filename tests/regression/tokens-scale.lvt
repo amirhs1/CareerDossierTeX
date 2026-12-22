@@ -1,4 +1,7 @@
 % tokens-scale.lvt — calibrated type, rhythm, list, and geometry tokens.
+%
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{article}
 \usepackage{enumitem}

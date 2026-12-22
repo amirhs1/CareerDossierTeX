@@ -27,6 +27,9 @@
 % full change and `header-and-section' by less, because the section's above-gap
 % takes over the maximum partway. A token that had already lost that maximum
 % would move `header-only' alone.
+%
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}

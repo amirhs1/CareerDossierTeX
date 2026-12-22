@@ -1,26 +1,14 @@
-% cv-subsection-edges.lvt — #337 record subsection boundaries, CV class.
+% cv-subsection-edges.lvt — record subsection boundaries, CV class.
 %
-% \CDossierSubsection is rendered by one shared component, so the four contracts
-% listed in resume-subsection-edges.lvt are stated there and not repeated. This
-% fixture exists for the two things that are genuinely this class's own.
+% resume-subsection-edges.lvt states the four contracts of \CDossierSubsection.
+% This file adds the neighbor that exists only here: CDossierPublications, a
+% numbered list outside the shared list policy. It opens at
+% \CDossierRecordListEdgeAboveSkip (0.25) rather than at
+% \CDossierRecordEntryAboveSkip (0.3125), and \CDossierRecordSubsectionBelowSkip
+% (0.375) must beat both.
 %
-% 1. The CV's \CDossierSection is a separate definition in a separate class, and
-%    the guard reads what that definition leaves behind — see
-%    cv-section-structure.lvt for the same argument about the division. A
-%    resume-only fixture would assert nothing about it.
-%
-% 2. CDossierPublications is the second neighbour the single token pair has to
-%    serve, and it exists only here. It is a numbered list rather than an entry
-%    run, so it opens at \CDossierRecordListEdgeAboveSkip (0.25) rather than at
-%    \CDossierRecordEntryAboveSkip (0.3125); \CDossierRecordSubsectionBelowSkip
-%    (0.375) beats both, which is what makes one pair serve
-%    `Publications -> Journal / Conference / Preprint' and
-%    `Experience -> Industry / Academic' alike. It also takes no part in the
-%    shared list policy, so the guard's answer after it is a separate fact from
-%    the answer after a CDossierItemize.
-%
-% The probes are the ones from resume-subsection-edges.lvt: the vertical list
-% with every glue node's width and subtype, and the guard's own verdict.
+% Source of the values: the calibration record in the manual, "Calibrated
+% values".
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{profile-name-email.inc}
@@ -40,9 +28,8 @@
 \begin{document}
 \START
 
-% Point 1. The guard's verdict against this class's own section, and against the
-% publication list, which is the one content block in the toolkit that reaches
-% the vertical list without going through the shared list policy.
+% The guard's verdict after a section rule, and after the publication list, the
+% one content block that reaches the vertical list outside the list policy.
 \TEST{guard-verdict-by-neighbor}{
   \CDossierSection{Publications}
   \cdossiertestGuard{after-section-rule}
@@ -57,7 +44,7 @@
   \cdossiertestGuard{after-publication-list}
 }
 
-% Point 1, measured. A section opening with a subsection must leave the same
+% A section opening with a subsection must leave the same
 % opening userskip as a section opening with an entry, on this class as on the
 % resume.
 \TEST{opening-gap-by-shape}{
@@ -71,7 +58,7 @@
   \cdossiertestList{entry-then-subsection}
 }
 
-% Point 2. The gap under the subsection heading is the same userskip whether a
+% The gap under the subsection heading is the same userskip whether a
 % publication list or an entry run opens beneath it. If
 % \CDossierRecordSubsectionBelowSkip were retuned down to
 % \CDossierRecordListEdgeAboveSkip or below, the publication list's own edge

@@ -13,7 +13,7 @@
 % \__cdossier_components_entryjoin: in careerdossier-components.sty): the
 % column form joins a heading line's cells with \pdffakespace and \hfill, the
 % inline form with the visible separator, emitted as a layout artifact. The
-% expected joins come from that documented behaviour and from #569's approved
+% expected joins come from that documented behavior and from #569's approved
 % acceptance criteria, not from a saved run. components-entrymeta.lvt owns the
 % join's shapes for each value; this file owns only which value each section
 % resolves to, and that the three key errors #569 names are raised: an unknown

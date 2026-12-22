@@ -23,7 +23,7 @@
 % condition as well as the penalties.
 %
 % The two `whatsit' nodes before each closing `P-51' are the auxiliary-file
-% writes; cv-entry-keep-penalty.lvt explains why they are visible here.
+% writes; see support/vertical-list.inc.
 %
 % At the default values the first P10000 is the list's `beginpenalty', which is
 % \CDossierHeadingKeepPenalty; a later P10000 is a list-edge guard,
