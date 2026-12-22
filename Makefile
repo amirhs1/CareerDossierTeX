@@ -3,52 +3,24 @@
 # Build and test commands live here so local workflows and CI can invoke the
 # same entry points. When a command is wired into CI, keep both places aligned.
 #
-# Requirements: LuaLaTeX and latexmk for everything except `lint`, which is
-# pure text processing and needs only bash, awk, and make across all of its
-# scripts — with one exception, the harness lint, which needs shellcheck and
-# fails rather than skipping without it. LINTS below is the list
-# of them, and the ones whose inputs are least obvious from their names read
-# text too — run-fixture-filter.sh drives the other runners in their
-# compile-nothing `--list` mode, run-manual-names.sh reads
-# doc/careerdossier.tex and README.md, run-token-values.sh reads
-# careerdossier-tokens.sty against the value tables in the manual and the
-# token table in tests/README.md,
-# run-text-guards.sh drives tests/lib/text.sh over synthetic text,
-# run-list-remnant.sh drives tests/layout/list-remnant.awk over synthetic
-# page geometry,
-# run-smoke-verdicts.sh runs a copy of the smoke runner over planted entries,
-# run-commit-msg-hook.sh runs .githooks/commit-msg over fixture messages,
-# run-runner-listing.sh reads what `make -n check-serial` prints,
-# and check-parallel.sh --self-test exercises check-parallel's accounting
-# controls against synthetic workers.
+# Requirements: LuaLaTeX and latexmk for everything except `lint`, which
+# compiles nothing. Its scripts need bash, awk, make, and git; the
+# accented-spellings lint also needs perl, the harness lint shellcheck, and the
+# archive lint zip and unzip. A lint whose tool is missing fails rather than
+# skips.
 #
-# Beyond `lint`: l3build for `regression`;
-# pdftotext (Poppler) for `layout`, `extract-test`, `bibliography-test`,
-# `links`, and `tagging`; pdftoppm (Poppler) for `review-page-two`; nothing
-# beyond LuaLaTeX for `metadata` and `annotations`, which read the PDF's own
-# catalog and link annotations;
-# BibLaTeX and Biber for `bibliography-test`, `links`, and
-# `academic-bibliography`. `links` skips its two bibliography fixtures with a
-# notice when Biber is absent, and says so in its summary.
+# Beyond that: l3build for `regression`; texlua for `ctan-lint`; pdftotext
+# (Poppler) for `layout`, `extract-test`, `bibliography-test`, `links`, and
+# `tagging`; pdftoppm (Poppler) for `review-page-two`; BibLaTeX and Biber for
+# `bibliography-test`, `links`, and `academic-bibliography`. `links` skips its
+# bibliography fixtures with a notice when Biber is absent.
 #
-# `tagging` additionally uses veraPDF (PDF/UA-2 validation), mutool (MuPDF
-# extraction), Biber (the BibLaTeX feasibility fixture), and PDFKit via
-# osascript on macOS. Each of those gates skips with a notice when the tool is
-# absent, and the runner reports which gates did not run — so `make tagging`
-# succeeding locally does not by itself mean every gate was exercised.
+# `tagging` also uses veraPDF, mutool, Biber, and, on macOS, PDFKit through
+# osascript. Each of those gates skips with a notice when its tool is absent,
+# and the runner reports which did not run, so a local pass does not by itself
+# mean that every gate was exercised.
 #
-# `review-entrymeta-muted` needs only LuaLaTeX: it renders the entry heading's
-# two semantic options against each other for visual review and asserts nothing.
-#
-# `review-pagefill` needs only LuaLaTeX and awk. It measures how full each page
-# is by parsing `\tracingpages` output from the log rather than the PDF, which
-# is what keeps it free of the poppler dependency the rest of the layout work
-# carries.
-#
-# Scoping a suite while developing (#359 and #367). `regression`,
-# `smoke`, `layout`, `extract-test`, and `tagging` each accept an optional
-# selector, and with no selector run exactly what they ran before — which is
-# what `check` and CI invoke, so neither is affected:
+# Scoping a suite while developing. With no selector, each runs in full:
 #
 #   make regression TEST=base-diagnostics     one l3build test, by exact name
 #   make smoke      FIXTURE=bad-muted         every fixture matching the pattern
@@ -56,108 +28,41 @@
 #   make extract-test FIXTURE=statement
 #   make tagging    FIXTURE=cv-subsection     one tagged-PDF fixture group
 #
-# `check` and `check-serial` never pass a selector on (#692): both run every
-# suite unfiltered whether TEST or FIXTURE is on their command line or in the
-# environment. `check-serial` empties the two with target-specific overrides
-# below it, and tests/check-parallel.sh empties them on every target it
-# dispatches.
+# `TEST` goes to `l3build check <name>`, which takes an exact name. `FIXTURE` is
+# a shell glob matched anywhere in a fixture's basename, and a pattern that
+# matches nothing fails the run. `tests/<suite>/run.sh --list` prints the names.
+# `tagging` selects by group, because a group's `-untagged` and `-ua2` companions
+# are checked against its base fixture.
 #
-# `smoke`, `layout`, and `tagging` also take JOBS=N, which composes with
-# FIXTURE; see "Fanning out inside a suite" below.
+# `check` and `check-serial` run every suite unfiltered, whatever TEST and
+# FIXTURE hold.
 #
-# The two spellings are not interchangeable, which is why they are not one name.
-# `TEST` is passed through to `l3build check <name>`, which takes an exact test
-# name. `FIXTURE` is a shell glob matched anywhere in a fixture's basename, so a
-# plain word behaves as a substring search. A `FIXTURE` pattern matching nothing
-# fails the run rather than reporting a clean one; `tests/<suite>/run.sh --list`
-# prints the available names and compiles nothing.
+# Running the full suite. CI's required checks are the gate (`AGENTS.md`,
+# "Commands"); `check` is the optional local run:
 #
-# `tagging` selects by fixture *group* rather than by file: its 12 groups are
-# backed by 37 .tex files, because a group's `-untagged` and `-ua2` companions
-# are checked against the base fixture and mean nothing apart from it.
-#
-# `resume`, `letter`, `academic-cv`, `academic-bibliography`, `academic-letter`,
-# and `statements` write their PDFs, logs, and other latexmk output under the
-# gitignored $(BUILD_DIR)/examples/ rather than beside the tracked example
-# sources, so the source tree never picks up untracked build artifacts.
-#
-# Running the full suite (#378, #390, #399). `check` is the optional full
-# local run, since CI's required checks are the gate (AGENTS.md, "Commands"),
-# and runs its twelve targets four at a time. On a docs-only change it runs only
-# DOCS_ONLY_TARGETS and says so (#603). The serial path survives under its own
-# name:
-#
-#   make check                  every suite: twelve targets, four at a time,
-#                               or only the lints on a docs-only change
+#   make check                  every suite, four targets at a time, or only
+#                               the lints on a docs-only change
 #   make check FULL=1           every target, whatever the change touches
 #   make check JOBS=2           the same targets, two at a time
 #   make check-serial           one target after another, deterministic,
 #                               never scoped
 #
-# `check` was serial until #399 on the argument that it is the CI-aligned entry
-# point. What CI is aligned to is the target set and the commands, not the
-# scheduling: .github/workflows/build.yml runs its jobs on separate runners at
-# once, none waiting on more than the one `changes` job, so local serial `check`
-# was the one execution model nothing else here used. Both paths dispatch
-# $(CHECK_TARGETS) through the same `make <target>` invocations, so that
-# alignment is unchanged.
+# JOBS defaults to 4: 211 s against 439 s serial, on a machine with four cores.
+# JOBS=8 ran in 162-186 s there. It is unmeasured on a machine with more cores,
+# not barred.
 #
-# JOBS defaults to 4 because 4 is the fastest value measured green: 211 s against
-# 439 s serial, measured 2026-08-13 on the maintainer's machine, which has four
-# cores. The full sweep left the testing notes in #503; it survives under the
-# first "What it is worth, and what it costs" in the testing guide as it stood
-# at commit d0060f8^, before it moved. Only two figures are kept here, and only
-# because "why 4" cannot be read without them. JOBS=8 — twice that machine's
-# core count — was faster still, but went 4 red in 8 clean-tree runs, and every
-# one of those failures was a text-extraction assertion against a document that
-# is provably correct: a guard that reported present text as missing under load
-# (#398), not anything the classes did.
+# The driver is tests/check-parallel.sh. It is not `make -j`, because the GNU
+# make 3.81 that macOS ships has no `--output-sync`, and interleaved output does
+# not say which suite failed.
 #
-# #398 is fixed (PR #403, `9bfc6d4`, the commit immediately after the one that
-# first wrote this paragraph): the extracted-text guards now answer three
-# states, and JOBS=8 then ran 5 green of 5 at 162-186 s. The sentence this
-# paragraph used to carry — that 8 is "unusable until that is fixed" — has been
-# false ever since, and the 24% is no longer blocked by a defect.
+# Fanning out inside a suite. `smoke`, `layout`, and `tagging` also take JOBS=N,
+# which runs N of their fixtures at once, through tests/lib/fanout.sh:
 #
-# The default is still 4, for a different and weaker reason: 8 is unmeasured,
-# not suspect. The only red runs 8 has ever produced had a cause, and that cause
-# is fixed; five green runs since are not the campaign a default should be set
-# from, and about the runs that campaign would make there is no evidence either
-# way. It also wants a machine with more cores than the maintainer's four, so it
-# is unrun rather than merely unscheduled, and raising the default is not a
-# decision this repository can currently take on its own evidence.
-#
-# So 8 is unmeasured, not barred. `make check JOBS=8` is a supported thing to
-# run on hardware that has the cores; the default stays 4 until someone with
-# that hardware runs the campaign and reports it.
-#
-# Both entry points dispatch $(CHECK_TARGETS) and cannot drift apart, because
-# that variable is the only place the list exists; `check-targets` prints it for
-# the driver, and `make lint` asserts that the two would dispatch the same set.
-# The driver is tests/check-parallel.sh, which explains what it adds beyond
-# running the same twelve targets — an accounting assertion and a font-cache
-# proof, both of which exist because a run that reports green without doing the
-# work is this repository's characteristic failure. It is not `make -j`: GNU make
-# 3.81, which is what macOS ships, has no `--output-sync`, so under `-j` the
-# twelve suites interleave and "which suite failed" stops being answerable.
-#
-# Fanning out inside a suite (#390). `smoke`, `layout`, and `tagging`
-# additionally take JOBS=N, which runs that many of their own fixtures at once:
-#
-#   make smoke JOBS=4           four fixtures in flight
 #   make layout JOBS=8 FIXTURE='resume-*'
 #
-# With no JOBS each runs exactly what it ran before, in the same order, with
-# byte-identical output — so `check` and CI are untouched. The shared dispatcher
-# is tests/lib/fanout.sh; the assertion that earns it is that a fixture leaving
-# no verdict fails the run by name rather than shrinking the denominator.
-#
-# The two layers multiply, so `check` pins the inner one. Every target it
-# dispatches is given an explicit JOBS, defaulting to 1, because a command-line
-# JOBS lands in MAKEFLAGS and every sub-make would otherwise inherit it — four
-# targets each fanning out four fixtures being sixteen LuaLaTeX processes nobody
-# asked for. That pinning is why making `check` parallel did not multiply the
-# process budget as a side effect. Raise it deliberately:
+# The two layers multiply, so `check` pins the inner one to 1: a command-line
+# JOBS lands in MAKEFLAGS, and every sub-make would otherwise inherit it. Raise
+# it deliberately:
 #
 #   make check JOBS=4 INNER_JOBS=2             process budget 4 x 2 = 8
 #
@@ -167,9 +72,7 @@ BUILD_DIR        := build
 EXAMPLES_BUILD_DIR := $(BUILD_DIR)/examples
 MANUAL_BUILD_DIR := $(BUILD_DIR)/manual
 # -g makes latexmk rebuild even when it judges the PDF up to date: without it, a
-# package touched since the last build leaves that build's PDF in place, as
-# tests/bibliography/run.sh records for #312. CI starts from a clean tree, so
-# this matters only to local runs.
+# package touched since the last build leaves that build's PDF in place.
 LATEXMK       := latexmk -g -lualatex -interaction=nonstopmode -halt-on-error \
                  -output-directory=$(EXAMPLES_BUILD_DIR)
 MANUAL_LATEXMK := latexmk -lualatex -interaction=nonstopmode -halt-on-error \
@@ -187,8 +90,7 @@ STATEMENTS := examples/statements/research-statement.tex \
               examples/statements/artist-statement.tex \
               examples/statements/statement-of-purpose.tex
 
-# `make` with no target builds every supported example, which is what README.md
-# documents under "Build".
+# `make` with no target builds every supported example.
 .DEFAULT_GOAL := examples
 
 .PHONY: help examples resume letter academic-cv academic-bibliography academic-letter statements manual ctan check check-serial check-targets check-docs-only-targets test lint ctan-lint regression smoke layout review-page-two review-matrix review-entrymeta-muted review-link-decoration review-linebreak review-linebreak-parallel review-pagefill review-spacing extract-test update-baselines bibliography-test example-test links metadata annotations tagging clean
@@ -226,59 +128,35 @@ statements: | $(EXAMPLES_BUILD_DIR) ## Build all six statement examples
 $(MANUAL_BUILD_DIR):
 	@mkdir -p $(MANUAL_BUILD_DIR)
 
-# The PDF manual CTAN requires, built from its own committed source. The PDF is
-# a build artifact like every other one here and is not tracked; `l3build ctan'
-# is what puts it in the release archive (#264).
+# The PDF manual CTAN requires. The PDF is a build artifact and is not tracked;
+# `l3build ctan` puts it in the release archive.
 manual: | $(MANUAL_BUILD_DIR) ## Build the PDF manual into build/manual/
 	$(MANUAL_LATEXMK) $(MANUAL)
 
-# The CTAN release archive (#264). Configuration lives in build.lua; this is
-# only the entry point, so that the command is discoverable from `make help'
-# like every other one and nobody has to remember the l3build spelling.
-#
-# It is not part of `check'. `l3build ctan' runs the regression suite itself and
-# then typesets the whole manual three times, so putting it in `check' would
-# pay for both again on every run to assert something that only matters at
-# release time. MAINTAINING.md, "Building the archive", is where it is called
-# for; what `check' carries instead is tests/lint/run-ctan-config.sh, which
-# checks the configuration without building anything.
+# The CTAN release archive, configured in build.lua and checked against CTAN's
+# file rules once built. It is not part of `check`, because it runs the
+# regression suite and typesets the manual itself; `ctan-lint` checks the
+# configuration without building anything.
 #
 # Two artifacts land outside $(BUILD_DIR) because l3build puts them there:
-# careerdossier-ctan.zip at the repository root, and the typeset manual at
-# doc/careerdossier.pdf beside its source. Both are already ignored by
-# .gitignore, and `l3build clean' -- which `clean' below runs first -- removes
-# both.
-#
-# The archive is then checked against CTAN's file rules (#868): the check needs
-# the built archive, so this target is the only place it can run in full.
+# careerdossier-ctan.zip and doc/careerdossier.pdf. `clean` removes both, through
+# `l3build clean`.
 ctan: ## Build the CTAN release archive and check it against CTAN's file rules; runs l3build check first
 	l3build ctan
 	tests/lint/run-ctan-archive.sh
 
-# The suite list, in the order both entry points run it. It lives in one
-# variable because two of them dispatch it — `check` concurrently and
-# `check-serial` one at a time — and a hand-maintained second copy is how the
-# `annotations` suite once dropped out of a run that was then reported clean.
-#
-# `lint` runs first, and dispatch order still matters now that `check` is
-# parallel: it compiles nothing, finishes in well under a second, and what it
-# catches is a source-level omission that every LaTeX-running suite below would
-# report as green. Sorting this list longest-first models a further ~50 s at
-# JOBS=4 and was rejected under #399 — it would sort the transcript too, since
-# the replay follows dispatch order, and push `lint` from first to last.
+# The suite list, in the order both entry points run it: the only copy, so the
+# two cannot drift apart. `lint` runs first because it takes seconds and catches
+# source-level omissions that every suite below would report as green.
 CHECK_TARGETS := lint ctan-lint regression extract-test smoke layout \
                  bibliography-test links metadata annotations tagging example-test
 
-# What `check` dispatches on a docs-only change (#603): the targets that read
-# the files such a change edits. tests/lib/docs-only.sh decides what docs-only
-# means, for this and for CI's `changes` job alike; `FULL=1` overrides it, and
-# a change it cannot classify runs every target.
+# What `check` dispatches on a docs-only change, which tests/lib/docs-only.sh
+# defines for this and for CI's `changes` job alike.
 #
 # A target joins this list only if it compiles no LaTeX and runs no biber: a
-# scoped run skips the driver's font-cache and biber proofs, which exist for
-# those runs. Each member must also be in CHECK_TARGETS, in the same order;
-# `tests/check-parallel.sh --self-test` asserts both orders and that `lint` is
-# here.
+# scoped run skips the driver's font-cache and biber proofs. Each member must
+# also be in CHECK_TARGETS, in the same order.
 DOCS_ONLY_TARGETS := lint ctan-lint
 
 check: ## The full local run: every suite, or only the lints on a docs-only change; FULL=1 runs all, JOBS=N sets the workers
@@ -286,25 +164,19 @@ check: ## The full local run: every suite, or only the lints on a docs-only chan
 	  $(if $(INNER_JOBS),--inner-jobs $(INNER_JOBS)) \
 	  $(if $(FULL),--full=$(FULL))
 
-# The serial path, kept because a deterministic run is worth having when a
-# parallel one reports something surprising: it removes scheduling as a variable
-# in one command. It is never scoped to a docs-only change, so it is also the
-# always-full path. It is also the prerequisite list `make lint` reads the target
-# set from, so it is load-bearing beyond being an alternative.
+# The deterministic path: it removes scheduling as a variable when a parallel run
+# reports something surprising. It is never scoped to a docs-only change.
 check-serial: $(CHECK_TARGETS) ## check's targets one after another, deterministic
 	@printf '\nAll suites passed.\n'
 
-# Never filtered (#692). A target-specific value reaches every prerequisite, and
+# Never filtered. A target-specific value reaches every prerequisite, and
 # `override` lets it outrank a FIXTURE or TEST on the command line as well as
-# one left in the environment, so the suites below always run in full. The
-# parallel path empties the same two in tests/check-parallel.sh, and its
-# `--self-test` asserts both.
+# one left in the environment. The parallel path empties the same two in
+# tests/check-parallel.sh.
 check-serial: override FIXTURE :=
 check-serial: override TEST :=
 
-# Not in `help`: an implementation detail of the driver, not a target a
-# contributor invokes. It exists so the driver reads the list make expands
-# rather than a copy of it.
+# Not in `help`: it lets the driver read the list make expands instead of a copy.
 check-targets:
 	@printf '%s\n' $(CHECK_TARGETS)
 
@@ -315,11 +187,10 @@ check-docs-only-targets:
 test: check ## Alias for check
 
 # The lints `make lint` runs, in this order. `lint` runs every one, even after a
-# red one, then names each red one and fails (#781): a contributor sees every
-# red lint from one run. Each entry is one command; no path here holds a space,
-# so the shell splits the list into entries, and the one entry with an argument
-# is quoted to stay whole. tests/lint/run-runner-listing.sh fails when a
-# tests/lint/run-*.sh is missing from every target `check` runs.
+# red one, then names each red one and fails. Each entry is one command; no path
+# here holds a space, so the shell splits the list into entries, and an entry
+# with an argument is quoted to stay whole. tests/lint/run-runner-listing.sh
+# fails when a lint runner is missing from every target `check` runs.
 LINTS := tests/lint/run.sh \
          tests/lint/run-version-declarations.sh \
          tests/lint/run-fixture-filter.sh \
@@ -364,12 +235,9 @@ lint: ## Every static check over the sources, the documentation, and the harness
 regression: ## Module regression suite (l3build check); TEST=<name> runs one test
 	l3build check $(TEST)
 
-# Deliberately not part of `lint'. Every other script in that slot reads text
-# and needs no TeX, which is why the CI `lint' job runs on a bare runner rather
-# than pulling the TeX Live container. This one loads build.lua under `texlua'
-# to read the version l3build would publish -- a value build.lua derives and no
-# grep can see -- so it belongs with the targets that have an interpreter. Its
-# CI cover is a step of the `regression' job, which already loads build.lua.
+# Not part of `lint`, which CI runs on a bare runner without TeX. This one loads
+# build.lua under `texlua` to read the version l3build would publish. In CI it is
+# a step of the `regression` job.
 ctan-lint: ## Check build.lua's CTAN packaging configuration (needs texlua)
 	tests/lint/run-ctan-config.sh
 
@@ -400,11 +268,11 @@ review-linebreak-parallel: ## review-linebreak with one sweep per value in paral
 review-pagefill: ## Report page fill and the atom forcing each break (#334)
 	tests/layout/report-pagefill.sh
 
-# Two runners, deliberately. report.sh measures \vbox fixtures and so names
-# every boundary by construction; report-pages.sh walks a real shipped page and
-# so reaches the identity stack and the letterhead, which no \vbox can hold, but
-# can only name a boundary by the text on either side. Where both reach the same
-# gap they must agree, which is the cross-check between them.
+# Two runners. report.sh measures \vbox fixtures and so names every boundary by
+# construction; report-pages.sh walks a real shipped page and so reaches the
+# identity stack and the letterhead, which no \vbox can hold, but can only name a
+# boundary by the text on either side. Where both reach the same gap they must
+# agree.
 review-spacing: ## Report the structural and visible gap at every boundary (#417)
 	tests/spacing/report.sh
 	tests/spacing/report-pages.sh
@@ -412,16 +280,15 @@ review-spacing: ## Report the structural and visible gap at every boundary (#417
 extract-test: ## Extraction round-trip vs baselines; FIXTURE=<pattern> scopes it
 	tests/extraction/run.sh "$(FIXTURE)"
 
-# Never part of `check': it rewrites committed files. FIXTURE is required, and
-# FIXTURE='*' selects everything (#781).
+# Never part of `check`: it rewrites committed files. FIXTURE is required, and
+# FIXTURE='*' selects everything.
 update-baselines: ## Regenerate the baselines FIXTURE=<pattern> selects, and name those this platform cannot
 	tests/update-baselines.sh "$(FIXTURE)"
 
-# Builds every example under examples/ but the two profiles, and every
-# template under templates/, and checks properties that hold for any content,
-# never a baseline taken from one (#780). It is in CHECK_TARGETS in place of
-# `examples`, which only builds. blocks.sh then deletes each block a template
-# marks Required or Optional and checks what the comment says (#280).
+# Builds every example but the two profiles, and every template, and checks
+# properties that hold for any content, never a baseline. blocks.sh then deletes
+# each block a template marks Required or Optional and checks what the comment
+# says.
 example-test: ## Build every example and template by property, and delete each template block
 	tests/examples/run.sh
 	tests/examples/blocks.sh

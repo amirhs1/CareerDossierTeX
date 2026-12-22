@@ -77,8 +77,8 @@ Thumbs.db
 # --- test artifacts ---
 # Every test runner writes its PDFs, logs, and scratch (.stdout, .diff, .got,
 # .tokens, .guard) under build/<suite>/, which /build/ below ignores, or into a
-# per-run folder under TMPDIR -- never beside its fixtures (#586). So no
-# pattern for them is needed here.
+# per-run folder under TMPDIR, never beside its fixtures. So no pattern for them
+# is needed here.
 
 # veraPDF reports and the toolchain record from tests/tagging/run.sh. These are
 # evidence retained as CI artifacts and reviewed per run, not committed files.
