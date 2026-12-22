@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run.sh — CareerDossierTeX layout-stress runner (Phase 1)
+# run.sh — CareerDossierTeX layout-stress runner
 #
 # Compiles each layout fixture with LuaLaTeX and asserts the page-level
 # properties that a document class must keep under stress:
