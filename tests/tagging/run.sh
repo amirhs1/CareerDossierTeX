@@ -689,7 +689,8 @@ check_two_page_no_furniture() { # <base> <running-header line>
 # Prints nothing and returns 2 when mutool could not read the page: 0 is a
 # passing count for some callers, so it must never stand for a failed read.
 count_text_artifacts() {
-  local stream="$work/$(basename "$1" .pdf)-page$2.stream"
+  local stream
+  stream="$work/$(basename "$1" .pdf)-page$2.stream"
   mutool show "$1" "pages/$2/Contents" >"$stream" 2>/dev/null || return 2
   [ -s "$stream" ] || return 2
   awk '
