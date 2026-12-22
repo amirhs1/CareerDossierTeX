@@ -46,6 +46,9 @@ and never publishes; a person follows the same steps of that skill by hand.
    - `\CDossierManualVersion` and `\CDossierManualDate` in
      `doc/careerdossier.tex`;
    - `README.md`, its status line and "Releases";
+   - `README.md`, "Supported releases", the "Verified against" column: the CI
+     versions from the `toolchain-record` artifact of `main`'s latest CI run,
+     and the local ones from the TeX Live that step 4 runs on;
    - `README-CTAN.md`, its version line, which `make ctan-lint` holds to the
      declarations;
    - `CONTRIBUTING.md`, "Phase numbering convention", the release's row in

@@ -18,10 +18,6 @@ The report is visible only to you and the maintainer until the maintainer
 publishes an advisory. Do not open a public issue, pull request, or discussion
 that describes the problem.
 
-If the **Report a vulnerability** button is not there, private reporting is not
-yet turned on for the repository. Open a public issue that asks for a private
-channel and gives no detail of the problem, and wait for the reply.
-
 ## What to include
 
 - the release or commit you used, and your TeX distribution and its version;
@@ -30,7 +26,8 @@ channel and gives no detail of the problem, and wait for the reply.
 
 ## Scope
 
-Reports about the files `manifest.txt` lists under "The Work", the examples,
-and the build and test scripts in this repository are in scope. A problem in
+Reports about the files `manifest.txt` lists under "The Work", the examples in
+`examples/`, the templates in `templates/`, and the build and test scripts in
+this repository are in scope. A problem in
 LuaLaTeX, a TeX distribution, or a package this toolkit loads belongs to that
 project; report it there.
