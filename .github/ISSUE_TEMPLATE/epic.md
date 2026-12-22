@@ -29,7 +29,8 @@ anything deliberately excluded.
 
 - every sub-issue closed;
 - the required CI checks green at the closing commit;
-- documentation and `CHANGELOG.md` updated as the work required.
+- documentation updated as the work required. The `draft-release` skill writes
+  `CHANGELOG.md` when a release is drafted.
 
 ## Release
 
