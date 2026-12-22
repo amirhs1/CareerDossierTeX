@@ -70,6 +70,7 @@ concurrency:
 # limit is several times the slowest run measured on main: `changes` and `lint`
 # finish in under half a minute and get 5, and every job in the TeX Live
 # container finished in under 4 minutes, container pull included, and gets 20.
+# `example-test` gets 20 too: it took 6 minutes in run 51187414917.
 # Raise a limit when a job's normal run approaches it; do not remove it.
 #
 # Checkout credentials. Every actions/checkout sets `persist-credentials:
