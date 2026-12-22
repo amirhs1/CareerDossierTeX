@@ -106,7 +106,7 @@ function cdossier_probe.report(boxnumber, context, labels)
 
         texio.write_nl(string.format(
           "CDPROBE\t%s\t%d\t%s\t%.3f\t%.3f\t%.3f\t%s\t%.3f\t%s\t%.3f\t%s",
-          context, index, labels[index] or "(unlabelled)",
+          context, index, labels[index] or "(unlabeled)",
           pt(structural), pt(interline), pt(baseline_to_baseline),
           optical and string.format("%.3f", pt(optical)) or "NA",
           pt(prev_depth), prev_ink_lo and string.format("%.3f", pt(prev_ink_lo)) or "NA",
