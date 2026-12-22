@@ -113,8 +113,8 @@ and never publishes; a person follows the same steps of that skill by hand.
 
 ## CTAN readiness
 
-Planned for `v1.0.0`. CTAN's requirements govern the uploaded archive, not the
-development repository. As of July 2026 the core expectations, verified against
+CTAN's requirements govern the uploaded archive, not the development
+repository. The core expectations, from
 [CTAN's upload guidance](https://ctan.org/help/upload-pkg?lang=en), include:
 
 - one `.zip`, `.tar.gz`, or `.tgz` archive;
@@ -134,11 +134,11 @@ The PDF documentation is `careerdossier.pdf`, built by `make manual` from the
 committed `doc/careerdossier.tex` (#263). The source is tracked and the PDF is
 not, so the archive is what carries both.
 
-Handwritten `.sty`/`.cls` files are source and are included as-is; a `.dtx`/`.ins`
-workflow is optional. CTAN in fact discourages *generated* `README` and `.ins`
-files because they tend to go stale against their source. There is no need to
-migrate to `.dtx`, and the archive is generated from the handwritten source as
-it stands.
+Handwritten `.sty`/`.cls` files are source and are included as-is; a
+`.dtx`/`.ins` workflow is optional. CTAN in fact discourages *generated*
+`README` and `.ins` files because they tend to go stale against their source.
+There is no need to migrate to `.dtx`, and the archive is generated from the
+handwritten source as it stands.
 
 ### Building the archive
 
@@ -155,16 +155,16 @@ suites, so a release still needs the full local run, `make check FULL=1`.
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
 every package and class `manifest.txt` lists, `README.md` (the repository's
 `README-CTAN.md`, which l3build renames; the repository's own `README.md` does
-not ship), `LICENSE`,
-`CHANGELOG.md`, `manifest.txt`, `templates/` with one template per class
-(#280), and `doc/` with the manual's source and the PDF typeset from it. Two artifacts land outside `build/` because l3build puts them
+not ship), `LICENSE`, `CHANGELOG.md`, `manifest.txt`, `templates/` with one
+template per class (#280), and `doc/` with the manual's source and the PDF
+typeset from it. Two artifacts land outside `build/` because l3build puts them
 there — `careerdossier-ctan.zip` at the repository root and
 `doc/careerdossier.pdf` beside its source. Both are ignored by `.gitignore`, and
 `make clean` removes both.
 
 `make ctan-lint` checks the configuration, and `make check` dispatches it on
-every run ([`tests/README.md`](tests/README.md#ctan-packaging-lint), "CTAN packaging
-lint"). It exists because `l3build ctan` cannot: its file lists are
+every run ([`tests/README.md`](tests/README.md#ctan-packaging-lint), "CTAN
+packaging lint"). It exists because `l3build ctan` cannot: its file lists are
 globs, and a glob matching nothing builds an archive missing that file and exits
 0. The lint asserts what was configured, not what was produced.
 
@@ -182,8 +182,8 @@ say.
 default so that the decision has a value to point at. The package installs as
 twelve files into `tex/latex/careerdossier/` with no scripts, fonts, or
 generated assets to place, so CTAN's installers derive that tree from the
-archive without help. `.tds.zip` is optional and, for a package without an elaborate install,
-generally unnecessary.
+archive without help. `.tds.zip` is optional and, for a package without an
+elaborate install, generally unnecessary.
 
 ### Name and filename availability
 
@@ -219,7 +219,7 @@ and the check reports a collision that does not exist.
 Overleaf has no personal `texmf` tree, so it exercises `README.md`'s "Route 1"
 mechanism: the class files sit in a flat directory beside the document, and
 `latexmk -lualatex` drives the build. That mechanism was run against the
-extracted archive on 2026-08-17 — the ten Work files from
+extracted archive on 2026-08-17 — the Work's files, as they then stood, from
 `build/distrib/ctan/careerdossier/`, an example document and its profile beside
 them, `TEXINPUTS` emptied and `TEXMFHOME` pointed at a nonexistent path — and
 `latexmk -lualatex` produced the resume, resolving every class and package from
@@ -257,26 +257,17 @@ GitHub release can. Verify the archive manually before upload.
 
 ### Licence and fonts
 
-- LPPL 1.3c or later is conventional for LaTeX code; `manifest.txt` records
-  the project's licence, maintenance status, and maintainer.
-- Give documentation and examples explicit licence terms.
-- Do not assume a font licence permits bundling merely because the font is free to
-  use in documents. List every bundled asset and its licence, and keep third-party
-  notices and source links.
-
-### Versioning and maintenance
-
-- Keep release date and version synchronized across source, documentation, README,
-  and CTAN metadata.
-- Maintain a changelog that calls out extraction or rendering changes.
-- State the minimum LaTeX release and TeX Live versions.
-- Provide a public bug tracker and repository.
-- Document deprecations before removing public interfaces, and add a regression
-  test for each fixed parsing bug.
+- `manifest.txt` records the project's licence, maintenance status, and
+  maintainer.
+- Each file in `templates/` carries a one-line notice that it may be copied,
+  adapted, and used without restriction, because a user's own document starts as
+  a copy of it. The files in `examples/` carry no notice of their own and fall
+  under the project's licence.
+- The archive bundles no font. Do not assume a font licence permits bundling
+  merely because the font is free to use in documents: list every bundled asset
+  and its licence, and keep third-party notices and source links.
 
 ## Release checklist
-
-> This is the full CTAN-quality release checklist, targeted at `v1.0.0`.
 
 ### Document output
 
@@ -297,7 +288,10 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] No per-word `/ActualText` spans are present
       (`ARCHITECTURE.md`, "What a file claims about its own text").
 - [ ] Ligature and alternate-feature policy is documented.
-- [ ] Font versions are recorded and all meaningful fonts are embedded.
+- [ ] The default fonts are recorded: the `toolchain-record` artifact of the
+      release commit's CI run names the TeX Live release that supplied them and
+      the file each one resolved to.
+- [ ] All meaningful fonts are embedded.
 - [ ] Every declared face is a real face: no silent synthetic bold or italic is
       being substituted for one the family does not supply.
 - [ ] Embedded fonts are subset as expected.
@@ -313,9 +307,9 @@ GitHub release can. Verify the archive manually before upload.
       (`ARCHITECTURE.md`, "What a file claims about its own text").
 - [ ] Default and `-layout` extraction have been inspected.
 - [ ] The `last checked` date on every entry in "External references", below,
-      has been refreshed this cycle, or the entry
-      re-verified and the date advanced. Vendor guidance and limits change
-      without notice, and a stale date is the only signal that one was missed.
+      has been refreshed this cycle, or the entry re-verified and the date
+      advanced. Vendor guidance and limits change without notice, and a stale
+      date is the only signal that one was missed.
 - [ ] Punctuation, accents, symbols, URLs, and ligature sequences pass.
 - [ ] Ordered-block assertions pass.
 - [ ] Copy/paste passes in at least two independent PDF engines.
@@ -327,16 +321,17 @@ GitHub release can. Verify the archive manually before upload.
       `\DocumentMetadata` tagging route are documented.
 - [ ] Tagged fixtures pass structure, artifact, and extraction checks, and the
       untagged path is unchanged.
-- [ ] The five UA-2 fixture variants pass veraPDF, and the reports and toolchain
-      record from that run were reviewed
-      (`tests/tagging/reports/`, regenerated by `make tagging`).
+- [ ] Every UA-2 fixture variant, which `git ls-files 'tests/tagging/*-ua2.tex'`
+      lists, passes veraPDF, and the reports and toolchain record from that run
+      were reviewed (`tests/tagging/reports/`, regenerated by `make tagging`).
 - [ ] At least one macOS and one Windows screen-reader reading-order check is
       recorded, or the release explicitly states which one is outstanding
       ([`tests/README.md`](tests/README.md#screen-reader-reading-order-checks)).
 - [ ] No PDF/UA or WCAG claim is made beyond what a validator run and manual
-      inspection actually covered, and the fixtures that were validated are named.
-- [ ] Rendered pages have no clipping, overlap, missing glyphs, or bad page breaks,
-      and output is legible in grayscale and at high zoom.
+      inspection actually covered, and the fixtures that were validated are
+      named.
+- [ ] Rendered pages have no clipping, overlap, missing glyphs, or bad page
+      breaks, and output is legible in grayscale and at high zoom.
 
 ### Package quality
 
@@ -344,11 +339,13 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Current l3keys options and kernel hooks are used where appropriate.
 - [ ] Errors and warnings are actionable.
 - [ ] Every fixed bug has a regression test.
-- [ ] User and programmer documentation build cleanly; changelog and version
-      metadata agree. `make manual` builds the user manual, and `make lint`
-      asserts that the release it declares matches the Work's.
+- [ ] The user manual builds cleanly with `make manual`; changelog and version
+      metadata agree. `make lint` asserts that the release the manual declares
+      matches the Work's.
 
-### CTAN **(v1.0.0)**
+### CTAN
+
+Applies to `v1.0.0` and every release after it.
 
 - [ ] README, licence, PDF manual, and documentation source are present —
       `careerdossier.pdf` and `doc/careerdossier.tex`, the PDF built from that
@@ -364,7 +361,7 @@ GitHub release can. Verify the archive manually before upload.
       from outside this repository.
 - [ ] `uploadconfig`'s two upload-time fields are settled: an `email` for the
       uploader, and `update` matching new-versus-revision.
-- [ ] `make check`, documentation build, and `make ctan` pass, and the final
+- [ ] `make check FULL=1`, `make manual`, and `make ctan` pass, and the final
       archive has been extracted and inspected by hand — one top-level
       directory, README with licence and version, no prohibited generated
       files, and a document that builds from the extracted tree.
@@ -391,14 +388,15 @@ section refreshes them every cycle.
 - [Inter issue 774: XeLaTeX text-extraction regression](https://github.com/rsms/inter/issues/774)
   — last checked 2026-11-20
 - [Checking PDF encoding and ToUnicode](https://stackoverflow.com/questions/53890212/how-to-check-if-encoding-and-tounicode-are-properly-done-for-a-pdf)
-  — last checked 2026-08-26
+  — last checked 2026-11-20
 - [Greenhouse: unsuccessful resume parse](https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse)
   — last checked 2026-11-20
 - [Lever: understanding resume parsing](https://help.lever.co/hc/en-us/articles/20087345054749-Understanding-resume-parsing)
-  — last checked 2026-08-26
+  — last checked 2026-11-20
 - [MIT: make your resume ATS-friendly](https://capd.mit.edu/resources/make-your-resume-ats-friendly/)
   — last checked 2026-11-20
 
 ---
 
-*Part of CareerDossierTeX. Licensed under LPPL 1.3c. Maintainer: as `manifest.txt` names.*
+*Part of CareerDossierTeX. Licensed under LPPL 1.3c. Maintainer: as
+`manifest.txt` names.*
