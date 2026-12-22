@@ -1,6 +1,9 @@
 # CareerDossierTeX
 
-A reusable LuaLaTeX toolkit for producing consistent career documents from shared profile data.
+CareerDossierTeX is an open-source LuaLaTeX toolkit for creating consistent
+resumes, cover letters, academic CVs, and statements. One shared profile and
+design system keep contact details and formatting the same across documents,
+while content stays separate from presentation.
 
 For people using the toolkit: what it supports today, how to install and build,
 and the options at a glance. The PDF manual — `make manual`, or the
@@ -36,8 +39,6 @@ code.
 > manual's section "Upgrading from an earlier release".
 
 ## What it provides
-
-CareerDossierTeX separates personal information from document content and presentation. A shared profile file can be reused across a resume and matching cover letter, helping keep names, contact details, links, and visual styling consistent.
 
 ### Support matrix
 
