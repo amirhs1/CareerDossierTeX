@@ -816,6 +816,45 @@ jobs:
             build/bibliography-example/cv-bibliography.bbl
           if-no-files-found: warn
 
+  # Properties every example and template must have, whatever it says, and each
+  # template block's own claim about being Required or Optional. Its own job, as
+  # `bibliography` is, so a check name says that this cover ran: the `examples`
+  # jobs only build.
+  example-test:
+    needs: changes
+    # Fail-safe docs-only guard; see the `changes` job.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.tex == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: texlive/texlive@sha256:4817e449593b3a0ae547200910a337721633926d5dbcd3116ec718e3be1f988d
+    steps:
+      # actions/checkout v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # tests/examples/run.sh reads each example's text and stops without
+      # pdftotext.
+      - name: Install poppler-utils
+        run: apt-get update && apt-get install -y --no-install-recommends poppler-utils
+      - name: Example properties and template blocks
+        run: make example-test
+      # actions/upload-artifact v7.0.1: https://github.com/actions/upload-artifact/releases/tag/v7.0.1
+      - name: Upload example PDFs and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: example-test-artifacts
+          path: |
+            build/example-test/**/*.pdf
+            build/example-test/**/*.log
+            build/example-test/**/*.blg
+            build/example-test/**/*.stdout
+            build/template-blocks/**/*.pdf
+            build/template-blocks/**/*.log
+            build/template-blocks/**/*.blg
+            build/template-blocks/**/*.stdout
+          if-no-files-found: warn
+
   # Copy-paste integrity of URLs and e-mail addresses (#294). Its own job
   # for the same reason `bibliography` is: the property is invisible in the
   # rendered page and in ordinary extracted text, so a named check is what makes
