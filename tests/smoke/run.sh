@@ -310,10 +310,6 @@ if [ "$list_only" -eq 1 ]; then
   exit 0
 fi
 
-# Emptied before a run, so no verdict is read from an earlier run's log.
-rm -rf "$out"
-mkdir -p "$out" || exit 1
-
 # Appended to the closing verdict so a filtered run can never be read as a full
 # one. Empty for a full run, which keeps that line byte-identical to before.
 scope_note=""
@@ -600,6 +596,11 @@ if [ "$list_units_only" -eq 1 ]; then
   printf '%s\n' ${unit_names[@]+"${unit_names[@]}"}
   exit 0
 fi
+
+# Emptied here, after both listings have exited, so a listing deletes
+# nothing and no verdict is read from an earlier run's log.
+rm -rf "$out"
+mkdir -p "$out" || exit 1
 
 # --------------------------------------------------------------------------
 # The two drivers. Same units, same order; the only difference is how many are
