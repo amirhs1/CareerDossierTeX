@@ -51,9 +51,11 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-work="${TMPDIR:-/tmp}/careerdossier-annotations-$$"
-trap 'rm -rf "$work"' EXIT
-mkdir -p "$work"
+work="$root/build/annotations"
+# Emptied first: a check that reads a file this run did not write would judge
+# an earlier run.
+rm -rf "$work"
+mkdir -p "$work" || exit 1
 
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 fail=0
@@ -70,24 +72,9 @@ fi
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/fixture.sh
+. "$root/tests/lib/fixture.sh"
 fanout_warm_fonts "$root/build/glyph-guard/annotations" || exit 1
-
-record_failure() {
-  echo "  FAIL: $1"
-  fail=1
-}
-
-compile_fixture() {
-  local source="$1" job="$2"
-  if ! runner_lualatex 1 "$work/$job.stdout" -output-directory="$work" \
-      -jobname="$job" "$here/$source"; then
-    # The work directory is temporary and is gone by the time anyone reads a CI
-    # log, so the transcript has to be in the log itself.
-    record_failure "$source did not compile"
-    tail -20 "$work/$job.stdout" | sed 's/^/    /'
-    return 1
-  fi
-}
 
 # Pull the URI targets out of the emitted annotations.
 #
