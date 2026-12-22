@@ -7,7 +7,7 @@ statement@example.test | +1 555 0104 | example.test/statement | ORCID: 0000-0002
 Research Vision
 The first statement paragraph contains a meaningful statement link.
 Page 1 of 2
-Tagged Research Statement – Research Programme
-Future Programme
+Tagged Research Statement – Research Program
+Future Program
 The second statement paragraph appears on page two.
 Page 2 of 2

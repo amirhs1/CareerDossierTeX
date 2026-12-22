@@ -52,8 +52,8 @@ academic-letter  separator       Jordan Reader Example University|Jordan ReaderE
 
 statement        section-roles
 statement        sections        2
-statement        heading-title   Future Programme
+statement        heading-title   Future Program
 statement        identity-title  Tagged Research Statement
 statement        title-line      Research Statement
 statement        running-title   Tagged Research Statement
-statement        running-label   Research Programme
+statement        running-label   Research Program
