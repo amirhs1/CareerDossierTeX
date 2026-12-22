@@ -4,6 +4,7 @@
 # root. Skills live in .agents/skills/, which Codex already scans. Nothing
 # agent-neutral belongs in this file.
 #
-# AGENTS.md states every rule; its "Further reading" says where detail lives.
+# AGENTS.md is the entry point; its closing paragraph names the sources that
+# win over it.
 
 sandbox_mode = "workspace-write"
