@@ -111,7 +111,7 @@ done
 # Merging is shared by the normal path and by --merge-only, so a recovery merge
 # cannot drift from the merge a successful run performs.
 merge_scratch() { # scratch-dir
-  local scratch="$1" d v fail=0 merged=0 allvalues=""
+  local scratch="$1" d v fail=0 merged=0 allvalues="" swept=""
   echo "merging results from $scratch into $final"
   mkdir -p "$final"
   find "$final" -maxdepth 1 -type f -name '*.tsv' -delete
@@ -129,12 +129,14 @@ merge_scratch() { # scratch-dir
     merged=$((merged + 1))
     v="$(sed -n 's/^values: //p' "${d}sweep-record.txt" 2>/dev/null | head -1)"
     allvalues="$allvalues $v"
+    [ -n "$swept" ] || swept="$(grep -E '^(param|corpus): ' "${d}sweep-record.txt" 2>/dev/null)"
   done
 
   {
     echo "# CareerDossierTeX line-breaking sweep (issue #316), parallel run"
     echo "commit: $(git -C "$root" rev-parse HEAD 2>/dev/null || echo unavailable)"
     echo "values:$allvalues"
+    printf '%s\n' "$swept"
     echo
     echo "Per-document rows are in the .tsv files beside this record, one per"
     echo "value, with columns:"

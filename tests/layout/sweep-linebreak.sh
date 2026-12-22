@@ -154,6 +154,10 @@ for cmd in lualatex pdftotext pdfinfo; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "MISSING required command: $cmd" >&2; exit 1; }
 done
 
+# shellcheck source=tests/lib/fanout.sh
+. "$root/tests/lib/fanout.sh"
+fanout_warm_fonts "$work" || exit 1
+
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f -name '*.tsv' -delete
 find "$output" -maxdepth 1 -type f -name '*.txt' -delete
@@ -184,10 +188,10 @@ setting_for() { # value
 #     margin itself. Only the first member of each family is kept, so a
 #     six-fold family costs six builds rather than thirty-six. The rule is on
 #     the name shape, not on a list of families.
-#   - A file with no \documentclass of its own is an include or an A4 wrapper
-#     around another fixture; wrappers are kept (they add paper coverage) and
-#     bare includes cannot be compiled alone, so the test is for a class line
-#     reachable directly or through one \input.
+#   - A file with no \documentclass of its own is an include or a wrapper
+#     around another fixture; wrappers are kept (they add paper, font, and
+#     medium coverage) and bare includes cannot be compiled alone, so the test
+#     is for a class line or an \input.
 discover_fixtures() {
   local f base stem seen_family
   seen_family=""
@@ -210,14 +214,32 @@ discover_fixtures() {
   done
 }
 
+# Prints a fixture with each wrapped .tex fixture in place of its \input, so
+# that a wrapper has a \documentclass line to rewrite. Passing the size and
+# margin to the class instead would lose to the options that line names.
+flatten_fixture() { # file
+  local line child
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      '\input{'*'.tex}'*)
+        child="${line#*\{}"
+        flatten_fixture "$here/${child%%\}*}"
+        ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done < "$1"
+}
+
 sweep_fixtures() { # value -> writes rows to stdout
   local v="$1" setting base job margin size rc
   setting="$(setting_for "$v")"
+  discover_fixtures > "$work/fixtures.list"
   for margin in normal narrow; do
     for size in 10 11 12; do
       while IFS= read -r base; do
         job="${base}--${size}pt-${margin}"
         clear_job "$job"
+        flatten_fixture "$here/$base.tex" > "$work/$base.flat"
         SIZE="$size" MARGIN="$margin" SETTING="$setting" awk '
           /^\\documentclass/ && !done {
             line = $0; opts = ""
@@ -239,16 +261,7 @@ sweep_fixtures() { # value -> writes rows to stdout
             done = 1; next
           }
           { print }
-        ' "$here/$base.tex" > "$work/$job.tex"
-
-        # An A4 wrapper carries no \documentclass, so the injection above found
-        # no anchor. Prepend it instead: the hook is format-level and legal
-        # before the \input that pulls in the wrapped fixture.
-        if ! grep -q 'AddToHook{begindocument/before}' "$work/$job.tex"; then
-          { printf '\\AddToHook{begindocument/before}{\\hbadness=99 \\tracingonline=0 \\tracingparagraphs=1 %s}\n' "$setting"
-            cat "$here/$base.tex"
-          } > "$work/$job.tex"
-        fi
+        ' "$work/$base.flat" > "$work/$job.tex"
 
         (cd "$here" && lualatex -output-directory="$work" -jobname="$job" \
            -interaction=nonstopmode "$work/$job.tex") >/dev/null 2>&1
@@ -258,7 +271,7 @@ sweep_fixtures() { # value -> writes rows to stdout
         # given row is. A claim about *which* cell overflows -- as #310's does
         # -- cannot be checked from a TSV where six rows share one label.
         emit_row "$job" "$work/$job" "$rc"
-      done < <(discover_fixtures)
+      done < "$work/fixtures.list"
     done
   done
 }
@@ -279,6 +292,7 @@ discover_examples() {
 sweep_examples() { # value
   local v="$1" setting f job rc
   setting="$(setting_for "$v")"
+  discover_examples > "$work/examples.list"
   while IFS= read -r f; do
     job="$(basename "$f" .tex)"
     clear_job "$job"
@@ -312,7 +326,7 @@ sweep_examples() { # value
       rc=$?
     fi
     emit_row "$job" "$work/$job" "$rc"
-  done < <(discover_examples)
+  done < "$work/examples.list"
 }
 
 # Every value reuses one job name per document in one $work, so without this a
