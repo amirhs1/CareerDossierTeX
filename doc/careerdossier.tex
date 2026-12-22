@@ -93,7 +93,7 @@
 
 % The release that added the public names a section documents, set under its
 % heading; the optional argument is the release that last changed their
-% behaviour. Section "Release marks" states what a mark covers.
+% behavior. Section "Release marks" states what a mark covers.
 \newcommand{\since}[2][]{%
   \par\nopagebreak\vspace{\dimexpr-\parskip-1ex\relax}\noindent\hfill
   {\small\itshape Since v#2%
@@ -205,7 +205,7 @@ it. So are the names below, which do not begin that way and are marked
 \begin{itemize}
   \item the class options, and the keys of the public commands and
         environments, that this manual documents;
-  \item the four colour names of section~\ref{sec:colour}:
+  \item the four color names of section~\ref{sec:color}:
         \texttt{cdossier-text}, \texttt{cdossier-muted}, \texttt{cdossier-rule},
         and \texttt{cdossier-link};
   \item the two page styles \texttt{cdossierfurniturefirst} and
@@ -230,7 +230,7 @@ added the public names that section documents: every command, environment,
 option, key, and design token in it, and in the subsections below it. A name
 that a later release adds carries its own mark where it is documented. A mark
 that also reads ``changed in'' names the release that last changed the
-behaviour of those names.
+behavior of those names.
 
 The marks start at \texttt{v1.0.0}. A name present in that release is marked
 \texttt{v1.0.0} whichever earlier release introduced it, because no earlier
@@ -257,7 +257,7 @@ Add a public name & minor & nothing \\
 Change a default on purpose, such as a token value or a layout & minor & a line
   under ``Status'' \\
 Stop with an error on input that was accepted and ignored & minor & an entry \\
-Bring output back to the documented behaviour & patch & a line under
+Bring output back to the documented behavior & patch & a line under
   ``Status'' \\
 Rename or remove a private name & patch & nothing \\
 \bottomrule
@@ -286,7 +286,7 @@ same cycle.
 \subsection{What is supported}
 \label{sec:supported}
 
-Only behaviour documented in this manual, and covered by the repository's tests
+Only behavior documented in this manual, and covered by the repository's tests
 and shipped examples, should be treated as supported. A private name, spelled
 with a leading double underscore, is not public merely because it is
 technically reachable.
@@ -513,7 +513,7 @@ Running header, folio & \cmd{CDossierSizeFurniture} & 8 & 9 & 10 \\
 
 A size command is a switch, used like \cmd{small}: it sets the type size and
 the calibrated leading of its step, and nothing else --- no family, weight, or
-colour. Use one to set your own material at a step of the scale, as the header
+color. Use one to set your own material at a step of the scale, as the header
 stack does (section~\ref{sec:header-stack}). The commands select a step; they
 are not
 a way to retune one, because \opt{fontsize} is the only input to type size. The
@@ -660,7 +660,7 @@ extracted text is identical under both values.
 \subsubsection{\texttt{muted}}
 \label{sec:muted}
 
-\opt{muted} decides how de-emphasised runs are rendered: an entry's dates and
+\opt{muted} decides how de-emphasized runs are rendered: an entry's dates and
 location in the resume and CV, and the statement's application-context line.
 The letter de-emphasizes nothing of its own, so there the option reaches only
 text you set in \cmd{CDossierMutedStyle} yourself.
@@ -668,7 +668,7 @@ Note the spelling \opt{gray}, not \emph{grey}.
 
 \begin{longtable}{@{}L{0.28\textwidth}L{0.24\textwidth}L{0.40\textwidth}@{}}
 \toprule
-\textbf{Value} & \textbf{Shape} & \textbf{Colour} \\
+\textbf{Value} & \textbf{Shape} & \textbf{Color} \\
 \midrule
 \endhead
 \opt{plain} (default) & upright & text token (black) \\
@@ -691,7 +691,7 @@ location are distinguished by position and content alone, which is the design's
 standing claim under every value.
 
 All four values are visual only: no extractor sees a difference, and the reading
-order is identical under each. Colour is never the only carrier of meaning.
+order is identical under each. Color is never the only carrier of meaning.
 
 \subsubsection{\texttt{entrymeta}}
 \label{sec:entrymeta}
@@ -874,7 +874,7 @@ splits at, and the last entry's dates move after its bullets again. At
 \texttt{0.05em} and below, the marks begin to run into the words on either
 side in the extracted text. A replacement mark changes the measurement, and can
 undo the point of
-the value: a math centred dot, \verb|$\cdot$|, at \texttt{0.3em} lets the last
+the value: a math centered dot, \verb|$\cdot$|, at \texttt{0.3em} lets the last
 entry's dates move after its bullets again. Check a replacement's extracted
 text with the test suite's extractors before relying on it.
 
@@ -1188,7 +1188,7 @@ value itself does not convey:
 \bottomrule
 \end{longtable}
 
-The remaining fields stay unlabelled by design: \key{linkedin}, \key{github},
+The remaining fields stay unlabeled by design: \key{linkedin}, \key{github},
 and \key{scholar} display beginning with their service's domain --- including
 when you supplied a bare identifier, since that is expanded --- \key{orcid}
 always carries its own label, and a \key{location} value is a place name. Labels
@@ -1203,7 +1203,7 @@ mechanism that works in every consumer --- screen readers, plain text
 extraction, and ATS parsers --- including the default untagged output, which is
 why it is the primary fix rather than a tag-level attribute.
 
-Behavioural guarantees:
+Behavioral guarantees:
 
 \begin{itemize}
   \item the default rendering is unchanged, and the feature is strictly opt-in;
@@ -1218,7 +1218,7 @@ Behavioural guarantees:
 
 \subsection{Contact-line wrapping}
 
-Contact fields form a centred block whose rows are packed greedily in the fixed
+Contact fields form a centered block whose rows are packed greedily in the fixed
 field order. Complete fields are the only permitted units: e-mail addresses,
 phone numbers, locations, websites, LinkedIn, GitHub, Scholar, and ORCID items
 remain intact on one visual line. A separator is inserted only after two
@@ -1257,7 +1257,7 @@ produce empty separators or blank lines.
 
 \begin{longtable}{@{}llL{0.46\textwidth}@{}}
 \toprule
-\textbf{Key} & \textbf{Required} & \textbf{Default or behaviour} \\
+\textbf{Key} & \textbf{Required} & \textbf{Default or behavior} \\
 \midrule
 \endhead
 \key{date} & No & \cmd{today}; date line omitted when empty \\
@@ -1328,7 +1328,7 @@ statement rather than a reusable profile:
 
 \begin{longtable}{@{}llL{0.50\textwidth}@{}}
 \toprule
-\textbf{Key} & \textbf{Required} & \textbf{Default or behaviour} \\
+\textbf{Key} & \textbf{Required} & \textbf{Default or behavior} \\
 \midrule
 \endhead
 \key{title} & No & Default selected by the active \opt{type}; a nonblank value
@@ -1337,7 +1337,7 @@ statement rather than a reusable profile:
   overrides independently of \key{title} \\
 \key{subtitle} & No & One short line beneath the title; omitted when blank \\
 \key{application-context} & No & Separate contextual line; omitted when blank \\
-\key{application-id} & No & Rendered as labelled text with the application
+\key{application-id} & No & Rendered as labeled text with the application
   context; omitted when blank \\
 \bottomrule
 \end{longtable}
@@ -1388,7 +1388,7 @@ present items in this fixed logical order:
   \item the selected statement title;
   \item optional one-line \key{subtitle};
   \item optional profile \key{affiliation};
-  \item optional \key{application-context}, followed by a labelled
+  \item optional \key{application-context}, followed by a labeled
         \key{application-id} when both are present;
   \item required \key{email}, followed by the active type's present optional
         contacts.
@@ -1506,7 +1506,7 @@ it.
 \CDossierHeaderEnd
 \end{latexcode}
 
-Composes a centred header stack line by line. \cmd{MakeCDossierHeader} and
+Composes a centered header stack line by line. \cmd{MakeCDossierHeader} and
 \cmd{MakeCDossierStatementHeader} render fixed line lists and are what a
 document normally uses; this triple is the interface beneath them, for a header
 whose lines a document has to choose itself.
@@ -1527,7 +1527,7 @@ a blank line nor a gap behind. Emit a line conditionally by calling
         nothing yet, so a line may carry structure --- a heading, a link, a
         tagged element --- and keeps it.
   \item \cmd{CDossierHeaderEnd} renders the collected lines, each as its own
-        centred paragraph, and emits the boundary below the stack.
+        centered paragraph, and emits the boundary below the stack.
   \item \cmd{CDossierHeaderEnd} then empties the stack and closes it, so every
         header opens with its own \cmd{CDossierHeaderBegin}.
   \item A \cmd{CDossierHeaderLine} with no stack open --- before any
@@ -1999,7 +1999,7 @@ protected, so it does not survive as a value but its argument text does, which
 records a plausible wrong string rather than failing. Nothing on the rendered
 page reveals that.
 
-\subsection{Hyperlink behaviour}
+\subsection{Hyperlink behavior}
 
 When present, \key{email} uses a \texttt{mailto:} link, and \key{website},
 \key{linkedin}, \key{github}, and \key{scholar} use web links. Printed text
@@ -2331,7 +2331,7 @@ Other \textsf{hyperref} metadata (\texttt{pdfsubject}, \texttt{pdfkeywords},
 
 \paragraph{One divergence to know about.} A value you set yourself does not get
 the input-ligature handling described above, because this package never rewrites
-it. It follows \textsf{hyperref}'s own behaviour, and that behaviour differs
+it. It follows \textsf{hyperref}'s own behavior, and that behavior differs
 between the two build paths: \textsf{hyperref} converts on the default path,
 while under \cmd{DocumentMetadata} your value goes to the \LaTeX{} kernel
 instead and arrives as typed. So
@@ -2354,9 +2354,9 @@ All four classes use the same page-furniture policy. Under
 
 \begin{itemize}
   \item a one-page document has no running header and no folio;
-  \item page one of a multi-page document has only a centred
+  \item page one of a multi-page document has only a centered
         \texttt{Page N of M} folio;
-  \item pages two and later add a centred \texttt{<name> -- <document label>}
+  \item pages two and later add a centered \texttt{<name> -- <document label>}
         running header above the body and retain the folio; with no
         \texttt{name}, the header is the document label alone;
   \item the resume label is \texttt{Resume}, the CV label is
@@ -2378,7 +2378,7 @@ and is marked as a layout artifact when tagged output is active. Which furniture
 is emitted is the only user-configurable part of the policy; its typography,
 wording, and placement are not.
 
-The header and the folio sit in the vertical centre of the top and bottom
+The header and the folio sit in the vertical center of the top and bottom
 margins respectively, at every \opt{fontsize} $\times$ \opt{margin} combination
 and on both paper sizes. Their distance from the paper edge therefore follows
 the selected margin preset. This affects only where the furniture sits inside
@@ -2580,7 +2580,7 @@ paid to fix a problem the record classes do not have. Measured alone,
 shipped example at any value up to \texttt{1000}. Forbidding hyphenation
 entirely produces overfull boxes.
 
-A document that wants different behaviour can set either parameter in its
+A document that wants different behavior can set either parameter in its
 preamble; both are ordinary \TeX{} parameters and nothing in the toolkit
 overrides them.
 
@@ -2639,8 +2639,8 @@ them in mind is the usual reason an override appears to do nothing.
 
 \begin{itemize}
   \item \textbf{Boundaries take the maximum of the adjacent claims, never their
-        sum.} Raising a token past its neighbour is what makes it visible;
-        lowering it below its neighbour makes it inert, and neither the output
+        sum.} Raising a token past its neighbor is what makes it visible;
+        lowering it below its neighbor makes it inert, and neither the output
         nor the log will say so. \cmd{CDossierRecordEntryGapSkip} in particular
         is a \emph{floor} for the entry-heading-to-body boundary, which a bullet
         list overrides with \cmd{CDossierRecordListEdgeAboveSkip}.
@@ -2738,7 +2738,7 @@ paragraph needs tracks neither quantity.
 All four classes set \cmd{emergencystretch} from it, unconditionally and
 identically. Raising it lets a paragraph with few break points set looser
 instead of overfull; lowering it to \texttt{0pt} restores \TeX's default
-behaviour, which is to allow the overfull box. Neither direction affects a
+behavior, which is to allow the overfull box. Neither direction affects a
 paragraph that already sets within \cmd{tolerance}, because
 \cmd{emergencystretch} is consulted only in a third line-breaking pass that such
 a paragraph never reaches.
@@ -2867,7 +2867,7 @@ particular font family, weight, or size:
 \cmd{CDossierBodyStyle} & running prose, and every line set as prose: the
   contact line, an entry's organization, and the letter's date, recipient block,
   salutation, closing, and signature name \\
-\cmd{CDossierMutedStyle} & the de-emphasised runs \opt{muted} governs \\
+\cmd{CDossierMutedStyle} & the de-emphasized runs \opt{muted} governs \\
 \cmd{CDossierLinkStyle} & author-written anchor text under \opt{medium=screen};
   the identity under \opt{medium=print} and inside \cmd{CDossierPlainLinks} \\
 \bottomrule
@@ -2881,12 +2881,12 @@ the other.
 \cmd{CDossierMutedStyle} is published by the components package and
 \cmd{CDossierLinkStyle} by the links package, rather than the typography
 package, because each resolves to something the typography package does not
-own --- a colour and a rule respectively. Both are available in every document
+own --- a color and a rule respectively. Both are available in every document
 class. A document that wants a different link affordance redefines
 \cmd{CDossierLinkStyle}.
 
-\subsection{Colour}
-\label{sec:colour}
+\subsection{Color}
+\label{sec:color}
 \since{1.0.0}
 
 The monochrome theme exposes three semantic tokens:
@@ -2899,12 +2899,12 @@ The monochrome theme exposes three semantic tokens:
 
 \cmd{CDossierMutedColor} is gray 0.30, measured at 8.52:1 against white under
 the WCAG 2.1 relative-luminance formula. It is what \opt{muted=gray} and
-\opt{muted=both} render de-emphasised runs in; under \opt{muted=plain} or
+\opt{muted=both} render de-emphasized runs in; under \opt{muted=plain} or
 \opt{muted=italic} nothing uses it.
 
-Each token selects a colour that \textsf{xcolor} knows by name:
+Each token selects a color that \textsf{xcolor} knows by name:
 \texttt{cdossier-text}, \texttt{cdossier-muted}, and \texttt{cdossier-rule}. A
-fourth name, \texttt{cdossier-link}, is the colour \textsf{hyperref} gives
+fourth name, \texttt{cdossier-link}, is the color \textsf{hyperref} gives
 links;
 it is black, like the text.
 
@@ -2955,7 +2955,7 @@ matters.
 Build hierarchy from conventional section headings, weight and modest size
 changes, consistent vertical space, indented ordinary lists, short rules used
 only as decoration, and alignment that keeps the source order. Bold and italics
-are safe, because the words remain words. Colour must not carry meaning by
+are safe, because the words remain words. Color must not carry meaning by
 itself; keep body text black or very dark, and check a grayscale print.
 
 \subsection{Fonts and characters}
@@ -2977,7 +2977,7 @@ about the default applies to it, so check that document's own output.
     or browser: it should arrive exactly as written.
   \item If an application portal shows a parsed preview or fills in fields
     from your file, check what it recovered.
-  \item Read the document without colour and without following its links.
+  \item Read the document without color and without following its links.
   \item Send the file type the employer asks for: a sound PDF cannot satisfy
     a portal that requires another format.
 \end{itemize}
@@ -3454,7 +3454,7 @@ every section from \texttt{v0.6.0} up.
 
 \textbf{A document that passes \cmd{CDossierFieldValue} a name the profile does
 not define now stops with an error.} The call used to expand to nothing, so a
-misspelt name built and left an empty value. It now names the field, as
+misspelled name built and left an empty value. It now names the field, as
 \cmd{CDossierPrintField} and \cmd{CDossierIfFieldTF} already did for the same
 name. The error is raised during expansion, so \TeX{} reports a misused
 \texttt{\textbackslash ???} before the message:
@@ -3527,7 +3527,7 @@ edit and renders as before. Remove the key:
 No source edit is required unless a document called \cmd{CDossierLinkColor}
 directly --- no CareerDossierTeX component, class, or example ever did. Such a
 document now stops with an undefined-control-sequence error. No document
-reflows, and links keep their colour: \textsf{hyperref} still reads the colour
+reflows, and links keep their color: \textsf{hyperref} still reads the color
 name \texttt{cdossier-link}. \cmd{CDossierTextColor} replaces the command with
 no visual change: both were \texttt{gray 0}.
 

@@ -202,7 +202,7 @@ areas: core tokens typography theme components bibliography resume letter cv sta
 | `core`                                | `careerdossier-base.sty`: profile metadata, keys, validation                                   |
 | `tokens`                              | `careerdossier-tokens.sty`: type scale, vertical rhythm, lists, page geometry                  |
 | `typography`                          | `careerdossier-typography.sty`: engine guard, fonts, semantic text roles                       |
-| `theme`                               | `careerdossier-theme.sty`: colour, rule, and link tokens                                       |
+| `theme`                               | `careerdossier-theme.sty`: color, rule, and link tokens                                        |
 | `components`                          | `careerdossier-components.sty`, `careerdossier-links.sty`, and `careerdossier-metadata.sty`: shared document parts, links, PDF metadata |
 | `bibliography`                        | `careerdossier-biblatex.sty` and the BibLaTeX and Biber path                                   |
 | `resume`, `letter`, `cv`, `statement` | each class, its layout, and its examples                                                       |
@@ -416,7 +416,7 @@ its phase, and only the numbers must agree with the options.
 | `v0.5.0` | Statement classes and broader customization | Released | 4 | `Phase 4 — Expansion` |
 | `v0.6.0` | Calibrated type scale, vertical rhythm, and page geometry | Released | 5 | `Phase 5 — Calibration` |
 | `v0.7.0` | Page furniture placement, the `medium` output-context option, and spacing ownership | Released | 6 | `Phase 6 — Spacing Ownership and Output Medium` |
-| `v0.8.0` | Semantic structure, tagged-output metadata, and the public typography and colour roles | Released | 7 | `Phase 7 — Semantic Structure and Tagged Output` |
+| `v0.8.0` | Semantic structure, tagged-output metadata, and the public typography and color roles | Released | 7 | `Phase 7 — Semantic Structure and Tagged Output` |
 | `v0.9.0` | Documentation set, revised examples, PDF manual, and CTAN archive | Released | 8 | `Phase 8 — Documentation, Examples, and Release Readiness` |
 | `v0.10.0` | Duplication removed, defects fixed, and each rule given one home | Released | 9 | `Phase 9 — Consolidation and Correctness` |
 | `v0.11.0` | Breaking and additive interface changes, released before the freeze | Released | 10 | `Phase 10 — Interface Changes` |
@@ -645,6 +645,14 @@ Changelog's `section 2.4.1`. Git history, closed issues, and merged pull request
 bodies stay as written; nothing in the repository can lint prose typed into
 GitHub, so there the rule is the only mechanism.
 
+### American spelling
+
+Write American English in every tracked file: "behavior", "color", "center",
+"license" as noun and verb, "program", and "-ize". Identifiers, quoted text and
+titles, and proper names keep their own spelling, `LICENSE` and the released
+sections of `CHANGELOG.md` stay as they are, and a public name never changes for
+its spelling. No lint checks this (#893).
+
 ### One ASCII spelling for a word that has one
 
 An English word with an ordinary ASCII spelling is written that way in every
@@ -682,7 +690,7 @@ the heading of the section that documents it (the manual's section "Release
 marks"). A change after `v1.0.0` that adds a public command, environment,
 option, key, or token puts `\since{<version>}` where the manual documents the
 new name, with the version of the change's milestone; one that changes the
-behaviour of a marked name adds the optional argument,
+behavior of a marked name adds the optional argument,
 `\since[<version>]{1.0.0}`, or gives the name its own mark when the rest of its
 section is unchanged. No lint reads the marks.
 
@@ -719,7 +727,7 @@ The checklist and the procedure around it are `MAINTAINING.md`, "Release
 procedure" and "Release checklist". Update them when:
 
 - a per-release gate is added, removed, or reworded;
-- the CTAN packaging or licence-audit requirements change;
+- the CTAN packaging or license-audit requirements change;
 - a check's supporting evidence moves to a different suite or document.
 
 ### Update the manual's upgrade notes when:
@@ -877,7 +885,7 @@ from the notice of a source edit. Where the rules depart: each of the four
 removed the old name or option in the release that changed it, with no warning,
 which the policy allowed before `v1.0.0`. After `v1.0.0` the same change
 follows the manual's deprecation cycle, because from then on public commands,
-keys, options, and documented behaviour are to be treated as stable. The
+keys, options, and documented behavior are to be treated as stable. The
 table's row for an error on input that was ignored before came from
 [#690](https://github.com/amirhs1/CareerDossierTeX/issues/690), the first such
 fix.

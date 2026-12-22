@@ -535,7 +535,7 @@ goal, status, and phase, including the two milestones closed without shipping.
 These hold for the project, not for one release:
 
 - **Farsi, bilingual, and right-to-left documents.** Dropped on 2026-07-16.
-- **Colour themes, named or per-role font combinations, and icons.** Deferred
+- **Color themes, named or per-role font combinations, and icons.** Deferred
   on 2026-07-22. `theme=monochrome` is fixed.
   `v1.1.0 — Themes and Font Families` was closed empty on 2026-08-05, and
   [issue #120](https://github.com/amirhs1/CareerDossierTeX/issues/120) carries

@@ -120,7 +120,7 @@ repository. The core expectations, from
 - one `.zip`, `.tar.gz`, or `.tgz` archive;
 - a top-level directory named for the package;
 - a top-level `README`/`README.txt`/`README.md`, ASCII or UTF-8 (no BOM), in
-  English, with a short introduction, the licence, and the author's name and
+  English, with a short introduction, the license, and the author's name and
   contact;
 - a version identifier for the submission, for which the top of the README is
   one accepted place
@@ -199,7 +199,7 @@ package published in between.
 | Filenames | `kpsewhich careerdossier-*.sty careerdossier-*.cls` from **outside** the repository, TeX Live 2026 | nothing found (2026-08-17) |
 | Filenames | `find "$(kpsewhich -var-value TEXMFDIST)" -iname 'careerdossier*'`, and grep of `texlive.tlpdb` | no matches (2026-08-17) |
 
-Nearest neighbours by subject are `curriculum-vitae`, `resumecls`,
+Nearest neighbors by subject are `curriculum-vitae`, `resumecls`,
 `simple-resume-cv`, `moderncv`, `gradstudentresume`, `jsonresume`, and
 `pats-resume`; none shares a filename.
 
@@ -233,7 +233,7 @@ an Overleaf project, sets the compiler to LuaLaTeX, and compiles.
 ### Upload metadata
 
 `uploadconfig` in `build.lua` carries the CTAN upload form: package name,
-version, author, licence `lppl1.3c`, summary and description, topics, repository,
+version, author, license `lppl1.3c`, summary and description, topics, repository,
 bug tracker, and support channel. The version is **derived from the Work** rather
 than restated, so it cannot disagree with the `\ProvidesExpl*` declarations the
 version lint holds equal.
@@ -255,17 +255,17 @@ Nothing here uploads, and nothing should. `AGENTS.md`, "Git", reserves release
 publication to the maintainer, and a CTAN upload cannot be withdrawn the way a
 GitHub release can. Verify the archive manually before upload.
 
-### Licence and fonts
+### License and fonts
 
-- `manifest.txt` records the project's licence, maintenance status, and
+- `manifest.txt` records the project's license, maintenance status, and
   maintainer.
 - Each file in `templates/` carries a one-line notice that it may be copied,
   adapted, and used without restriction, because a user's own document starts as
   a copy of it. The files in `examples/` carry no notice of their own and fall
-  under the project's licence.
-- The archive bundles no font. Do not assume a font licence permits bundling
+  under the project's license.
+- The archive bundles no font. Do not assume a font license permits bundling
   merely because the font is free to use in documents: list every bundled asset
-  and its licence, and keep third-party notices and source links.
+  and its license, and keep third-party notices and source links.
 
 ## Release checklist
 
@@ -277,7 +277,7 @@ GitHub release can. Verify the archive manually before upload.
 - [ ] Dates remain associated with the correct entry.
 - [ ] Links retain useful visible text.
 - [ ] Bullets are standard list constructs.
-- [ ] No icon, table, graphic, or colour carries unique meaning.
+- [ ] No icon, table, graphic, or color carries unique meaning.
 - [ ] No hidden or mismatched text exists.
 
 ### LuaLaTeX and fonts
@@ -347,12 +347,12 @@ GitHub release can. Verify the archive manually before upload.
 
 Applies to `v1.0.0` and every release after it.
 
-- [ ] README, licence, PDF manual, and documentation source are present —
+- [ ] README, license, PDF manual, and documentation source are present —
       `careerdossier.pdf` and `doc/careerdossier.tex`, the PDF built from that
       source rather than from anything else.
 - [ ] Archive has one correctly named top-level directory.
 - [ ] No temporary or prohibited generated files are included.
-- [ ] Font and asset licences have been audited.
+- [ ] Font and asset licenses have been audited.
 - [ ] The archive installs and compiles on Overleaf, which has no personal
       `texmf` tree — `README.md`'s "Route 3 — Overleaf" is the route it must
       satisfy.
@@ -363,7 +363,7 @@ Applies to `v1.0.0` and every release after it.
       uploader, and `update` matching new-versus-revision.
 - [ ] `make check FULL=1`, `make manual`, and `make ctan` pass, and the final
       archive has been extracted and inspected by hand — one top-level
-      directory, README with licence and version, no prohibited generated
+      directory, README with license and version, no prohibited generated
       files, and a document that builds from the extracted tree.
 
 ### After the tag

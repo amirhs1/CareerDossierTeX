@@ -15,9 +15,9 @@ calibrated tokens, typography, theme, page layout — is the module graph below,
 and `README.md` states what the toolkit is for. Four rules are this document's
 own, and each one decides where a change belongs:
 
-1. A class owns page-level behaviour and nothing else. Geometry, type, colour,
+1. A class owns page-level behavior and nothing else. Geometry, type, color,
    and rendered parts belong to the package that owns them.
-2. An option is validated once, by the package that owns the behaviour, not by
+2. An option is validated once, by the package that owns the behavior, not by
    each class that accepts it.
 3. Missing optional fields must be safe: collect the present fields, then insert
    separators, so an absent value leaves nothing behind.
@@ -36,7 +36,7 @@ careerdossier-{resume,letter,cv,statement}.cls
         ├── careerdossier-tokens.sty       size and spacing
         ├── careerdossier-components.sty   rendered parts
         │       ├── careerdossier-typography.sty  engine guard, fonts, text roles
-        │       ├── careerdossier-theme.sty       colour
+        │       ├── careerdossier-theme.sty       color
         │       ├── careerdossier-links.sty       links and linked fields
         │       └── careerdossier-metadata.sty    derived PDF metadata
         └── careerdossier-base.sty         profile state and validation
@@ -55,7 +55,7 @@ may load the integration package itself, but neither it nor the external
 toolchain becomes a dependency of the shared profile or of any other class.
 
 Values flow the other way. A profile enters once and every option is validated
-by the package that owns the behaviour, not by the class that accepted it:
+by the package that owns the behavior, not by the class that accepted it:
 
 ```text
 profile file ──▶ \CDossierSetup ──▶ careerdossier-base.sty
@@ -77,7 +77,7 @@ document class ── chooses paper, owns structure and the running label
     ├── bodyfont                ─────▶ typography   engine guard, fonts, roles
     ├── medium, muted, entrymeta ────▶ components   furniture, de-emphasis,
     │                                               entry-metadata placement
-    └── colour and rule tokens  ─────▶ theme
+    └── color and rule tokens  ─────▶ theme
             │
             ▼
         PDF output
@@ -114,7 +114,7 @@ Responsibilities:
 - resolve `margin=normal|narrow` to one-inch or half-inch margins; and
 - provide the only shared body-size and `geometry` application primitives.
 
-It must not own colours, font files, semantic typography roles, rendered
+It must not own colors, font files, semantic typography roles, rendered
 components, document metadata, or paper selection. The document classes choose
 their defaults and paper size, then pass those inputs into this package.
 
@@ -125,19 +125,19 @@ Three packages are easy to confuse because all three are described as owning
 
 | Package | Answers | Owns | Does not own |
 |---|---|---|---|
-| `careerdossier-tokens` | *How big, and how far apart?* | body size, type scale, vertical rhythm, rule thickness, list metrics, margin presets | any colour, any font file, any named text role |
-| `careerdossier-typography` | *In which typeface and role?* | engine guard, font loading, semantic roles such as name, section, entry title, and body | the point sizes and gaps those roles are set at, and any colour — which is why the de-emphasis role is component-owned |
-| `careerdossier-theme` | *In which colour?* | semantic monochrome colour, rule colour, link colour | every dimension |
+| `careerdossier-tokens` | *How big, and how far apart?* | body size, type scale, vertical rhythm, rule thickness, list metrics, margin presets | any color, any font file, any named text role |
+| `careerdossier-typography` | *In which typeface and role?* | engine guard, font loading, semantic roles such as name, section, entry title, and body | the point sizes and gaps those roles are set at, and any color — which is why the de-emphasis role is component-owned |
+| `careerdossier-theme` | *In which color?* | semantic monochrome color, rule color, link color | every dimension |
 
 A semantic role therefore asks `careerdossier-tokens` for its size and asks
-`careerdossier-theme` for its colour; neither of those packages knows the role
+`careerdossier-theme` for its color; neither of those packages knows the role
 exists.
 
 #### Dependency direction
 
 `careerdossier-tokens` sits at the bottom of the project's own graph. It
 requires only `l3keys2e` and `geometry` and loads no other CareerDossierTeX
-module, so nothing it owns can depend on fonts, colour, validation, or rendered
+module, so nothing it owns can depend on fonts, color, validation, or rendered
 output. `careerdossier-components` and all four document classes require it.
 The direction is one-way: the tokens package never learns which class loaded
 it.
@@ -162,7 +162,7 @@ Each step's size and leading at each `fontsize` are in the manual,
 Body leading keeps `article`'s own values so pagination stays predictable.
 `article`'s `11pt` option actually sets 10.95 pt, so
 `\__cdossier_tokens_apply_body_size:` re-pins `\normalsize` to a whole 11 pt
-while leaving the class option honoured for leading and display skips.
+while leaving the class option honored for leading and display skips.
 
 #### Vertical rhythm
 
@@ -302,7 +302,7 @@ exactly one owning token.
 Two consequences are worth stating because they look like omissions. A token
 that cannot move the page is not a token — `\CDossierSharedHeaderParSkip` and
 `\CDossierSharedHeaderAboveSkip` were both retired in #220 for that reason, one
-because it cancelled itself and one because TeX discards glue at the top of a
+because it canceled itself and one because TeX discards glue at the top of a
 page. And a token is not always read at the boundary it names: the three
 `…ParSkip` tokens are copied into `\parskip` when the class loads, so they
 govern every paragraph in the document rather than one gap.
@@ -475,11 +475,11 @@ strings stay English, and only the declaration follows the document.
 
 The engine guard, font loading, and the six semantic text roles — meaning, never
 an implementation. The file's own header comment states the responsibilities.
-It owns no colour and no dimension.
+It owns no color and no dimension.
 
 ### `careerdossier-theme.sty`
 
-Semantic monochrome colour, rule, and link tokens, and no dimension of any kind.
+Semantic monochrome color, rule, and link tokens, and no dimension of any kind.
 The file's own header comment states the responsibilities.
 
 ### `careerdossier-components.sty`
@@ -499,7 +499,7 @@ implements it in `careerdossier-components.sty`; each decision is in its issue.
 |---|---|---|
 | Why one stack serves both header shapes | The identity block and the statement header are the same sequence of optional lines, so *position* decides which gap token applies rather than presence — the defect that let an absent `headline` change the gap below the name. | #204, #224, #252 |
 | Why `medium=print\|screen` resolves here | The classes validate the public value and forward it, but what it decides — whether page furniture is emitted at all — is owned here, so the policy exists once instead of once per class. Its link half is handed to `careerdossier-links.sty` through one setter. | #184, #465 |
-| Why the de-emphasis role resolves here | `muted` combines a shape from typography with a colour from theme, and the dependency direction forbids either module from reaching into the other. This one loads both. | #271, #324 |
+| Why the de-emphasis role resolves here | `muted` combines a shape from typography with a color from theme, and the dependency direction forbids either module from reaching into the other. This one loads both. | #271, #324 |
 
 Optional fields follow the project-wide rule: collect the present fields, then
 insert separators between them, so an absent `phone` leaves no separator behind.
@@ -509,7 +509,7 @@ insert separators between them, so an absent `phone` leaves no separator behind.
 Every link the toolkit emits and how a link looks: the decoration role
 `\CDossierLinkStyle` and its `\CDossierPlainLinks` suppression, the `\href`
 hook that reaches an author's own anchor text, the single link chokepoint with
-its `#` rewrite, scheme normalisation, `\CDossierLink`, the one-time warning
+its `#` rewrite, scheme normalization, `\CDossierLink`, the one-time warning
 when `hyperref` is absent, and the profile fields that become links. It lays out
 nothing and does not load `hyperref`. The file's own header comment states the
 responsibilities and its interfaces, and comments the two mechanisms that reach
@@ -541,13 +541,13 @@ ordering against `hyperref` are commented at the implementation.
 
 ### `careerdossier-resume.cls`
 
-Resume-specific page behaviour for the English industry dossier. The file's own
+Resume-specific page behavior for the English industry dossier. The file's own
 header comment states the responsibilities. Reusable contact or identity logic
 belongs in `careerdossier-components.sty`, not in the class.
 
 ### `careerdossier-letter.cls`
 
-Industry and academic cover-letter behaviour, the two families separated by a
+Industry and academic cover-letter behavior, the two families separated by a
 label- and metadata-only `family` option rather than by a second class. The
 file's own header comment states the responsibilities.
 
@@ -567,7 +567,7 @@ offered (`AGENTS.md`, "Settled decisions").
 
 ### `careerdossier-cv.cls`
 
-Academic-CV behaviour, including the dependency-free manual-publication list.
+Academic-CV behavior, including the dependency-free manual-publication list.
 The file's own header comment states
 the responsibilities and the must-nots. It does not load
 `careerdossier-biblatex.sty` — see "Dependency direction" above for why that
@@ -695,7 +695,7 @@ A generated document is ATS-friendly enough to release only when:
 - the PDF contains no scanned or outlined substitute for meaningful text;
 - all fonts used for meaningful text are embedded or otherwise reliably
   available to the PDF consumer;
-- the document remains readable without colour and without hyperlink behaviour;
+- the document remains readable without color and without hyperlink behavior;
 - the portal's parsed preview or autofill is correct when such a preview is
   available;
 - the PDF remains easy for a human to skim; and
@@ -768,7 +768,7 @@ single-sheet document needs neither under either condition.
 
 Every spacing decision a document can reach is a named value rather than a
 number written where it is used. A number can only be changed where it sits; a
-named one can be related to its neighbours and held to a bound when something
+named one can be related to its neighbors and held to a bound when something
 outside the design turns out to depend on it.
 
 ### Typography and fonts
@@ -816,7 +816,7 @@ alternate punctuation glyph can look exactly right on the page and extract as a
 private-use code point that means nothing to any reader but the font that
 supplied it.
 
-A font's own version can change that behaviour without anything in the document
+A font's own version can change that behavior without anything in the document
 changing, which has happened in the wild to a widely used family. So a font and
 the feature set it is used with are a build dependency: the pair is tested, not
 assumed, and a face that passes with one feature set has been tested with that
@@ -855,8 +855,8 @@ window is exactly the text an applicant-tracking system goes on to tokenize.
 The general form of the problem is that no self-description a file carries is
 sufficient evidence about its own text:
 
-- consumers vary in whether and how they honour such an assertion, and
-  honouring it can be worse than ignoring it;
+- consumers vary in whether and how they honor such an assertion, and
+  honoring it can be worse than ignoring it;
 - a document may carry several fonts with different character mappings;
 - a mapping table can be present and still be incomplete or wrong;
 - correct character mapping establishes nothing about reading order; and

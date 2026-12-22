@@ -32,7 +32,7 @@ compile it with LuaLaTeX. The manual, `doc/careerdossier.pdf`, is the complete
 reference; its section "Upgrading from an earlier release" gives the changes
 between releases, and `CHANGELOG.md` lists them release by release.
 
-## Licence
+## License
 
 CareerDossierTeX is distributed under the LaTeX Project Public License,
 version 1.3c or, at your option, any later version. `LICENSE` holds the full

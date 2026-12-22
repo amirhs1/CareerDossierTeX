@@ -165,7 +165,7 @@ exists before the change merges (#781).
 Every automated check here belongs to one of five layers, and the layer decides
 what a failure means:
 
-1. **Class/package regression tests** — API behaviour, options, errors,
+1. **Class/package regression tests** — API behavior, options, errors,
    grouping, and load order, through `l3build`.
 2. **PDF extraction tests** — characters, spaces, reading order, and semantic
    adjacency.
@@ -237,7 +237,7 @@ Inspect the output for logical reading order.
 
 A spacing token reaches the page only where it wins a maximum. `\addvspace`
 collapses two adjacent claims to the larger one, so a token that is smaller
-than its neighbour everywhere a fixture happens to look contributes nothing
+than its neighbor everywhere a fixture happens to look contributes nothing
 there — and a fixture that prints the token with `\TYPE` still records a
 difference when the ratio changes. Its baseline moves, and the test looks like
 it is working.
@@ -299,7 +299,7 @@ not a rendered gap. Both fixtures keep those traces; `components-headerstack`
 adds composed heights alongside them.
 
 `tests/layout/` renders rather than reports, but it asserts page counts,
-overfull boxes, furniture, media box, and widow/orphan behaviour — not token
+overfull boxes, furniture, media box, and widow/orphan behavior — not token
 gaps. Its one gap comparison, `letter-blank-fields`, compares two builds of one
 letter and names no token value except the signature gap's floor. A spacing
 change of a grid step or two moves nothing it looks at. It is
@@ -356,8 +356,8 @@ this harness uses takes TeX's line boxes, which bound the glyphs actually
 present. Both are legitimate — use `pdftotext -bbox` for extraction and
 reading-order work, because it is the extractor's own view, and the node
 measure for typographic judgements. **Whichever you use, record which one
-produced the number.** #206's figures were labelled "ink to ink" and were not,
-and the mislabelling survived two releases because no measurement script was
+produced the number.** #206's figures were labeled "ink to ink" and were not,
+and the mislabeling survived two releases because no measurement script was
 committed to check them against.
 
 ## Running the harness
@@ -424,7 +424,7 @@ works and what it asserts beyond running the same targets.
 A suite that only runs whole is a suite you pay for whole. A failure in the
 fiftieth of fifty-four layout fixtures used to cost the forty-nine compiles
 ahead of it — the whole suite's wall time to learn one thing — and that cost is
-what pushes a development loop towards guessing instead of checking.
+what pushes a development loop toward guessing instead of checking.
 
 Five targets take an optional selector:
 
@@ -613,7 +613,7 @@ asserts.
 ### Module regression suite (l3build)
 
 `make regression` — `l3build check` over `tests/regression/`, one `.lvt` source
-and committed `.tlg` baseline per module. API behaviour, option values,
+and committed `.tlg` baseline per module. API behavior, option values,
 diagnostics, grouping, and load order. `TEST=<name>` runs one.
 
 Every test runs with expl3's declaration check on:
@@ -750,12 +750,12 @@ baseline also moves each page's dates column after its bullets: without the
 folio, each page's one entry is the last block on its page, and the last entry
 on a page trails its own column (#219).
 
-The comparison performs no Unicode normalisation, and must not start. Accented
+The comparison performs no Unicode normalization, and must not start. Accented
 source written in decomposed form — a base letter plus a combining mark —
 reaches the text layer already precomposed, because the shaper composes the pair
 into one glyph whose `ToUnicode` entry is the precomposed code point;
 `resume-decomposed-name` is written entirely that way and its baseline records
-the result. Normalising the comparison would hide the regression that fixture
+the result. Normalizing the comparison would hide the regression that fixture
 exists to catch (#509).
 
 Alongside the comparison, each fixture's text is asserted **well-formed**: no
@@ -967,7 +967,7 @@ up extraction whitespace inside a visual line and reassembles exactly when it
 wraps, reading `pdftotext -bbox` coordinates via `link-token-check.awk`.
 Fixtures declare `% LINKTOKEN:` and optionally `% LINKEXPECT: split` for a
 negative control. `ARCHITECTURE.md`, "Copy-paste integrity", is canonical
-for the extractor behaviour behind it.
+for the extractor behavior behind it.
 
 ### Default-path metadata suite
 
@@ -1065,7 +1065,7 @@ class declaring every key of the generator. A call must name the module the
 file's name implies and the key path the file's `\ProcessKeysOptions`
 processes, name a generator that exists, and not sit beside a hand-written copy
 of a key it declares. Last, for each generated key, the lint compares the
-generator's accepted values with those of the package that owns the behaviour,
+generator's accepted values with those of the package that owns the behavior,
 in order; `paper` has no owning package.
 
 An option's help text is written more than once too (#780): in its
@@ -1156,7 +1156,7 @@ in use.
 `tests/lint/run-agents-layout.sh` — `AGENTS.md`, "Layout" lists the paths of
 `manifest.txt`'s two groups, "The Work" and "Distributed with the Work", in the
 same groups and order (#584). Descriptions are not compared, and the
-"Repository only" group has no counterpart. An entry is recognised by its
+"Repository only" group has no counterpart. An entry is recognized by its
 shape, a path followed by two or more spaces and a description, so the prose
 that opens a group is not read as one. Six fixtures pin the verdicts against
 one shared fixture manifest.
@@ -1241,7 +1241,7 @@ the set of spacing tokens the source allocates.
 A Work file no `sourcefiles` glob matches, or a list naming something gone,
 costs the archive a file and costs `l3build ctan` no error. It also reads the
 archive's README, `README-CTAN.md`: the file states the version `build.lua`
-derives, a licence statement, and the tracker address, is at most 120 lines,
+derives, a license statement, and the tracker address, is at most 120 lines,
 and has a name l3build renames to `README.md` (#867). It is its own
 `CHECK_TARGETS` member rather than a `lint` script because it needs `texlua`.
 
