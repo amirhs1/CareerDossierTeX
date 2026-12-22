@@ -16,7 +16,7 @@
 % places a user writes one.
 %
 % The second bullet is a real, publicly resolvable address rather than a
-% constructed one — a Wikipedia advanced-search result, 262 characters, with the
+% constructed one — a Wikipedia advanced-search result, 310 characters, 273 of them the
 % query string an ordinary search produces. It covers what the constructed URLs
 % above do not: `+' separators, a `%'-escaped octet, and `&' between parameters.
 % The first two are ordinary characters here, but `%' and `&' are TeX's, so the
