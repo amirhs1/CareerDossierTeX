@@ -27,29 +27,9 @@
 \input{regression-test}
 \documentclass{careerdossier-letter}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 \CDossierLetterSetup{closing = {Sincerely,}}
 
-\makeatletter
-\newcommand\cdossiertestNodes[1]{%
-  \TYPE{#1 nodes = \directlua{
-    local t = {}
-    local lastglue = false
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("penalty") then
-        table.insert(t, "P" .. n.penalty) lastglue = false
-      elseif n.id == node.id("glue") then
-        if not lastglue then table.insert(t, "g") end
-        lastglue = true
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "H") lastglue = false
-      else
-        table.insert(t, node.type(n.id)) lastglue = false
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
-\makeatother
 
 \begin{document}
 \START

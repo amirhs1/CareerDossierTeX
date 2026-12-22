@@ -53,6 +53,7 @@
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_tokens:
@@ -95,47 +96,6 @@
 %% arithmetic rather than with string.format because a format string needs a
 %% percent sign, which TeX reads as a comment and would silently truncate the
 %% chunk.
-\newcommand\cdossiertestList[1]{%
-  \TYPE{#1 list = \directlua{
-    local t = {}
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        local pt = math.floor(n.width / 655.36 + 0.5) / 100
-        local kind = node.subtypes("glue")[n.subtype] or "userskip"
-        table.insert(t, kind .. ":" .. tostring(pt) .. "pt")
-      elseif n.id == node.id("penalty") then
-        table.insert(t, "penalty:" .. n.penalty)
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "box")
-      elseif n.id == node.id("rule") then
-        table.insert(t, "rule")
-      else
-        table.insert(t, node.type(n.id))
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
-\newcommand\cdossiertestBreaks[1]{%
-  \TYPE{#1 legal-breakpoints = \directlua{
-    local legal = 0
-    local prev = nil
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        if prev ~= nil
-           and prev.id ~= node.id("glue")
-           and prev.id ~= node.id("penalty")
-           and prev.id ~= node.id("kern") then
-          legal = legal + 1
-        end
-      elseif n.id == node.id("penalty") then
-        if n.penalty < 10000 then legal = legal + 1 end
-      end
-      prev = n
-    end
-    tex.sprint(legal)
-  }}%
-}
 \makeatother
 
 \begin{document}

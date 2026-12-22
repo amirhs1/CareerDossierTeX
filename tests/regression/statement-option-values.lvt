@@ -9,7 +9,7 @@
 % the other five.
 \input{regression-test}
 \documentclass{careerdossier-statement}
-\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \NewDocumentCommand \cdossiertestSetOption { m }
@@ -67,4 +67,3 @@
 }
 
 \END
-\end{document}

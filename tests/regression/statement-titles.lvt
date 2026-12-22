@@ -10,7 +10,7 @@
 % per-subtype tagged fixtures that #102 excludes.
 \input{regression-test}
 \documentclass{careerdossier-statement}
-\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 % Re-run the class's own default selection for one type value and log the

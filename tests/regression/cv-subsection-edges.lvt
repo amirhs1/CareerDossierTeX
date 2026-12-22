@@ -24,6 +24,7 @@
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_guard:n #1
@@ -35,29 +36,6 @@
   }
 \NewDocumentCommand \cdossiertestGuard { m } { \cdossiertest_guard:n {#1} }
 \ExplSyntaxOff
-\makeatletter
-\newcommand\cdossiertestList[1]{%
-  \TYPE{#1 list = \directlua{
-    local t = {}
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        local pt = math.floor(n.width / 655.36 + 0.5) / 100
-        local kind = node.subtypes("glue")[n.subtype] or "userskip"
-        table.insert(t, kind .. ":" .. tostring(pt) .. "pt")
-      elseif n.id == node.id("penalty") then
-        table.insert(t, "penalty:" .. n.penalty)
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "box")
-      elseif n.id == node.id("rule") then
-        table.insert(t, "rule")
-      else
-        table.insert(t, node.type(n.id))
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
-\makeatother
 
 \begin{document}
 \START
