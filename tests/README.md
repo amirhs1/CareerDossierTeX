@@ -160,7 +160,6 @@ and why, then lists the changed files under `tests/` for review. A baseline
 left behind still describes the old output, so regenerate it where the tool
 exists before the change merges (#781).
 
-
 ### The five test layers
 
 Every automated check here belongs to one of five layers, and the layer decides

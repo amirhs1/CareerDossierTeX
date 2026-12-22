@@ -36,9 +36,9 @@ and never publishes; a person follows the same steps of that skill by hand.
    The last command prints nothing.
 2. **Branch and changelog.** Create the release-preparation branch from
    `main`, with the type `release` (`CONTRIBUTING.md`, "Names"), and write the
-   `CHANGELOG.md` section and the release notes on it: the `draft-release`
-   skill's steps 2 to 6. A rename also adds its entry in the manual's section
-   "Upgrading from an earlier release".
+   `CHANGELOG.md` section on it: the `draft-release` skill's steps 2 to 6. The
+   release notes come after the merge, in step 7. A rename also adds its entry in
+   the manual's section "Upgrading from an earlier release".
 3. **Version and date.** On the same branch, write `<version>` and `<date>`
    in every place that names the current release:
    - the `\ProvidesExplPackage` or `\ProvidesExplClass` line of every file
