@@ -25,8 +25,8 @@
 % below-token here keep the rule part of its heading and keep a list from
 % reading as a section.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the ratios: #206, with #420 (RecordSectionBelowSkip) and #356 (the
+% record subsection pair).
 \input{regression-test}
 \documentclass{article}
 \usepackage{careerdossier-tokens}

@@ -1,7 +1,10 @@
 % tokens-scale.lvt — calibrated type, rhythm, list, and geometry tokens.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: #138 (type sizes, leading, margins), #310 (emergency
+% stretch), and for the spacing ratios #206, with #420
+% (RecordSectionBelowSkip), #356 (the record subsection pair), and, for the
+% tokens #206 left unchanged, #167, #173 (the rule gap), and #204 (the
+% recipient line gap). A gap is its ratio times \CDossierBodyLeading.
 \input{regression-test}
 \documentclass{article}
 \usepackage{enumitem}

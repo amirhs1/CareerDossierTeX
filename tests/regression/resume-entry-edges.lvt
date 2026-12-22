@@ -23,8 +23,8 @@
 % difference across a boundary is the rendered gap, after the maxima have
 % resolved. Tracing the skips instead would report the claims, not the result.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #206, #420, and #167 (the entry gap),
+% times \CDossierBodyLeading (#138). The marks add TeX's own line heights.
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}

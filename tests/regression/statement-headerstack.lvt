@@ -13,8 +13,8 @@
 % Each emitted gap is logged in points; see components-headerstack.lvt for the
 % shared-header half of this contract and for why \addvspace is intercepted.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #167 (the gaps inside the stack) and #206
+% (the gap below it), times \CDossierBodyLeading (#138).
 \input{regression-test}
 \documentclass{careerdossier-statement}
 \input{profile-name-email.inc}

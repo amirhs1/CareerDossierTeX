@@ -28,8 +28,9 @@
 % takes over the maximum partway. A token that had already lost that maximum
 % would move `header-only' alone.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #206 and #167 (the gaps inside the
+% header), times \CDossierBodyLeading (#138). The heights add TeX's own line
+% heights.
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}

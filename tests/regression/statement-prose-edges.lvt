@@ -42,8 +42,8 @@
 % is discarded: the first heading here cannot render an above-gap at any value,
 % which is why the header boundary above it is recorded separately.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #206, times \CDossierBodyLeading (#138).
+% The marks add TeX's own line heights.
 \input{regression-test}
 \documentclass{careerdossier-statement}
 \input{profile-name-email.inc}

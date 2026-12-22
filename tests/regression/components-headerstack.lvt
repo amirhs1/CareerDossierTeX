@@ -10,16 +10,16 @@
 % The letter class is the fixture because it sets \parskip to
 % \CDossierLetterParSkip document-wide, so the logged \parskip and the logged
 % gaps together also assert the group-local zeroing of \parskip inside the
-% stack (#220). Each emitted gap is logged in points, so the numbers are the assertion — a gap the stack
-% fails to emit, emits twice, emits from the wrong token, or emits reduced by an
-% un-zeroed \parskip all change the log.
+% stack (#220). Each emitted gap is logged in points, so the numbers are the
+% assertion: a gap the stack fails to emit, emits twice, emits from the wrong
+% token, or emits reduced by an un-zeroed \parskip changes the log.
 %
 % \addvspace is intercepted rather than the stack's own helper so the recorded
 % sequence is what actually reaches the vertical list, including the boundary
 % below the stack. The interception is local to each \TEST group.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #167 (the gaps inside the stack) and #206
+% (the gap below it), times \CDossierBodyLeading (#138).
 \input{regression-test}
 \documentclass{careerdossier-letter}
 \input{profile-name-email.inc}

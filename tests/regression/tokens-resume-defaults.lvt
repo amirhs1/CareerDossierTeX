@@ -1,7 +1,6 @@
 % tokens-resume-defaults.lvt — resume class layout-input defaults; see support/tokens-defaults.inc.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: #138 (sizes, margins) and #310 (emergency stretch).
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{tokens-defaults.inc}

@@ -25,8 +25,8 @@
 % suppressed above-gap also suppresses the interline glue before the heading
 % box, and \pagetotal would fold the two into one number.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: the ratios in #206, #420, and #356, times
+% \CDossierBodyLeading (#138). The interline glue is TeX's own.
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}

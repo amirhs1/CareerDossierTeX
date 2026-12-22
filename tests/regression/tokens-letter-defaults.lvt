@@ -1,7 +1,8 @@
 % tokens-letter-defaults.lvt — letter class layout-input defaults; see support/tokens-defaults.inc.
 %
-% Source of the values: the calibration record in the manual, "Calibrated
-% values".
+% Source of the values: #138 (sizes, margins), #310 (emergency stretch), and
+% the ratios in #206, #167 (block-skip), and #204 (recipient-line-gap-skip),
+% times \CDossierBodyLeading.
 \input{regression-test}
 \documentclass{careerdossier-letter}
 \ExplSyntaxOn
