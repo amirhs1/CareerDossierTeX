@@ -207,21 +207,17 @@ else
   out="$(cd "$root" && check_files "${tracked[@]}")"
   rc=$?
   checked="$(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHECKED" { print $2 }')"
-  if printf '%s\n' "$out" | awk -F'\t' '$1 == "NOLINKS" { exit 1 }'; then
-    :
-  else
-    echo "  FAIL: ${#tracked[@]} Markdown files contain no anchor links at all."
-    echo "        They contained dozens when this lint was written, so the link"
-    echo "        parse has broken rather than the tree having changed."
+  if [ "${checked:-0}" -eq 0 ]; then
+    echo "  FAIL: ${#tracked[@]} Markdown files contain no anchor links at all,"
+    echo "        so the link parse has broken and nothing was checked."
     fail=1
-    checked=0
   fi
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" | awk -F'\t' '$1 == "UNRESOLVED" {
       printf "  FAIL: %s links to %s\n        -> %s\n", $2, $3, $4 }'
     fail=1
   fi
-  [ -n "${checked:-}" ] && [ "$checked" != "0" ] &&
+  [ "${checked:-0}" -gt 0 ] &&
     echo "  $checked anchor links checked across ${#tracked[@]} files"
 fi
 
@@ -231,8 +227,10 @@ fi
 
 echo
 echo "== fixtures (the lint's own failure modes) =="
+# self_check <fixture> <expected verdict> [<links checked>] -- an OK also gives
+# the count, so a scan that stopped early cannot pass as a clean one.
 self_check() {
-  local fixture="$1" expected="$2" out rc
+  local fixture="$1" expected="$2" want="${3:-}" out rc got
   out="$(cd "$fixtures" && check_files "$fixtures/$fixture")"
   rc=$?
   if [ "$expected" = "OK" ]; then
@@ -240,8 +238,14 @@ self_check() {
       echo "  $fixture EXPECTED PASS but the lint reported:"
       printf '%s\n' "$out" | sed 's/^/    /'
       fail=1
+      return
+    fi
+    got="$(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHECKED" { print $2 }')"
+    if [ "$got" != "$want" ]; then
+      echo "  $fixture CHECKED ${got:-nothing}, expected $want"
+      fail=1
     else
-      echo "  $fixture accepted as intended"
+      echo "  $fixture accepted as intended ($got checked)"
     fi
     return
   fi
@@ -269,13 +273,13 @@ self_check() {
   esac
 }
 
-self_check anchorfixture-resolvable.md   "OK"
+self_check anchorfixture-resolvable.md   "OK" 4
 self_check anchorfixture-bad-anchor.md   "no heading in"
 self_check anchorfixture-bad-file.md     "no such file"
-self_check anchorfixture-same-file.md    "OK"
-self_check anchorfixture-fenced.md       "OK"
-self_check anchorfixture-collapse.md     "OK"
-self_check anchorfixture-inline-code.md  "OK"
+self_check anchorfixture-same-file.md    "OK" 1
+self_check anchorfixture-fenced.md       "OK" 1
+self_check anchorfixture-collapse.md     "OK" 2
+self_check anchorfixture-inline-code.md  "OK" 1
 
 echo
 if [ "$fail" -eq 0 ]; then

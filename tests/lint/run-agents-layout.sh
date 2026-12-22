@@ -69,8 +69,10 @@ compare() {
     return 1
   fi
   [ "$agents" = "$manifest" ] && return 0
+  { printf '%s\n' "$manifest"; echo "--AGENTS--"; printf '%s\n' "$agents"; } |
   awk -F '\t' '
-    NR == FNR { m[$0] = 1; mo[++mn] = $0; next }
+    $0 == "--AGENTS--" { inagents = 1; next }
+    !inagents { m[$0] = 1; mo[++mn] = $0; next }
     { a[$0] = 1; ao[++an] = $0 }
     END {
       for (i = 1; i <= mn; i++) if (!(mo[i] in a)) {
@@ -78,7 +80,7 @@ compare() {
       for (i = 1; i <= an; i++) if (!(ao[i] in m)) {
         split(ao[i], x, "\t"); printf "DIFF\tnot in manifest.txt: %s, under \"%s\"\n", x[2], x[1]; d = 1 }
       if (!d) print "DIFF\tsame entries in another order"
-    }' <(printf '%s\n' "$manifest") <(printf '%s\n' "$agents")
+    }'
   return 1
 }
 

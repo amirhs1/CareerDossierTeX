@@ -93,8 +93,7 @@ scratch="$root/build/section-sign-selftest"
 rm -rf "$scratch"
 mkdir -p "$scratch"
 printf 'a %s b\n' "$sign" > "$scratch/positive.txt"
-if git -C "$root" grep --no-index -n -F -e "$sign" -- "$scratch/positive.txt" \
-     > /dev/null 2>&1; then
+if scan --no-index -- "$scratch/positive.txt" > /dev/null 2>&1; then
   echo "  OK: the pattern matches a planted occurrence."
 else
   echo "  FAIL: the pattern did not match a planted occurrence, so the"

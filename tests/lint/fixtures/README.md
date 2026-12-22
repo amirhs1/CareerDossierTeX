@@ -58,7 +58,8 @@ are lint input and are never compiled.
 | `manualfixture-private.tex` | private names | `PRIVATE NAME` |
 | `manualfixture-unknown.tex` | public names | `UNKNOWN NAME` |
 | `manualfixture-nonames.tex` | public names | `NO NAMES FOUND` |
-| `manualfixture-version.tex` | declared release | `VERSION MISMATCH` |
+| `manualfixture-version.tex` | declared release | `VERSION MISMATCH`, with the Work's date |
+| `manualfixture-date.tex` | declared release | `DATE MISMATCH`, with the Work's version |
 | `manualfixture-documented.tex` | documented names | varies with the backlog below |
 | `manualfixture-retired.tex` | public names, with `manual-retired-fixture.txt` | `OK` |
 | `manualfixture-retired-outside.tex` | public names, with `manual-retired-fixture.txt` | `RETIRED NAME OUTSIDE THE UPGRADE SECTION` |
@@ -78,8 +79,9 @@ declares one name that exists in no file of the Work, and
 `manualfixture-ok.tex` declares no release of its own. Its version and date are
 the placeholders `@WORK-VERSION@` and `@WORK-DATE@`, which the self-check
 replaces with the Work's declaration before the release check reads it (issue
-#523), so a release bump needs no edit here. `manualfixture-version.tex` keeps
-its fixed `0.7.0` on purpose: it must disagree with the Work.
+#523), so a release bump needs no edit here. `manualfixture-version.tex` and
+`manualfixture-date.tex` each fix the one value that must disagree with the
+Work.
 
 Check (4) — every public name the Work defines is documented — needs two inputs
 rather than one, so its fixtures come in a set:
@@ -125,6 +127,7 @@ than reading one. The source half is held fixed and the document half varies:
 | `tokenfixture-tables-extra.tex` | vertical rhythm | `UNKNOWN TOKEN` |
 | `tokenfixture-tables-scale.tex` | type scale | `SCALE MISMATCH` |
 | `tokenfixture-tables-derived.tex` | derived metrics | `FACTOR MISMATCH` |
+| `tokenfixture-tables-derived-value.tex` | derived metrics | `VALUE MISMATCH` |
 | `tokenfixture-tables-notable.tex` | all three calibrated-value tables | `NO TABLE FOUND` |
 | `tokenfixture-manual-ok.tex` | the manual's `fontsize` table | `OK` |
 | `tokenfixture-manual-value.tex` | the manual's `fontsize` table | `MANUAL VALUE MISMATCH` |

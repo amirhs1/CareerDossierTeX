@@ -250,7 +250,15 @@ local function audit(cfg)
     end
     if not matches_any("manifest.txt", cfg.textfiles) then
       problems[#problems + 1] =
-        "no textfiles entry carries manifest.txt, which defines the Work every source file's licence notice points at"
+        "no textfiles entry carries manifest.txt, which defines the Work every source file's license notice points at"
+    end
+    if not matches_any("CHANGELOG.md", cfg.textfiles) then
+      problems[#problems + 1] = "no textfiles entry carries CHANGELOG.md"
+    end
+    if not matches_any("templates", cfg.textfiles) then
+      problems[#problems + 1] = "no textfiles entry carries the templates directory"
+    elseif lfs.attributes(cfg.root .. "/" .. cfg.textfiledir .. "/templates", "mode") ~= "directory" then
+      problems[#problems + 1] = "templates is not a directory"
     end
     local manual = false
     for _, name in ipairs(cfg.typesetfiles or {}) do
@@ -263,7 +271,7 @@ local function audit(cfg)
     if #problems > 0 then
       verdict("contents", false, table.concat(problems, "; "))
     else
-      verdict("contents", true, "README, licence, manifest, and manual source all carried")
+      verdict("contents", true, "README, license, manifest, changelog, templates, and manual source all carried")
     end
   end
 
@@ -344,7 +352,7 @@ local function audit(cfg)
           "it does not state the release version " .. tostring(version)
       end
       if not text:find("LaTeX Project Public License", 1, true) then
-        problems[#problems + 1] = "it carries no licence statement"
+        problems[#problems + 1] = "it carries no license statement"
       end
       local tracker = cfg.uploadconfig and cfg.uploadconfig.bugtracker
       if type(tracker) ~= "string" or not text:find(tracker, 1, true) then
@@ -366,7 +374,7 @@ local function audit(cfg)
     if #problems > 0 then
       verdict("readme", false, table.concat(problems, "; "))
     else
-      verdict("readme", true, "version, licence, contact route, and length")
+      verdict("readme", true, "version, license, contact route, and length")
     end
   end
 
@@ -481,13 +489,30 @@ end
 
 self_check("stale version",      "version",    function(c) c.uploadconfig.version = "0.0.1-stale" end)
 self_check("missing textfile",   "files",      function(c) c.textfiles[#c.textfiles + 1] = "NO-SUCH-FILE.md" end)
-self_check("README dropped",     "contents",   function(c) c.textfiles = { "CHANGELOG.md", "manifest.txt" } end)
+-- Each drops one entry and keeps the rest, so only its own test can fire.
+for _, case in ipairs({
+  { "README dropped",    ctanreadme },
+  { "LICENSE dropped",   "LICENSE" },
+  { "manifest dropped",  "manifest.txt" },
+  { "CHANGELOG dropped", "CHANGELOG.md" },
+  { "templates dropped", "templates" },
+}) do
+  local label, name = case[1], case[2]
+  self_check(label, "contents", function(c)
+    local kept = {}
+    for _, entry in ipairs(c.textfiles) do
+      if entry ~= name then kept[#kept + 1] = entry end
+    end
+    c.textfiles = kept
+  end)
+end
+self_check("templates not a directory", "contents", function(c) c.textfiledir = "doc" end)
 self_check("manual dropped",     "contents",   function(c) c.typesetfiles = { } end)
 self_check("packtdszip unset",   "packtdszip", function(c) c.packtdszip = nil end)
 self_check("package renamed",    "ctanpkg",    function(c) c.ctanpkg = "career-dossier" end)
 self_check("Work file unmatched", "work",      function(c) c.sourcefiles = { "careerdossier-*.sty" } end)
 self_check("README version stale", "readme",   function(c) c.readme_text = "Version 0.0.1\nLaTeX Project Public License\n" .. c.uploadconfig.bugtracker end)
-self_check("README without licence", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\n" .. c.uploadconfig.bugtracker end)
+self_check("README without license", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\n" .. c.uploadconfig.bugtracker end)
 self_check("README without contact", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\nLaTeX Project Public License\n" end)
 self_check("README too long",    "readme",     function(c) c.readme_text = c.uploadconfig.version .. " LaTeX Project Public License " .. c.uploadconfig.bugtracker .. string.rep("\n", 121) end)
 self_check("README not renamed", "readme",     function(c) c.ctanreadme = "README.ctan.md" end)

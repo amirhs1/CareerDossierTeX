@@ -377,8 +377,10 @@ fi
 
 echo
 echo "== fixtures (the lint's own failure modes) =="
+# self_check <fixture> <expected verdict> [<links checked>] -- an OK also gives
+# the count, so a scan that stopped early cannot pass as a clean one.
 self_check() {
-  local fixture="$1" expected="$2" out rc
+  local fixture="$1" expected="$2" want="${3:-}" out rc got
   out="$(cd "$fixtures" && check_files "$fixtures/$fixture")"
   rc=$?
   if [ "$expected" = "OK" ]; then
@@ -386,8 +388,14 @@ self_check() {
       echo "  $fixture EXPECTED PASS but the lint reported:"
       printf '%s\n' "$out" | sed 's/^/    /'
       fail=1
+      return
+    fi
+    got="$(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHECKED" { print $2 }')"
+    if [ "$got" != "$want" ]; then
+      echo "  $fixture CHECKED ${got:-nothing}, expected $want"
+      fail=1
     else
-      echo "  $fixture accepted as intended"
+      echo "  $fixture accepted as intended ($got checked)"
     fi
     return
   fi
@@ -415,14 +423,14 @@ self_check() {
   esac
 }
 
-self_check pointerfixture-resolvable.md   "OK"
+self_check pointerfixture-resolvable.md   "OK" 1
 self_check pointerfixture-bad-file.md     "no such file"
 self_check pointerfixture-bad-heading.md  "no heading of that name"
-self_check pointerfixture-wrapped.md      "OK"
-self_check pointerfixture-sibling.md      "OK"
-self_check pointerfixture-fenced.md       "OK"
+self_check pointerfixture-wrapped.md      "OK" 2
+self_check pointerfixture-sibling.md      "OK" 1
+self_check pointerfixture-fenced.md       "OK" 1
 self_check pointerfixture-second-name.md  "no heading of that name"
-self_check pointerfixture-in-form.md      "OK"
+self_check pointerfixture-in-form.md      "OK" 3
 self_check pointerfixture-in-bad-heading.md "no heading of that name"
 self_check pointerfixture-old-parenthetical.md "write this parenthetical citation as"
 self_check pointerfixture-old-section.md  "write this section citation as"

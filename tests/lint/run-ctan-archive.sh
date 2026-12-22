@@ -138,6 +138,19 @@ listing() {
     '
 }
 
+# judge_archive <zip>: judge() over the archive's listing, and one `entries'
+# line when listing() did not read every entry: a symbolic link, for one, has a
+# mode it does not parse, and would otherwise be neither judged nor counted.
+judge_archive() {
+  local list have want
+  list="$(listing "$1")"
+  have="$(printf '%s\n' "$list" | awk 'NF { n++ } END { print n + 0 }')"
+  want="$(zipinfo -1 "$1" | awk 'END { print NR }')"
+  [ "$have" -eq "$want" ] \
+    || printf 'entries\t%s of %s entries were read as a file or a directory\n' "$have" "$want"
+  printf '%s\n' "$list" | judge
+}
+
 fail=0
 
 # ---------------------------------------------------------------------------
@@ -194,6 +207,32 @@ else
   fail=1
 fi
 
+# A real zip, for the half that reads one: clean, then with a symbolic link.
+zipdir="$root/build/ctan-archive-selftest"
+rm -rf "$zipdir"
+if mkdir -p "$zipdir/$pkg/doc" \
+   && printf 'readme\n' > "$zipdir/$pkg/README.md" \
+   && printf 'manual\n' > "$zipdir/$pkg/doc/manual.tex" \
+   && ln -s README.md "$zipdir/$pkg/link.md" \
+   && (cd "$zipdir" && zip -qry clean.zip "$pkg" -x "$pkg/link.md" \
+         && zip -qry link.zip "$pkg"); then
+  for want in clean entries; do
+    zipfile=clean.zip
+    [ "$want" = entries ] && zipfile=link.zip
+    got="$(judge_archive "$zipdir/$zipfile" | cut -f1 | sort -u | tr '\n' ' ')"
+    got="${got% }"
+    if [ "${got:-clean}" = "$want" ]; then
+      echo "  a built $zipfile judged as intended ($want)"
+    else
+      echo "  a built $zipfile JUDGED WRONGLY: expected '$want', got '${got:-clean}'"
+      fail=1
+    fi
+  done
+else
+  echo "  the test zip COULD NOT BE BUILT (is zip installed?)"
+  fail=1
+fi
+
 if [ "${1:-}" = --self-test ]; then
   echo
   if [ "$fail" -eq 0 ]; then
@@ -220,7 +259,7 @@ elif ! command -v zipinfo >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1;
 else
   list="$(listing "$archive")"
   count="$(printf '%s\n' "$list" | awk -F '\t' '$4 !~ /\/$/ { n++ } END { print n + 0 }')"
-  verdicts="$(printf '%s\n' "$list" | judge)"
+  verdicts="$(judge_archive "$archive")"
   if [ -n "$verdicts" ]; then
     printf '%s\n' "$verdicts" | sed 's/^\([a-z]*\)	/  \1: /'
     fail=1

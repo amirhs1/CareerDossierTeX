@@ -570,6 +570,7 @@ self_check manualfixture-ok.tex       release "OK"
 self_check manualfixture-private.tex  private "PRIVATE NAME"
 self_check manualfixture-unknown.tex  public  "UNKNOWN NAME"
 self_check manualfixture-version.tex  release "VERSION MISMATCH"
+self_check manualfixture-date.tex     release "DATE MISMATCH"
 self_check manualfixture-nonames.tex  public  "NO NAMES FOUND"
 
 # Check (2)'s retired names: one fixture list or fixture manual per verdict.

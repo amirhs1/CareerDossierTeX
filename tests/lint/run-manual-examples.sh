@@ -209,10 +209,16 @@ make_fixture() {
   printf '%% header comment\n%s' "$2" > "$1"
 }
 
+# expect <pass|fail> <label> <manual> <fixture dir> <text>...: the verdict, and
+# each text the report must hold.
 expect() {
-  local want="$1" label="$2" manual_file="$3" smoke_dir="$4" got
+  local want="$1" label="$2" manual_file="$3" smoke_dir="$4" got text
+  shift 4
   if check_tree "$manual_file" "$smoke_dir" "selftest-$label" > "$fx/$label.out" 2>&1
   then got=pass; else got=fail; fi
+  for text in "$@"; do
+    text_contains "$(cat "$fx/$label.out")" "$text" || got="$got without '$text'"
+  done
   if [ "$got" = "$want" ]; then
     printf '  %-28s %s as intended\n' "$label" "$got"
   else
@@ -229,12 +235,13 @@ two=$'\\documentclass{careerdossier-cv}\n\\begin{document}\nTwo.\n\\end{document
 mkdir -p "$fx/ok"; make_manual "$fx/manual.tex"
 make_fixture "$fx/ok/manual-example-one.tex" "$one"
 make_fixture "$fx/ok/manual-example-two.tex" "$two"
-expect pass complete-set "$fx/manual.tex" "$fx/ok"
+expect pass complete-set "$fx/manual.tex" "$fx/ok" "2 published examples, 2 fixtures"
 
 # 2. An example published with no fixture: the #458 defect itself.
 mkdir -p "$fx/missing"
 make_fixture "$fx/missing/manual-example-one.tex" "$one"
-expect fail example-without-fixture "$fx/manual.tex" "$fx/missing"
+expect fail example-without-fixture "$fx/manual.tex" "$fx/missing" \
+  "SET MISMATCH" "UNCOVERED"
 
 # 3. A fixture holding text the manual no longer publishes.
 mkdir -p "$fx/stale"
@@ -242,20 +249,23 @@ make_fixture "$fx/stale/manual-example-one.tex" "$one"
 make_fixture "$fx/stale/manual-example-two.tex" "$two"
 make_fixture "$fx/stale/manual-example-gone.tex" \
   $'\\documentclass{careerdossier-letter}\n\\begin{document}\nGone.\n\\end{document}\n'
-expect fail fixture-without-example "$fx/manual.tex" "$fx/stale"
+expect fail fixture-without-example "$fx/manual.tex" "$fx/stale" \
+  "SET MISMATCH" "DRIFTED: manual-example-gone.tex matches 0"
 
 # 4. One published example edited without its fixture: plain drift.
 mkdir -p "$fx/drift"
 make_fixture "$fx/drift/manual-example-one.tex" \
   $'\\documentclass{careerdossier-resume}\n\\begin{document}\nEdited.\n\\end{document}\n'
 make_fixture "$fx/drift/manual-example-two.tex" "$two"
-expect fail drifted-text "$fx/manual.tex" "$fx/drift"
+expect fail drifted-text "$fx/manual.tex" "$fx/drift" \
+  "DRIFTED: manual-example-one.tex matches 0" "UNCOVERED"
 
 # 5. A manual whose chapter this cannot find: must fail, never pass over an
 #    empty set (#398).
 sed 's/^\\section{Complete examples}$/\\section{Worked examples}/' \
   "$fx/manual.tex" > "$fx/manual-renamed.tex"
-expect fail chapter-not-found "$fx/manual-renamed.tex" "$fx/ok"
+expect fail chapter-not-found "$fx/manual-renamed.tex" "$fx/ok" \
+  "NO COMPLETE DOCUMENT FOUND"
 
 echo
 if [ "$fail" -ne 0 ]; then

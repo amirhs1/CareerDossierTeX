@@ -86,9 +86,11 @@ verdict() {
 echo "== ASSERTION: the workflows pin one TeX Live digest =="
 workflows=()
 while IFS= read -r f; do
-  workflows+=("$root/$f")
-done < <(git -C "$root" ls-files --cached --others --exclude-standard \
-           -- '.github/workflows/*.yml' '.github/workflows/*.yaml')
+  [ -n "$f" ] && workflows+=("$root/$f")
+done <<EOF
+$(git -C "$root" ls-files --cached --others --exclude-standard \
+    -- '.github/workflows/*.yml' '.github/workflows/*.yaml')
+EOF
 if [ "${#workflows[@]}" -eq 0 ]; then
   echo "  FAIL: no workflow file found under .github/workflows."
   fail=1

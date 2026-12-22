@@ -57,7 +57,11 @@ scan() {
     if [ "$(basename "$f")" = "$owner" ] && [ "${SCAN_OWNER:-0}" != "1" ]; then
       continue
     fi
-    git -C "$root" grep --no-index -n -F "${args[@]}" -- "$f" 2>/dev/null || true
+    git -C "$root" grep --no-index -n -F "${args[@]}" -- "$f" 2>/dev/null
+    # 1 is "no key here", unless there was no file to read.
+    if [ "$?" -gt 1 ] || [ ! -r "$f" ]; then
+      printf '%s: UNREADABLE, so not searched\n' "$f"
+    fi
   done
 }
 
@@ -77,7 +81,8 @@ else
   if [ -n "$hits" ]; then
     printf '%s\n' "$hits" | sed "s|^$root/||; s/^/  /"
     echo
-    echo "  Each line above names a LaTeX Lab testphase key outside $owner."
+    echo "  Each line above names a LaTeX Lab testphase key outside $owner,"
+    echo "  or a Work file that could not be read."
     echo "  Reach it through the wrapper there instead; see ARCHITECTURE.md,"
     echo "  \"Testphase interfaces stay behind one wrapper\"."
     fail=1
@@ -102,6 +107,7 @@ control "1 owner, no exemption"     hit  "$root/$owner" 1
 control "2 key set in code"         hit  "$here/fixtures/testphasefixture-code.cls"
 control "3 key named in a comment"  hit  "$here/fixtures/testphasefixture-comment.cls"
 control "4 stable tagpdf API only"  none "$here/fixtures/testphasefixture-clean.cls"
+control "5 a file that is not there" hit "$here/fixtures/testphasefixture-missing.cls"
 
 echo
 if [ "$fail" -eq 0 ]; then

@@ -519,7 +519,7 @@ summaries_agree() {
     want="$(canonical_values "$file" "$key")"
     if [ -z "$want" ]; then
       printf '  %-28s %-10s %s\n' "$name" "$key" "UNKNOWN OPTION NAMED"
-      printf '    -> the unknown-option message summarises an option this file does not declare\n'
+      printf '    -> the unknown-option message summarizes an option this file does not declare\n'
       bad=1
     elif [ "$values" != "$want" ]; then
       printf '  %-28s %-10s %s\n' "$name" "$key" "SUMMARY DIFFERS"
@@ -538,7 +538,7 @@ EOF
       *" $key "*) ;;
       *)
         printf '  %-28s %-10s %s\n' "$name" "$key" "NOT LISTED"
-        printf '    -> the unknown-option message does not summarise this option\n'
+        printf '    -> the unknown-option message does not summarize this option\n'
         bad=1
         ;;
     esac
@@ -583,14 +583,14 @@ done
 
 echo
 echo "== help text: unknown-option summaries =="
-summarised=0
+summarized=0
 for file in "$root"/*.cls "$root"/*.sty; do
   [ -f "$file" ] || continue
   [ -n "$(msg_text "$file" unknown-option 4)" ] || continue
-  summarised=$((summarised + 1))
+  summarized=$((summarized + 1))
   summaries_agree "$file" || fail=1
 done
-if [ "$summarised" -eq 0 ]; then
+if [ "$summarized" -eq 0 ]; then
   echo "  NO unknown-option MESSAGES FOUND — the lint is not matching anything"
   fail=1
 fi
@@ -599,8 +599,10 @@ fi
 # missing half -- or started rejecting a complete option -- fails here.
 echo
 echo "== fixtures (the lint's own failure modes) =="
+# self_check <fixture> <expected verdict> [<mode> [<key>]] -- with a key, only
+# that key's line may carry the verdict, and every other option must be OK.
 self_check() {
-  local fixture="$1" expected="$2" out rc
+  local fixture="$1" expected="$2" key="${4:-}" out rc
   if [ "${3:-}" = "parity" ]; then
     out="$(gen_home="$fixtures/lintfixture-generator.sty"
       parity_check size "$fixtures/$fixture")"
@@ -636,7 +638,19 @@ self_check() {
     # a report about the lint's message.
     text_contains "$out" "$expected"
     case "$?" in
-      0) echo "  $fixture rejected as intended ($expected)" ;;
+      0)
+        if [ -n "$key" ] && ! printf '%s\n' "$out" | awk -v k="$key" -v v="$expected" '
+             /^    ->/ { next }
+             $2 == k   { if (index($0, v)) hit = 1; next }
+             NF        { if ($3 == "OK") ok = 1; else other = 1 }
+             END       { exit !(hit && ok && !other) }'; then
+          echo "  $fixture DID NOT SINGLE OUT '$key':"
+          printf '%s\n' "$out" | sed 's/^/    /'
+          fail=1
+        else
+          echo "  $fixture rejected as intended ($expected${key:+, $key only})"
+        fi
+        ;;
       1)
         echo "  $fixture FAILED for the wrong reason: expected '$expected', got:"
         printf '%s\n' "$out" | sed 's/^/    /'
@@ -653,10 +667,10 @@ self_check() {
 }
 
 self_check lintfixture-complete.sty        "OK"
-self_check lintfixture-no-handler.sty      "MISSING HANDLER"
-self_check lintfixture-no-message.sty      "MISSING MESSAGE"
-self_check lintfixture-wrong-module.sty    "WRONG MODULE"
-self_check lintfixture-wrong-target.sty    "WRONG TARGET"
+self_check lintfixture-no-handler.sty      "MISSING HANDLER" option margin
+self_check lintfixture-no-message.sty      "MISSING MESSAGE" option margin
+self_check lintfixture-wrong-module.sty    "WRONG MODULE" option margin
+self_check lintfixture-wrong-target.sty    "WRONG TARGET" option margin
 self_check lintfixture-generator.sty               "OK"
 self_check lintfixture-template-wrong-module.sty   "WRONG MODULE"
 self_check lintfixture-call-ok.sty                 "OK"

@@ -296,8 +296,10 @@ printf '\n== control 7: no runner still asks the two-state question ==\n'
 #
 # The scan is awk rather than grep because that "comment block immediately
 # above" relationship is not something a line-at-a-time filter can see.
-offenders="$(
-  cd "$root" && awk '
+# two_state_guards <file>...: `file:line:text' for every unmarked guard. Control
+# 8 runs it too.
+two_state_guards() {
+  awk '
     FNR == 1 { shield = 0 }
     /^[[:space:]]*#/ {
       if ($0 ~ /guard-ok:[[:space:]]*[A-Za-z]/) shield = 1
@@ -310,8 +312,12 @@ offenders="$(
           && $0 !~ /guard-ok:[[:space:]]*[A-Za-z]/)
         printf "%s:%d:%s\n", FILENAME, FNR, $0
     }
-  ' tests/*/run.sh tests/*/run-*.sh tests/lib/*.sh tests/check-parallel.sh \
-      2>/dev/null \
+  ' "$@"
+}
+offenders="$(
+  cd "$root" \
+    && two_state_guards tests/*/run.sh tests/*/run-*.sh tests/lib/*.sh \
+         tests/check-parallel.sh 2>/dev/null \
     | grep -v '^tests/lint/run-text-guards\.sh:'
 )"
 # This script is the one blanket exemption, and it is not a carve-out for
@@ -346,20 +352,8 @@ reasoned="$(printf '%s\n' "$x" | grep -c .)"
 
 far="$(printf '%s\n' "$x" | grep -c .)"
 PROBE
-probe_out="$(awk '
-  FNR == 1 { shield = 0 }
-  /^[[:space:]]*#/ {
-    if ($0 ~ /guard-ok:[[:space:]]*[A-Za-z]/) shield = 1
-    next
-  }
-  /^[[:space:]]*$/ { shield = 0; next }
-  {
-    if ($0 ~ /\|[[:space:]]*grep[[:space:]]+-[A-Za-z]*[qc]/ \
-        && shield == 0 \
-        && $0 !~ /guard-ok:[[:space:]]*[A-Za-z]/)
-      printf "%d\n", FNR
-  }
-' "$marker_probe" | tr '\n' ' ')"
+probe_out="$(cd "$scratch_dir" && two_state_guards guard-ok-probe.sh \
+  | cut -d: -f2 | tr '\n' ' ')"
 if [ "$probe_out" = "2 7 " ]; then
   printf '  ok: a bare marker shields nothing, and a reason shields one block\n'
 else

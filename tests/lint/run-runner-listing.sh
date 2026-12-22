@@ -53,7 +53,7 @@ dry_run() {
 # per line. A word is a run of the characters a path here can hold.
 unlisted() {
   local dir="$1" text="$2" f names=""
-  for f in "$dir"/run-*.sh; do
+  for f in "$dir"/run.sh "$dir"/run-*.sh; do
     [ -e "$f" ] || continue
     names="$names${f##*/}
 "
@@ -71,21 +71,21 @@ unlisted() {
 # count <runner dir> -- how many run-*.sh the directory holds.
 count() {
   local f n=0
-  for f in "$1"/run-*.sh; do [ -e "$f" ] && n=$((n + 1)); done
+  for f in "$1"/run.sh "$1"/run-*.sh; do [ -e "$f" ] && n=$((n + 1)); done
   printf '%s\n' "$n"
 }
 
 text="$(dry_run)"
 status=$?
 
-echo "== ASSERTION: make check-serial runs every tests/lint/run-*.sh =="
+echo "== ASSERTION: make check-serial runs tests/lint/run.sh and every run-*.sh =="
 found="$(count "$here")"
 if [ "$status" -ne 0 ]; then
   printf '%s\n' "$text" | sed 's/^/  /'
   echo "  FAIL: \`make -n check-serial' exited $status, so nothing was compared."
   fail=1
 elif [ "$found" -eq 0 ]; then
-  echo "  FAIL: no tests/lint/run-*.sh was found, so nothing was compared."
+  echo "  FAIL: no lint runner was found in tests/lint, so nothing was compared."
   fail=1
 else
   missing="$(unlisted "$here" "$text")"
@@ -94,7 +94,7 @@ else
     echo
     echo "  No target that \`make check' runs calls the runner(s) above. Add each"
     echo "  to LINTS in the Makefile, or to the target that owns it if it"
-    echo "  needs more than bash, awk, and make."
+    echo "  needs TeX."
     fail=1
   else
     echo "  none missing ($found runners)"
@@ -121,25 +121,31 @@ control() { # <label> <expected output> <got>
 # The controls start from the runners the real dry run does list, so a runner
 # the assertion above reports does not turn a control red as well.
 mkdir -p "$scratch/listed" "$scratch/planted" "$scratch/empty"
-for f in "$here"/run-*.sh; do
+sample=""
+for f in "$here"/run.sh "$here"/run-*.sh; do
   case "
 ${missing:-}
 " in
     *"
 ${f##*/}
 "*) ;;
-    *) : > "$scratch/listed/${f##*/}"; : > "$scratch/planted/${f##*/}" ;;
+    *)
+      : > "$scratch/listed/${f##*/}"; : > "$scratch/planted/${f##*/}"
+      case "${f##*/}" in run-*) [ -n "$sample" ] || sample="${f##*/}" ;; esac
+      ;;
   esac
 done
 : > "$scratch/planted/run-planted-control.sh"
 control "1 planted runner, real dry run" run-planted-control.sh \
   "$(unlisted "$scratch/planted" "$text")"
 
-control "2 one runner deleted from the dry run" run-section-sign.sh \
-  "$(unlisted "$scratch/listed" "$(printf '%s' "$text" | sed 's#tests/lint/run-section-sign\.sh##g')")"
+control "2 one runner deleted from the dry run" "$sample" \
+  "$(unlisted "$scratch/listed" "$(printf '%s' "$text" | sed "s#tests/lint/$sample##g")")"
+control "2 run.sh deleted from the dry run" run.sh \
+  "$(unlisted "$scratch/listed" "$(printf '%s' "$text" | sed 's#tests/lint/run\.sh##g')")"
 
-control "3 runner named only as a prefix" run-section-sign.sh \
-  "$(unlisted "$scratch/listed" "$(printf '%s' "$text" | sed 's#tests/lint/run-section-sign\.sh#&.orig#g')")"
+control "3 runner named only as a prefix" "$sample" \
+  "$(unlisted "$scratch/listed" "$(printf '%s' "$text" | sed "s#tests/lint/$sample#&.orig#g")")"
 
 control "4 empty runner directory, count" 0 "$(count "$scratch/empty")"
 

@@ -28,14 +28,14 @@ runner="$root/tests/smoke/run.sh"
 scratch="$root/build/lint/smoke-verdicts"
 rm -rf "$scratch"
 mkdir -p "$scratch/tests/smoke" "$scratch/tests/lib" || exit 2
-cp "$root/tests/lib/text.sh" "$root/tests/lib/fanout.sh" "$scratch/tests/lib/" || exit 2
+cp "$root"/tests/lib/*.sh "$scratch/tests/lib/" || exit 2
 
 fail=0
 arms=0
 
 # One planted entry per arm. Each basename is selected alone by its own filter,
 # so the runner's verdict line is about that entry and nothing else.
-while IFS= read -r planted; do
+while IFS='	' read -r want planted; do
   [ -n "$planted" ] || continue
   arms=$(( arms + 1 ))
   base="${planted%% *}"
@@ -55,20 +55,22 @@ while IFS= read -r planted; do
   rc=$?
   problems=""
   [ "$rc" -ne 0 ] || problems="$problems exit-0"
-  case "$output" in *"UNKNOWN VERDICT"*) ;; *) problems="$problems no-UNKNOWN-VERDICT" ;; esac
+  case "$output" in *"$want"*) ;; *) problems="$problems no-${want// /-}" ;; esac
   case "$output" in *"\"$planted\""*) ;; *) problems="$problems entry-not-named" ;; esac
   if [ -z "$problems" ]; then
-    echo "  rejected by name (exit $rc): \"$planted\""
+    echo "  rejected by name (exit $rc, $want): \"$planted\""
   else
     echo "  NOT REJECTED: \"$planted\" (exit $rc;$problems)"
     printf '%s\n' "$output" | sed 's/^/    | /'
     fail=1
   fi
 done <<'EOF'
-verdictcontrol-capital Pass
-verdictcontrol-spaced pass needle
-verdictcontrol-unknown fail-twice|needle
-verdictcontrol-bare
+UNKNOWN VERDICT	verdictcontrol-capital Pass
+UNKNOWN VERDICT	verdictcontrol-spaced pass needle
+UNKNOWN VERDICT	verdictcontrol-unknown fail-twice|needle
+UNKNOWN VERDICT	verdictcontrol-bare
+EMPTY NEEDLE	verdictcontrol-noneedle fail
+EMPTY NEEDLE	verdictcontrol-emptyneedle fail|
 EOF
 
 if [ "$arms" -eq 0 ]; then

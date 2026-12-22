@@ -81,9 +81,13 @@ cd "$root" || exit 1
 # The commit-msg hook is shell too, and runs on every commit, but it has no
 # `.sh` suffix for `find` to match, so it is named here (#745).
 fail=0
-if { find tests -name '*.sh' -print0; printf '%s\0' .githooks/commit-msg; } \
+scripts="$(find tests -name '*.sh')"
+if [ -z "$scripts" ]; then
+  echo "  NO SCRIPT FOUND under tests/, so the harness was not checked"
+  fail=1
+elif printf '%s\n' "$scripts" .githooks/commit-msg | tr '\n' '\0' \
      | xargs -0 shellcheck -x -S warning; then
-  echo "  no findings"
+  echo "  no findings in $(printf '%s\n' "$scripts" | wc -l | tr -d ' ') scripts and the hook"
 else
   fail=1
 fi
