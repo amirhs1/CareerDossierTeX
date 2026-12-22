@@ -1,58 +1,27 @@
 #!/usr/bin/env bash
-# run-manual-examples.sh — the manual's published templates are all compiled
-# (#458)
+# run-manual-examples.sh — the manual's complete examples are compiled (#458)
 #
-# `doc/careerdossier.tex' "Complete examples" publishes complete documents a
-# reader is expected to copy. A published template is a promise that the code in
-# it runs, and the only thing that keeps that promise is a fixture holding that
-# exact text and compiling it.
-#
-# WHAT IT ASSERTS
-#
-# The chapter's complete documents and `tests/smoke/manual-example-*.tex' are in
-# **bijection**:
+# `doc/careerdossier.tex`, "Complete examples", publishes complete documents for
+# a reader to copy. Each must be the text of a fixture that the smoke suite
+# compiles. This asserts that the chapter's complete documents and the bodies of
+# `tests/smoke/manual-example-*.tex` are in bijection:
 #
 #   1. every complete document in the chapter equals exactly one fixture body;
 #   2. every fixture body equals exactly one complete document;
 #   3. the two sets therefore have the same size.
 #
-# A block counts as a complete document when it declares a class *and* opens a
-# document environment. Fragments illustrating one command are neither and are
-# out of scope -- they cannot be compiled as they stand.
+# A block counts as a complete document when it declares a class and opens a
+# document environment; a fragment that illustrates one command is out of scope.
+# Matching is by exact text, not by name or order, so renaming a fixture or
+# reordering the chapter breaks nothing.
 #
-# WHY A SET ASSERTION, AND WHY HERE
-#
-# #252 and #450 each guard one published template, and each names its block by
-# content -- right when a document publishes one. #450 found this chapter
-# uncovered *because* of that shape: the #252 control names the block containing
-# \CDossierHeaderBegin, so the seven documents here were matched by nothing, and
-# nothing said so. An example no selector names reads exactly like an example
-# that does not exist. Seven more hand-kept selectors would reproduce the defect
-# the moment an eighth example is added, so this asserts the sets correspond
-# instead: a new example without a fixture fails here.
-#
-# It lives in `lint' rather than in the smoke runner for two reasons. It is a
-# claim about text, and needs no TeX -- so it belongs in the sub-second lint slot
-# and on the TeX-free CI lint runner, where it reports drift before any compile
-# is paid for. And it is owned by no single fixture, which
-# `tests/lint/run-fixture-filter.sh' correctly refuses to let a smoke *unit* be:
-# a dispatched unit must be named for a listed fixture, and this one would be
-# named for seven. The per-fixture compiles stay in smoke, where they belong.
-#
-# Matching is by exact text rather than by name or order, so renaming a fixture,
-# reordering the chapter, or rewording the prose between blocks breaks nothing.
-#
-# Requirements: bash, awk, and cmp. Run from anywhere. Portability, as in the
-# sibling lints: local `grep' is ugrep and CI's is GNU, local `awk' is
-# one-true-awk and CI's is gawk or mawk, so all parsing is awk with POSIX
-# regexes. Run under bash, not zsh -- zsh does not word-split unquoted
-# expansions.
+# Requirements: bash, awk, and cmp. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 
-# Output guards that answer "could not check" apart from "absent" (#398).
+# Output guards that answer "could not check" apart from "absent".
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 
@@ -83,8 +52,7 @@ extract_blocks() {
   ' "$1"
 }
 
-# A fixture's body is everything from its first \documentclass on; the lines
-# above it are the header comment explaining what the file is for.
+# A fixture's body is everything from its first \documentclass on.
 fixture_body() {
   awk '/^\\documentclass/ { p = 1 } p' "$1"
 }
@@ -110,10 +78,8 @@ check_tree() {
   done
   n_fixtures="${#fixtures[@]}"
 
-  # Zero blocks is a failure, not a pass over an empty set: a chapter this
-  # cannot find an example in reads exactly like a chapter that stopped
-  # publishing one. That is #398's shape, and the sibling smoke controls refuse
-  # it for the same reason.
+  # Zero blocks is a failure: a chapter this cannot find an example in looks like
+  # one that publishes none.
   if [ "$n_blocks" -eq 0 ]; then
     echo "  NO COMPLETE DOCUMENT FOUND in \"Complete examples\";"
     echo "    the shape this reads has changed, so nothing was compared"
@@ -144,8 +110,7 @@ check_tree() {
   done
 
   # Anything still unclaimed is a published example no fixture holds. The count
-  # check above usually catches this first; this names *which*, which is what a
-  # reader needs in order to act.
+  # check above usually catches this first; this names which.
   for b in "$blocks"/block-*.tex; do
     [ -e "$b" ] || continue
     echo "  UNCOVERED: a published example that no fixture holds, opening:"
@@ -162,17 +127,16 @@ check_tree "$manual" "$smoke" tree || fail=1
 echo
 
 # ---------------------------------------------------------------------------
-# The lint's own failure modes, so a lint that had stopped detecting anything
-# fails here rather than passing everything. Each fixture pairs a manual with a
-# fixture directory and states the verdict it must produce.
+# Controls. Each pairs a manual with a fixture directory and states the verdict
+# it must produce.
 # ---------------------------------------------------------------------------
 echo "== fixtures (the lint's own failure modes) =="
 fx="$root/build/manual-examples-selftest"
 rm -rf "$fx"
 mkdir -p "$fx" || { echo "cannot create $fx" >&2; exit 2; }
 
-# A minimal manual carrying two complete documents and one fragment. The
-# fragment is the control for rule 3: it must not be counted.
+# A minimal manual carrying two complete documents and one fragment, which must
+# not be counted as a complete document.
 make_manual() {
   cat > "$1" <<'MANUAL'
 \section{Complete examples}
@@ -237,7 +201,7 @@ make_fixture "$fx/ok/manual-example-one.tex" "$one"
 make_fixture "$fx/ok/manual-example-two.tex" "$two"
 expect pass complete-set "$fx/manual.tex" "$fx/ok" "2 published examples, 2 fixtures"
 
-# 2. An example published with no fixture: the #458 defect itself.
+# 2. An example published with no fixture.
 mkdir -p "$fx/missing"
 make_fixture "$fx/missing/manual-example-one.tex" "$one"
 expect fail example-without-fixture "$fx/manual.tex" "$fx/missing" \
@@ -261,7 +225,7 @@ expect fail drifted-text "$fx/manual.tex" "$fx/drift" \
   "DRIFTED: manual-example-one.tex matches 0" "UNCOVERED"
 
 # 5. A manual whose chapter this cannot find: must fail, never pass over an
-#    empty set (#398).
+#    empty set.
 sed 's/^\\section{Complete examples}$/\\section{Worked examples}/' \
   "$fx/manual.tex" > "$fx/manual-renamed.tex"
 expect fail chapter-not-found "$fx/manual-renamed.tex" "$fx/ok" \

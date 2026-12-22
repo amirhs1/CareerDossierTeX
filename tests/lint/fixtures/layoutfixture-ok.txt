@@ -10,7 +10,7 @@ manifest.txt                  defines the Work
 careerdossier-base.sty        shared profile metadata
 
 Distributed with the Work
-LICENSE                       the licence text
+LICENSE                       the license text
 README.md                     overview
 doc/careerdossier.tex         the user manual, described
                               across two lines

@@ -1,7 +1,7 @@
 # Pointer fixture target
 
-A target for the prose-pointer fixtures. Two headings, one of which the
-`pointerfixture-second-name.md` fixture deliberately does not name correctly.
+The file the other prose-pointer fixtures cite. It has two headings below this
+one; a fixture that needs a missing name cites one that is not here.
 
 ## Verification
 

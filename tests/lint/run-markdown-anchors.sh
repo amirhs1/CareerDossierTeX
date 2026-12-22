@@ -1,62 +1,25 @@
 #!/usr/bin/env bash
 # run-markdown-anchors.sh — every Markdown anchor link resolves (#407)
 #
-# The documentation set navigates by cross-document links, and #259 made that
-# load-bearing: the API and migration notes, then Markdown files, pointed at
-# `ARCHITECTURE.md` for mechanisms they used to restate. A pointer that
-# resolves to nothing is worse than the duplication it replaced — the reader
-# lands at the top of a 2,200-line file with no derivation in sight.
-#
-# That failure was already in the tree when this was written, and had been since
-# `v0.8.0` shipped. `CHANGELOG.md` linked three times to the
-# migration notes' anchor `#080---unreleased`; the heading had become
-# `## [0.8.0] - 2026-08-12`, whose anchor is `#080---2026-08-12`. The release
-# renamed the heading, as a release must, and left three links behind. Nothing
-# looked, so nothing said. Same shape as #400: a hand-maintained index of
-# another file's headings with no assertion that it resolves.
-#
-# WHAT IT ASSERTS
-#
 # For every `](TARGET.md#anchor)` and every same-file `](#anchor)` in a tracked
-# Markdown file, outside fenced code:
+# Markdown file, outside fenced code and inline code, this asserts:
 #
 #   1. TARGET.md exists, resolved relative to the linking file's directory;
 #   2. `anchor` is the anchor of some heading in TARGET.md.
 #
-# THE ANCHOR DERIVATION, AND WHY THIS ONE
+# GitHub derives an anchor by lowercasing the heading, dropping everything that
+# is not a letter, digit, space, hyphen, or underscore, and turning each space
+# into a hyphen. The derivation here removes ASCII punctuation by name, plus the
+# two non-ASCII marks the headings in this repository use, the em dash and the
+# rightwards arrow, and keeps every other byte, so accented letters survive. A
+# heading that uses other punctuation is reported as missing: the fix is to
+# teach the derivation, not to delete the check.
 #
-# GitHub lowercases the heading text, drops everything that is not a letter,
-# digit, space, hyphen, or underscore, and turns spaces into hyphens. The
-# derivation here is that rule, with one deliberate narrowing: it strips ASCII
-# punctuation by name, plus the two non-ASCII punctuation marks the headings in
-# this repository actually contain (em dash and rightwards arrow), and keeps
-# every other byte. That keeps accented letters — `## Dvořák profile` is
-# `#dvořák-profile`, and a whitelist of `[a-z0-9 _-]` would have made it
-# `#dvok-profile` and reported a working link as broken. Enumerated, not
-# assumed: the only non-ASCII characters in any heading in the tree are `á`,
-# `ř`, `—`, and `→`.
-#
-# It is therefore not a general GitHub-compatible implementation and does not
-# claim to be. It is good enough for the headings this repository writes, and
-# the refutation is cheap and was run: against the tree as it stood it reported
-# exactly the three known-broken `CHANGELOG.md` links and nothing else. If a
-# heading ever uses punctuation this does not know, the lint reports a present
-# anchor as missing — the #398 failure mode — and the fix is to teach the
-# derivation, not to delete the check.
-#
-# Duplicate headings are not modelled. GitHub disambiguates repeats by appending
-# `-1`, `-2`; no tracked file has two headings with the same text, so this
-# reports that condition rather than guessing at it.
-#
-# It compiles nothing and reads Markdown, so it lives in the sub-second `lint`
-# slot beside the option lint and the prose-pointer lint, and runs on the
-# TeX-free CI lint runner.
+# Duplicate headings are not detected. GitHub appends `-1`, `-2` to the anchors
+# of repeats, and this lint would report a link to one as unresolved.
 #
 # Requirements: bash, awk, and git (for the tracked-file list). Run from
-# anywhere. Portability: local `grep` is ugrep and CI's is GNU, local `awk` is
-# the one-true-awk and CI's is gawk or mawk, so all parsing is awk and the
-# regexes stay POSIX. It must run under bash, not zsh — zsh does not word-split
-# unquoted expansions.
+# anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -64,15 +27,13 @@ root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures"
 fail=0
 
-# Output guards that answer "could not check" apart from "absent" (#398).
+# Output guards that answer "could not check" apart from "absent".
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 
 # ---------------------------------------------------------------------------
-# One self-contained awk program: it scans the files it is given for links, and
-# loads each link target's anchors on demand with getline. No temp files — the
-# other lints here use none either, and mktemp is not writable under the
-# repository's Bash sandbox.
+# One awk program: it scans the files it is given for links, and loads each link
+# target's anchors on demand with getline.
 #
 # Emits `UNRESOLVED <file>:<line> <link> <why>` per failure and `CHECKED <n>`
 # once. Exit 1 if any link was unresolved.
@@ -84,22 +45,19 @@ function anchor(h,   s) {
   # pass because a byte-wise class cannot name them.
   gsub(/—/, "", s)
   gsub(/→/, "", s)
-  # ASCII punctuation, by blacklist. A whitelist would eat `ř`; see the header.
+  # ASCII punctuation, by name: a whitelist would drop accented letters.
   gsub(/[][!"#$%&'"'"'()*+,.\/:;<=>?@^`{|}~\\]/, "", s)
   sub(/^ +/, "", s); sub(/ +$/, "", s)
-  # One hyphen per space, NOT per run of spaces. Removing a `—` or a `→` leaves
-  # the spaces that flanked it, and GitHub turns both into hyphens: `XeLaTeX →
-  # LuaLaTeX` is `xelatex--lualatex`. A `gsub(/ +/, "-")` here collapsed those
-  # to one and reported two working links in the migration notes as broken — the
-  # #398 failure mode this lint's own header warns about, caught by running it
-  # against the tree before trusting it.
+  # One hyphen per space, not per run of spaces. Removing a dash or an arrow
+  # leaves the spaces that flanked it, and GitHub turns both into hyphens:
+  # `XeLaTeX → LuaLaTeX` is `xelatex--lualatex`.
   gsub(/ /, "-", s)
   return s
 }
 
-# Load one target file's anchors. Sets loaded[path] to 1 if it was readable,
-# and -1 if it was not, so a missing file is distinguished from one with no
-# headings rather than the two reading alike (#398).
+# Load the anchors of one target file. Sets loaded[path] to 1 if it was readable
+# and -1 if it was not, so a missing file is told apart from one with no
+# headings.
 function load(path,   line, h, fence, n) {
   if (path in loaded) return loaded[path]
   fence = 0; n = 0
@@ -134,12 +92,8 @@ FNR == 1 { fence = 0 }
 fence { next }
 {
   rest = $0
-  # Inline code spans are examples, not pointers — the same reason fenced blocks
-  # are skipped above. Documenting this lint in `tests/README.md` and
-  # `CHANGELOG.md` meant writing `](TARGET.md#anchor)` in prose, and without
-  # this the lint failed on its own documentation. Link *text* may contain a
-  # span; deleting it leaves the `](target)` half intact, which is all that is
-  # matched below.
+  # Inline code spans are examples, not links. Link text may contain a span;
+  # deleting it leaves the `](target)` half, which is all that is matched below.
   gsub(/`[^`]*`/, " ", rest)
   while (match(rest, /\]\([^()#]*#[^()]+\)/)) {
     seg = substr(rest, RSTART + 2, RLENGTH - 3)   # strip "](" and ")"
@@ -169,8 +123,8 @@ fence { next }
   }
 }
 END {
-  # Report how much was actually inspected, so "nothing matched" cannot read as
-  # a pass (#398's lesson, applied to the scan rather than to a guard).
+  # Report how much was inspected, so that "nothing matched" cannot read as a
+  # pass.
   printf "CHECKED\t%d\n", checked
   exit bad ? 1 : 0
 }
@@ -186,9 +140,8 @@ check_files() {
 
 echo "== every Markdown anchor link in the tree resolves =="
 
-# --cached keeps the tracked files and --others adds the untracked ones, so a
-# new file is checked before `git add`; without --cached the list would hold
-# untracked files only (#745).
+# --others adds the untracked files, so a new file is checked before `git add`;
+# without --cached the list would hold only those.
 tracked=()
 while IFS= read -r f; do
   case "$f" in
@@ -254,8 +207,7 @@ self_check() {
     fail=1
     return
   fi
-  # Read three states, not two (#398). A check that could not run is not a
-  # report about the lint's message.
+  # A check that could not run is not a report about the lint's message.
   text_contains "$out" "$expected"
   case "$?" in
     0) echo "  $fixture rejected as intended ($expected)" ;;

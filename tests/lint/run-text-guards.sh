@@ -1,26 +1,17 @@
 #!/usr/bin/env bash
-# run-text-guards.sh — the committed negative controls for tests/lib/text.sh.
+# run-text-guards.sh — controls for tests/lib/text.sh (#398)
 #
-# The runners assert on extracted text through a predicate that must
-# answer three things apart: present, absent, and *could not be checked* (#398). The
-# defect was a predicate that answered two, so a check that could not run was
-# reported as a verdict — as "text missing" in the plain branches, and, in the
-# inverted `medium=screen` branches, as a pass.
+# The runners assert on extracted text through predicates that must tell three
+# answers apart: present, absent, and could not be checked. A predicate with only
+# two would report a check that could not run as "text missing", or, in an
+# inverted `medium=screen` branch, as a pass.
 #
-# Every control below drives tests/lib/text.sh over synthetic text. Nothing is
-# compiled, so this runs in the sub-second `lint` slot and on the TeX-free CI
-# lint runner, next to `tests/check-parallel.sh --self-test`.
+# Every control drives tests/lib/text.sh over synthetic text. Control 1 empties
+# PATH, the one state in which `printf | grep -Fq` certainly cannot perform its
+# check: the old spelling then reports the text as missing, and the new one
+# must not. Controls 7 and 8 keep the old spelling out of the runners.
 #
-# Control 1 is the load-bearing one and deserves its reasoning up front. #398
-# could not reproduce the failure in isolation: three candidate mechanisms were
-# tested over 2000, 640, and 7200 trials and none fired. What *was* established
-# is narrower and is what control 1 pins — the check could not run, and the
-# guard produced a verdict anyway. Emptying PATH puts a guard into exactly that
-# state deterministically, in the one way that needs no load at all: with no
-# external command reachable, the old `printf | grep -Fq` form cannot perform
-# its check, and reports the text it was handed as missing. So the control does
-# not simulate a presumed cause. It reproduces the established symptom, and it
-# fails against the old spelling and passes against the new one.
+# Requirements: bash, awk, and grep. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -33,18 +24,16 @@ rm -rf "$scratch_dir"
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 
-# The text every control below asks about: the real page-two capture from the
-# fixture #398 reported, trimmed to the lines that matter.
+# The text the controls ask about: a real page-two capture, trimmed.
 present_text="Ada Lovelace – Cover Letter
 Page 2 of 2
 …continued from the previous page."
 
 label="Cover Letter"
 
-# The two runner-shaped wrappers, in the two polarities every runner uses. They
-# are defined here rather than imported because each runner spells its own
-# failure sink differently; what is shared, and what is under test, is that both
-# polarities treat 2 as a failure of their own rather than as a verdict.
+# The two runner-shaped wrappers, in the two polarities every runner uses. Each
+# runner spells its own failure sink; what is under test is that both polarities
+# treat 2 as a failure of their own.
 probe_require() { # <text> <needle> <message>
   text_contains "$1" "$2"
   case "$?" in
@@ -65,8 +54,8 @@ probe_forbid() { # <text> <needle> <message>
 
 printf '== control 1: a check that cannot run must not produce a verdict ==\n'
 # The old spelling and the new one, over the same present text, in a shell where
-# no external program can be reached. `printf` is a bash builtin and still runs;
-# `grep` is not and cannot. That is a check that could not be performed.
+# no external program can be reached: `printf` is a builtin and still runs, and
+# `grep` cannot.
 
 # Resolved before PATH is emptied, since the assignment below also governs the
 # lookup of the command it prefixes.
@@ -115,13 +104,11 @@ else
 fi
 
 printf '\n== control 2: three states, not two ==\n'
-# Each predicate, over each of the three answers it owes. The unavailable case
-# is the one the old spelling had no room for.
+# Each predicate, over each of its three answers.
 unavailable="$CDTEXT_UNAVAILABLE"
 
-# <expected> <predicate> <text> <needle>. Each disagreement is named rather
-# than tallied anonymously, so a failure says which assertion disagreed and
-# what it answered. `expect_misses` is reset by the caller before each group.
+# <expected> <predicate> <text> <needle>. Each disagreement is named, with the
+# answer given. `expect_misses` is reset by the caller before each group.
 expect_misses=0
 expect_state() {
   local want="$1" pred="$2" text="$3" needle="$4" got
@@ -154,10 +141,9 @@ else
 fi
 
 printf '\n== control 3: an unperformable check fails BOTH polarities ==\n'
-# The acceptance criterion #398 states twice. The require half was the observed
-# symptom; the forbid half is the one that matters, because there a check that
-# could not run used to be indistinguishable from a clean fixture. Both must
-# fail, and both must say they could not run rather than name a verdict.
+# Both wrappers over text that could not be checked. The forbid half matters
+# most: there, a check that could not run would read as a clean fixture. Both
+# must fail, and both must say they could not run.
 req_out="$(probe_require "$unavailable" "$label" 'running header on page 2')"
 req_rc="$?"
 fbd_out="$(probe_forbid "$unavailable" "$label" 'screen running header on page 2')"
@@ -195,9 +181,8 @@ else
 fi
 
 printf '\n== control 4: the needle is matched literally, and is never empty ==\n'
-# `case` patterns are globs. The quoting that keeps a needle literal is invisible
-# and one edit from being lost, and this repository's needles include
-# `ORCID: 0000-0002-1825-0097` and `scholar.google.com/citations?user=...`.
+# `case` patterns are globs, and the quoting that keeps a needle literal is
+# invisible. The needles here include `scholar.google.com/citations?user=...`.
 expect_misses=0
 expect_state 0 text_contains 'a literal [abc] here' '[abc]'
 expect_state 1 text_contains 'a literal b here' '[abc]'
@@ -216,9 +201,8 @@ else
 fi
 
 printf '\n== control 5: an extraction that could not run marks itself unavailable ==\n'
-# The other end of the same contract. A capture writes into an ordinary variable
-# through `$(...)`, which discards exit status, so the failure has to survive in
-# the value or it does not survive at all.
+# A capture writes into an ordinary variable through `$(...)`, which discards
+# exit status, so the failure has to survive in the value.
 c5_fail=0
 missing_pdf="$(text_extract "$root/tests/lint/no-such-file-anywhere.pdf")"
 text_is_unavailable "$missing_pdf" || c5_fail=1
@@ -234,11 +218,9 @@ else
 fi
 
 printf '\n== control 6: a count answers three states too ==\n'
-# The hollow pass arriving as arithmetic. `grep -Fc` over text that was never
-# extracted answers 0, and 0 is the *passing* value for every count comparison
-# in this harness — `-ne 0` for the page-one label count, `-eq 1` for the
-# orphaned bullet. So a count owes the same third state a predicate does, and
-# the unavailable case is the one that used to read as a clean page.
+# Counts. `grep -Fc` over text that was never extracted answers 0, which is the
+# passing value for a count comparison, so a count owes the same third state as
+# a predicate.
 c6_fail=0
 counted="$(text_count_lines "$present_text" "Cover Letter")"
 [ "$?" -eq 0 ] && [ "$counted" = "1" ] || c6_fail=1
@@ -266,37 +248,19 @@ else
 fi
 
 printf '\n== control 7: no runner still asks the two-state question ==\n'
-# The ratchet. Everything above is about the predicate being right; this is about
-# it being the one the runners use. A single reintroduced `... | grep -q` is one
-# more guard that cannot tell a failed check from a verdict, and no run would
-# report it — the suite would go on passing, which is how the shape survived
-# this long.
+# The ratchet: no runner or shared library may use the old spelling, `... |
+# grep -q` or `... | grep -c`. It scans every such script, not a list of known
+# sites, so a new runner is covered.
 #
-# Scoped to the runners and the shared libraries, which is every script that
-# asserts on captured text. It is deliberately not scoped to a list of known
-# sites: a new runner with the old shape is exactly what this must catch.
-#
-# `-q` and `-c` both, because a count needs this more than a boolean does. A
-# guard reading `grep -Fc … || true` over text it never extracted gets 0, and 0
-# is the passing value for every such comparison here — the same hollow pass,
-# arriving as arithmetic. Two sites shipped that way and are fixed alongside
-# this widening.
-#
-# Some counts are legitimately safe — a count that is only printed, or one
-# compared against an independently derived expected value, cannot turn "could
-# not check" into a pass. Those say so at the site with a
+# A count that is only printed, or compared with an independently derived value,
+# cannot turn "could not check" into a pass. Such a line says so at its site with
 #
 #   # guard-ok: <reason>
 #
-# marker, rather than in an exemption list here, which would rot apart from the
-# code it describes. Two properties make the marker worth trusting: it must
-# carry a reason, so exempting a line costs an argument rather than a keyword;
-# and it shields only the contiguous run of code lines that follows it, ending
-# at the first blank line, so it cannot silently spread down a file.
+# The marker must carry a reason, and it shields only the contiguous run of code
+# lines after it, ending at the first blank line.
 #
-# The scan is awk rather than grep because that "comment block immediately
-# above" relationship is not something a line-at-a-time filter can see.
-# two_state_guards <file>...: `file:line:text' for every unmarked guard. Control
+# two_state_guards <file>...: `file:line:text` for every unmarked guard. Control
 # 8 runs it too.
 two_state_guards() {
   awk '
@@ -320,9 +284,8 @@ offenders="$(
          tests/check-parallel.sh 2>/dev/null \
     | grep -v '^tests/lint/run-text-guards\.sh:'
 )"
-# This script is the one blanket exemption, and it is not a carve-out for
-# convenience: control 1 above must hold the old spelling in order to
-# demonstrate that it fails. Nothing else here may.
+# This script is the one exemption: control 1 must hold the old spelling to show
+# that it fails.
 if [ -z "$offenders" ]; then
   printf '  ok: no unmarked `| grep -q` or `| grep -c` guard remains\n'
 else
@@ -337,10 +300,9 @@ else
 fi
 
 printf '\n== control 8: the guard-ok marker must cost an argument ==\n'
-# An exemption keyword with no reason is how a ratchet becomes a formality. The
-# scanner is re-run over a synthetic file carrying three shapes: a bare marker,
-# a marker with a reason, and an offence two blank-separated lines below a
-# marker. Only the middle one may be shielded.
+# The marker's own rules, over a synthetic file carrying three shapes: a bare
+# marker, a marker with a reason, and an offense separated by a blank line from
+# its marker. Only the middle one may be shielded.
 marker_probe="$scratch_dir/guard-ok-probe.sh"
 mkdir -p "$scratch_dir"
 cat > "$marker_probe" <<'PROBE'
@@ -365,27 +327,16 @@ else
 fi
 
 printf '\n== control 9: the code-point scan fires on genuinely bad text ==\n'
-# tests/extraction/run.sh asserts that extracted text carries no
-# U+FFFD and no Private Use Area code point (#514). That guard passes on every fixture
-# in the suite today — which is exactly what a guard that cannot fire at all
-# also does. So it is re-proved here against text known to be bad, on every run,
-# rather than trusted because the suite is green.
-#
-# The bad text is synthetic rather than a fixture. The route #509 observed —
-# `Z` + U+0327, a base-plus-mark pair with no precomposed form — does reach the
-# text layer as U+FFFD, but it also emits `Missing character`, which every
-# runner under tests/ treats as fatal. A fixture carrying the defect could not
-# compile, so the controlled form is the text, not the document.
-#
-# The bytes are written with printf rather than pasted as literals so that the
-# control cannot be silently defeated by an editor normalising the file, and so
-# that the code point under test is readable at the call site.
+# tests/extraction/run.sh asserts that extracted text carries no U+FFFD and no
+# Private Use Area code point. Every fixture passes that guard, so it is tested
+# here against text known to be bad. The bad text is synthetic because a
+# document that produces it also logs `Missing character`, which every runner
+# treats as fatal. The bytes are written with printf so that an editor cannot
+# normalize them away.
 c9_fail=0
 
-# The boundaries are the point: U+E000 and U+F8FF are the first and last PUA
-# code points and must fire, U+D7FF-adjacent and U+F900 sit just outside and
-# must not. An off-by-one in either direction is a guard that misses real
-# defects or fails correct output.
+# The boundaries: U+E000 and U+F8FF are the first and last PUA code points and
+# must fire; U+D7FF and U+F900 sit just outside and must not.
 c9_expect() { # <want-rc> <label> <text>
   text_bad_codepoints "$3" > /dev/null
   local got="$?"
@@ -404,8 +355,7 @@ c9_expect 1 'the text the suite ships' \
   "$(printf 'caf\303\251 \342\200\223 en dash, \342\200\231 quote, \342\200\242 bullet')"
 c9_expect 2 'an extraction that never ran' "$unavailable"
 
-# The report has to name where and what, or a failure says only that something
-# somewhere is wrong across a 22-fixture suite.
+# The report has to name where and what.
 c9_report="$(text_bad_codepoints "$(printf 'clean line\nbad \356\200\201 line\n')")"
 case "$c9_report" in
   *'line 2'*'U+E001'*) ;;

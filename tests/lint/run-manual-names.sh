@@ -1,66 +1,36 @@
 #!/usr/bin/env bash
 # run-manual-names.sh — the PDF manual's names and version (#263)
 #
-# The manual (doc/careerdossier.tex) became the authored reference for the
-# public interface when the Markdown API reference was reduced to a pointer. Two of that
-# issue's acceptance criteria are assertions about it rather than prose:
+# LaTeX typesets a manual that documents a misspelled or removed command without
+# complaint. This lint reads doc/careerdossier.tex as text and asserts four
+# things:
 #
-#   "Every public name documented in the manual exists in the source; no
-#    private name appears."
-#
-# Neither is checkable by compiling the manual: a manual documenting
-# \CDossierSubsectoin -- or still documenting a command deleted two releases
-# ago -- typesets perfectly and reads as authoritative. LaTeX never sees these
-# names as names; they are words in a document.
-#
-# So this lint reads the manual as text and asserts three things:
-#
-#   1. No private LaTeX3 name (`\__cdossier_...') appears. AGENTS.md
-#      ("Conventions a linter cannot express") requires private names to stay
-#      out of public documentation, as CONTRIBUTING.md "Coding conventions"
-#      does for contributors.
-#   2. Every public name the manual mentions -- `\CDossier...',
-#      `\MakeCDossier...', and the `CDossier...' environments -- appears in a
-#      file the manifest lists under "The Work". A name that appears nowhere in
-#      the Work is a typo or a command that has been removed. A removed name
-#      the upgrade section must still show is declared in
-#      manual-retired-names.txt and allowed only there.
+#   1. No private LaTeX3 name (`\__cdossier_...`) appears (`AGENTS.md`,
+#      "Conventions a linter cannot express").
+#   2. Every public name the manual mentions -- `\CDossier...`,
+#      `\MakeCDossier...`, and the `CDossier...` environments -- appears in a
+#      file the manifest lists under "The Work". A removed name the upgrade
+#      section must still show is declared in manual-retired-names.txt and
+#      allowed only there.
 #   3. The version and date the manual declares match the ones the Work
-#      declares, and so does README.md's "current release" block.
+#      declares, and so does README.md's "current release" block. The versions
+#      the upgrade section mentions are history and are not compared.
+#   4. Every public name the Work defines is documented in the manual.
 #
-# (3) is the folded-in half of a separate finding. Before this file,
-# run-version-declarations.sh checked the .sty/.cls declarations against
-# manifest.txt and nothing checked the *documentation*, which named the release
-# in two further places. The manual would have made that a third. Only these
-# two are checked, and deliberately: they are declarations, in a fixed shape,
-# of what release this is. The manual's upgrade section mentions many versions
-# and is narrative rather than a declaration, so a grep for a version string
-# there would match history and fail on nothing useful.
+# Check (2) asks whether the name occurs in the Work at all, not whether it
+# occurs in a definition: a stricter form would have to know every way a name can
+# be bound, and would report the lint's gaps as the manual's.
 #
-# Check (2) is deliberately weak: it asks whether the name occurs in the Work
-# at all, not whether it occurs in a definition. A stricter form would have to
-# know every way expl3, xparse, and the kernel can bind a name, and would fail
-# on the ones it did not know -- reporting the lint's gaps as the manual's. The
-# weak form still catches both failures that actually happen: a name misspelled
-# in the manual, and a name removed from the source while the manual keeps it.
+# It ends by running itself against tests/lint/fixtures/manualfixture-*.tex, one
+# verdict each.
 #
-# The lint parses text; it runs no LaTeX and needs no TeX installation.
-# Requirements: bash, awk, sed, and mktemp. Run from anywhere. It ends by
-# running itself against tests/lint/fixtures/manual-*.tex, one per verdict, so
-# a lint that had stopped detecting anything fails here rather than passing
-# everything.
-#
-# Portability, as in the sibling lints: local `grep' is ugrep and CI's is GNU
-# grep, local `awk' is one-true-awk and CI's is gawk or mawk. A brace is written
-# `[{]' rather than `\{'. Run under bash, not zsh: zsh does not word-split
-# unquoted parameter expansions, so a name list developed there collapses into
-# one string.
+# Requirements: bash, awk, sed, and mktemp. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 
-# Output guards that answer "could not check" apart from "absent" (#398).
+# Output guards that answer "could not check" apart from "absent".
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 
@@ -73,9 +43,9 @@ readme="$root/README.md"
 # The Work, and the names it declares.
 # ---------------------------------------------------------------------------
 
-# The .sty/.cls filenames the manifest lists under "The Work". Same section
-# parse as run-version-declarations.sh, which owns the consistency check over
-# these files; here the list is only used to bound where a name may live.
+# The .sty and .cls filenames the manifest lists under "The Work", with the
+# section parse of run-version-declarations.sh. The list only bounds where a name
+# may live.
 work_files() {
   awk '
     /^The Work$/            { inwork = 1; next }
@@ -85,8 +55,7 @@ work_files() {
   ' "$root/manifest.txt"
 }
 
-# Every public name the Work mentions anywhere, one per line. Definitions are
-# not distinguished from uses; see the header for why.
+# Every public name the Work mentions anywhere, definition or use, one per line.
 work_names() {
   local file
   for file in $(work_files); do
@@ -105,10 +74,8 @@ work_names() {
   ' | sort -u
 }
 
-# Every public name the manual mentions, one per line, with the manual's own
-# locally defined macros removed -- \CDossierManualVersion and
-# \CDossierManualDate are the manual's, not the toolkit's, and asking the Work
-# to declare them would be wrong.
+# Every public name the manual mentions, one per line, without the macros the
+# manual defines for itself, \CDossierManualVersion and \CDossierManualDate.
 manual_names() {
   local file="$1"
   awk '
@@ -140,22 +107,13 @@ manual_names() {
   ' "$file" | sort -u
 }
 
-# Every public name the Work *defines*, one per line, with TeX comments removed
-# first. Check (4) needs a different set from work_names() above, and that
-# difference is the whole subtlety of it.
+# Every public name the Work defines, one per line, with TeX comments removed
+# first. Check (4) needs a different set from work_names() above: a comment may
+# record that a name has become private, and asking the manual to document that
+# name would contradict check (1).
 #
-# work_names() deliberately counts a name mentioned in a comment, because for
-# check (2) that is still a claim worth validating. Here the same inclusion
-# would be a false positive with teeth. Three names appear in this tree *only*
-# inside comments recording that #242 made them private --
-# \CDossierApplyBodySize, \CDossierApplyGeometry, and
-# \MakeCDossierPageFurniture. They are private now. Asking the manual to
-# document them would pressure an author into documenting a private name, which
-# is exactly what check (1) exists to reject.
-#
-# A TeX comment runs from the first unescaped `%' to end of line, so `\%' is a
-# literal percent and starts none. Stripping on a bare /%/ would truncate any
-# line containing one and lose every name after it.
+# A TeX comment runs from the first unescaped `%` to the end of the line, so
+# `\%` starts none.
 work_defined_names() {
   local file
   for file in $(work_files); do
@@ -214,26 +172,19 @@ check_private_names() {
 
 # 2. Every public name exists in the Work, or is a retired name kept to its
 # section.
-#
 # The manual's section "Upgrading from an earlier release" has to name what a
-# release removed: an upgrade recipe shows the old spelling beside the new.
-# Those names exist in no file of the Work, so check (2) would reject them as
-# misspellings. They are declared instead, in manual-retired-names.txt, each
-# with the release that removed it, and a declared name is accepted only inside
-# that section. Three further verdicts keep the list honest: a retired name the
-# manual mentions elsewhere, one the Work defines again, and one the manual no
-# longer mentions at all, which is a stale entry.
+# release removed. Those names are declared in manual-retired-names.txt, each
+# with the release that removed it, and accepted only inside that section. The
+# check also fails a retired name the Work defines again, and one the manual no
+# longer mentions.
 #
-# The list is an optional second argument so the self-check can drive each
-# verdict with a fixture list; every real run reads the repository's. A list
-# that is missing cannot have been checked, and fails as NO RETIRED LIST; a
-# list with no entries is a valid list of none.
+# The list is an optional second argument, for the self-check. A missing list
+# fails as NO RETIRED LIST; a list with no entries is a valid list of none.
 upgrade_heading='\section{Upgrading from an earlier release}'
 
 # The file with its upgrade section removed: from that heading up to the next
-# \section, or to the end. The match is on the literal heading, as
-# run-token-values.sh matches its table headings. The heading reaches awk
-# through the environment: `awk -v' would read its backslash as an escape.
+# \section, or to the end. The heading reaches awk through the environment:
+# `awk -v` would read its backslash as an escape.
 outside_upgrade_section() {
   HEADING="$upgrade_heading" awk '
     index($0, ENVIRON["HEADING"]) == 1 { skip = 1; next }
@@ -322,10 +273,7 @@ check_public_names() {
 }
 
 # 3. The declared release, in the manual and in README.md, against the Work's.
-#
-# The reference is the Work's own declaration. run-version-declarations.sh owns
-# the assertion that the Work agrees with itself, so a disagreement here defers
-# to it rather than reporting a second, differently worded failure.
+# run-version-declarations.sh checks that the Work agrees with itself.
 work_release() {
   local file decl
   for file in $(work_files); do
@@ -375,8 +323,7 @@ check_declared_release() {
       ;;
     readme)
       # The fenced block under "The current release is:", whose first line is
-      # `v<x>.<y>.<z> — <name>'. The version is all this lint reads; the release
-      # name is prose.
+      # `v<x>.<y>.<z> — <name>`. Only the version is read.
       version="$(awk '
         /^The current release is:/ { armed = 1; next }
         armed && /^```/            { infence = !infence; if (!infence) exit; next }
@@ -410,28 +357,17 @@ check_declared_release() {
 }
 
 
-# 4. Every public name the Work defines is documented in the manual.
-#
-# The mirror of check (2), and the direction that was missing: (2) stops the
-# manual naming something that does not exist, (4) stops the Work exposing
-# something the manual never mentions. A new public command could ship
-# undocumented and every suite passed (#468).
-#
-# It shipped as a ratchet: 52 of the 84 names the Work defined were
-# undocumented when it was written, so the accepted set was declared in a
-# backlog file that could only shrink. #243 documented the last nine, and the
-# backlog file went with them. A name the Work defines and the manual never
-# mentions now fails, with no exemption to declare.
+# 4. Every public name the Work defines is documented in the manual: the mirror
+# of check (2), with no exemption to declare.
 check_documented_names() {
   local file="$1" defined_from="${2:-}"
   local defined documented name bad=0
   local nl='
 '
 
-  # The self-check drives this against fixture files, and a fixture manual
-  # cannot document all 84 names the real Work defines. So the defined set is
-  # an optional second argument -- one name per line -- and defaults to the
-  # Work itself, which is what every real run uses.
+  # The defined set is an optional second argument, one name per line, for the
+  # self-check: a fixture manual cannot document every name of the Work. It
+  # defaults to the Work's.
   if [ -n "$defined_from" ]; then
     defined="$(sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$defined_from" | sort -u)"
   else
@@ -501,15 +437,9 @@ check_declared_release "$readme" readme || fail=1
 echo
 echo "== fixtures (the lint's own failure modes) =="
 
-# The positive control's release is the Work's, read at test time (#523).
-# A fixture that wrote it down went red at every release bump, and the repair
-# was to copy the Work's new value into it: a control repaired by copying its
-# subject would certify a wrong release as readily as a right one. So
-# manualfixture-ok.tex carries @WORK-VERSION@ and @WORK-DATE@, and the release
-# check reads a copy with work_release's values put in their place. Both values
-# still go through check_declared_release's own parse and comparison. Every
-# release fixture takes this path; one without placeholders, such as
-# manualfixture-version.tex, is copied unchanged. The copy keeps the fixture's
+# The release fixtures carry @WORK-VERSION@ and @WORK-DATE@ where the value must
+# be the Work's, and the check reads a copy with work_release's values put in
+# their place, so a release bump edits no fixture. The copy keeps the fixture's
 # name, so the report names the fixture.
 release_scratch="$(mktemp -d "${TMPDIR:-/tmp}/manual-names.XXXXXX")" || exit 1
 trap 'rm -rf "$release_scratch"' EXIT
@@ -522,7 +452,7 @@ with_work_release() {
 }
 
 # A public-names fixture reads a fixture retired list, the fourth argument; the
-# default declares none, so the repository's list cannot leak into a fixture.
+# default declares none.
 self_check() {
   local fixture="$1" fn="$2" expected="$3" retired="${4:-manual-retired-none.txt}" out rc
   case "$fn" in
@@ -547,8 +477,7 @@ self_check() {
     fail=1
     return
   fi
-  # Three states (#398). A check that could not run is not a report about
-  # the lint's message.
+  # A check that could not run is not a report about the lint's message.
   case "$out" in
     '')
       echo "  $fixture PRODUCED NO CHECKABLE OUTPUT: '$expected' was never looked"

@@ -2,26 +2,19 @@
 # run-agents-layout.sh — AGENTS.md "Layout" lists manifest.txt's entries (#584)
 #
 # AGENTS.md, "Layout" copies manifest.txt's two groups, "The Work" and
-# "Distributed with the Work", entry for entry, and says to change both in the
-# same commit. Nothing held it to that: a file added to the Work and to
-# manifest.txt but not to "Layout" passed every suite. This lint reads the paths
-# of both groups from each file and fails on any difference, naming the group
-# and the path: an entry missing from "Layout", one "Layout" has that
-# manifest.txt does not, one in the other group, or the same entries in another
-# order.
+# "Distributed with the Work", entry for entry. This lint reads the paths of
+# both groups from each file and fails on any difference, naming the group and
+# the path: an entry missing from "Layout", one manifest.txt does not have, one
+# in the other group, or the same entries in another order.
 #
-# Only paths are compared. The description beside each may be worded
-# differently ("this file; defines the Work" in manifest.txt, "defines the
-# Work" in "Layout"), and the "Repository only" group in "Layout" has no
-# counterpart in manifest.txt.
+# Only paths are compared, not the descriptions beside them, and the "Repository
+# only" group has no counterpart in manifest.txt.
 #
 # An entry is a line that starts with a path, followed by two or more spaces and
-# a description; a continuation line starts with spaces. That shape, not the
-# position under a group heading, is what tells an entry from the prose
-# paragraph that opens manifest.txt's second group.
+# a description; a continuation line starts with spaces. That shape tells an
+# entry from the prose that opens manifest.txt's second group.
 #
-# Requirements: bash and awk. Portability as in the other lints: POSIX awk only,
-# and bash, not zsh, which does not word-split unquoted expansions.
+# Requirements: bash, awk, and diff. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -29,7 +22,7 @@ root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures"
 fail=0
 
-# Output guards that answer "could not check" apart from "absent" (#398).
+# Output guards that answer "could not check" apart from "absent".
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
 

@@ -1,24 +1,16 @@
 #!/usr/bin/env bash
-# run-smoke-verdicts.sh — issue #695: a smoke entry whose verdict the runner
-# cannot read fails the suite and names the entry.
+# run-smoke-verdicts.sh — the smoke runner refuses an unreadable entry (#695)
 #
-# `smoke_case' in tests/smoke/run.sh has a branch per verdict, `pass', `fail',
-# and `fail-once'. Before #695 it had no branch for anything else, so an entry
-# such as `foo Pass', or `foo pass needle' written in the space-separated form
-# the runner's header once documented, matched nothing and counted as passed.
+# `smoke_case` in tests/smoke/run.sh has a branch for each verdict, `pass`,
+# `fail`, and `fail-once`. An entry it cannot read, such as `foo Pass` or a
+# `fail` with no needle, must fail the suite, not match nothing and pass.
 #
 # This plants such entries in a scratch copy of the runner and runs each one
-# alone. Each must make the runner exit nonzero, print UNKNOWN VERDICT, and
-# quote the planted entry. A copy of the real runner, not a reimplementation,
-# so the claim is about the parser `make smoke' uses. Property test: the
-# expected outcome is the documented one, and no reference output exists.
+# alone. Each must make the runner exit nonzero, print the finding, UNKNOWN
+# VERDICT or EMPTY NEEDLE, and quote the planted entry. The runner checks the
+# entry before it looks for the fixture, so no fixture is needed.
 #
-# The verdict is checked before the fixture file and before any compile, so
-# this needs no TeX and no fixture: on a runner without the check, the planted
-# entry reports MISSING fixture instead, which names neither the verdict nor the
-# entry, and this fails.
-#
-# Requirements: bash and awk. Run from anywhere.
+# Requirements: bash and awk. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -39,8 +31,8 @@ while IFS='	' read -r want planted; do
   [ -n "$planted" ] || continue
   arms=$(( arms + 1 ))
   base="${planted%% *}"
-  # Insert the entry as the first element of `cases'; refuse a runner that has
-  # no such array, rather than testing a copy that plants nothing.
+  # Insert the entry as the first element of `cases`; refuse a runner that has
+  # no such array.
   if ! awk -v entry="$planted" '
          { print }
          /^cases=[(]$/ && !done { printf "  \"%s\"\n", entry; done = 1 }

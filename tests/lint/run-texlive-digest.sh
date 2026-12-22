@@ -1,40 +1,21 @@
 #!/usr/bin/env bash
 # run-texlive-digest.sh — every workflow pins one TeX Live digest (#736)
 #
-# CI runs each TeX job in the `texlive/texlive' container, pinned by image
-# digest rather than by tag (CONTRIBUTING.md, "Pinned dependencies"). The
-# digest is written out once per job: 16 times in build.yml and once in
-# verapdf-scheduled.yml when this lint landed. A bump that misses one copy
-# leaves two TeX Live releases testing the same commit, and nothing failed to
-# say so: the bump procedure named only build.yml.
+# CI runs each TeX job in the `texlive/texlive` container, pinned by image
+# digest (`CONTRIBUTING.md`, "Pinned dependencies"), and writes the digest out
+# once per job. A bump that misses one copy would leave two TeX Live releases
+# testing one commit.
 #
-# WHAT IT ASSERTS
+# Across the workflow files under .github/workflows, this asserts that every
+# `texlive/texlive@sha256:<hex>` reference names the same digest, and that there
+# is at least one. It does not assert that the digest is current, or that every
+# TeX job uses the container.
 #
-# Across the workflow files under .github/workflows, every
-# `texlive/texlive@sha256:<hex>' reference names the same digest, and there is
-# at least one. A tree with none fails too: a search that has stopped matching
-# reports no difference, and would pass whatever the workflows say.
+# The fixtures under tests/lint/fixtures/digestfixture-* run through the same
+# function: two files that agree must pass; a file with two digests, two files
+# that each hold a different one, and a file with none must fail.
 #
-# WHAT IT DOES NOT ASSERT
-#
-# That the digest is current, or that every TeX job uses the container: a bump
-# is a decision (CONTRIBUTING.md, "Bumping the pinned TeX Live image"), and
-# which job needs TeX is the workflow's business. It reads text and runs no
-# TeX, Docker, or network call.
-#
-# WHICH FILES
-#
-# `git ls-files --cached --others --exclude-standard', so a new workflow is
-# checked before it is staged (#745); the same pattern serves the assertion and
-# the controls, which name their fixtures explicitly.
-#
-# THE CONTROLS
-#
-# Four fixtures under tests/lint/fixtures/ run through the same function as
-# the assertion: two files that agree must pass; a file with two digests, and
-# two files that each hold a different one, must fail; a file with none must
-# fail. The cross-file control is the case the lint exists for: build.yml and
-# verapdf-scheduled.yml are two files.
+# Requirements: bash, awk, and git. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -43,7 +24,7 @@ root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures"
 fail=0
 
-# The reference as #736's acceptance command spells it.
+# A pinned reference to the image.
 pattern='texlive/texlive@sha256:[0-9a-f]+'
 
 # verdict <file>... -- prints OK, NO DIGEST, or DIGESTS DIFFER, then, for a
@@ -63,9 +44,9 @@ verdict() {
       return 0
       ;;
     *)
-      # One block per digest: each file that names it, how often, and its
-      # first line there. The odd one out is then a short block, not one row
-      # among seventeen. Fields: file, line, `texlive/texlive@sha256', hex.
+      # One block per digest: each file that names it, how often, and its first
+      # line there, so that the odd one out is a short block. Fields: file, line,
+      # `texlive/texlive@sha256`, hex.
       echo "DIGESTS DIFFER"
       printf '%s\n' "$refs" | sed "s|^$root/||" | awk -F: '
         !(($4, $1) in c) { first[$4, $1] = $2; files[$4] = files[$4] " " $1 }

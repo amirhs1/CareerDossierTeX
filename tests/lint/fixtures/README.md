@@ -1,16 +1,30 @@
-# Option-lint fixtures
+# Lint fixtures
 
-These files pin the verdicts of `tests/lint/run.sh` (issue #233). One holds a
-complete choice-valued option; four each omit or misdirect exactly one half of
-the pairing the lint exists to enforce. The rest pin the checks issue #266 added
-for the shared-option generators: a generator template, calls to it, and
-owning packages to compare it with. The `help-` and `summary-` fixtures pin the
-help-text checks issue #780 added: that the copies of an option's help text in
-its `unknown-<key>` message and in an `unknown-option` summary agree.
+These files pin the verdicts of the lints in `tests/lint/`: each lint runs
+itself over its fixtures and fails unless every one gets the verdict in the
+tables below.
 
-They are lint input, not LaTeX: they are never compiled, are not part of the
-Work, and are named `lintfixture-*` rather than `careerdossier-*` so that
-`build.lua`'s `careerdossier-*.sty` source glob cannot pick them up.
+- They are lint input. They are never compiled, are not part of the Work, and
+  are named `<family>fixture-*`, never `careerdossier-*`, so that `build.lua`'s
+  source globs cannot pick them up.
+- A fixture's header or its row here states the defect and the expected verdict.
+  `tests/lint/run-fixture-headers.sh` does not check this directory.
+- A defective fixture has one defect, so only its own verdict can fire.
+- A fixture resolves against the other fixtures, not against the real tree,
+  except where its section says otherwise.
+
+Two lints need whole trees and keep them in subdirectories, each with its own
+`README.md`: `version/`, for `tests/lint/run-version-declarations.sh`, and
+`modulegraph/`, for `tests/lint/run-module-graph.sh`.
+
+## Option-lint fixtures
+
+`lintfixture-*.sty` pin the verdicts of `tests/lint/run.sh` (issue #233). The
+first five hold a complete choice-valued option, or omit or misdirect one half
+of the pairing the lint enforces. The next nine are a shared-option generator,
+calls to it, and owning packages to compare it with (issue #266). The `help-`
+and `summary-` fixtures pin the checks that the copies of an option's help text
+agree (issue #780).
 
 | Fixture | Expected verdict |
 | --- | --- |
@@ -41,16 +55,11 @@ Each of the four defective option fixtures keeps a second, complete option
 alongside the defective one, so the lint has to single out the right key rather
 than condemn the whole file.
 
-The `version/` subdirectory holds a separate set, for
-`tests/lint/run-version-declarations.sh` (issue #258); see its own `README.md`.
-Those are whole trees rather than single files, because that lint's subject is a
-manifest and the sources it lists taken together.
-
 ## Manual-name fixtures
 
 `manualfixture-*.tex` pin the verdicts of
-`tests/lint/run-manual-names.sh` (issues #263, #468). Like the files above they
-are lint input and are never compiled.
+`tests/lint/run-manual-names.sh` (issues #263, #468). They are checked against
+the real Work, except where a list below stands in for it.
 
 | Fixture | Driven check | Expected verdict |
 | --- | --- | --- |
@@ -60,7 +69,8 @@ are lint input and are never compiled.
 | `manualfixture-nonames.tex` | public names | `NO NAMES FOUND` |
 | `manualfixture-version.tex` | declared release | `VERSION MISMATCH`, with the Work's date |
 | `manualfixture-date.tex` | declared release | `DATE MISMATCH`, with the Work's version |
-| `manualfixture-documented.tex` | documented names | varies with the backlog below |
+| `manualfixture-alldocumented.tex` | documented names, with `manual-defined-names.txt` | `OK` |
+| `manualfixture-documented.tex` | documented names, with `manual-defined-names.txt` | `UNDOCUMENTED NAME` |
 | `manualfixture-retired.tex` | public names, with `manual-retired-fixture.txt` | `OK` |
 | `manualfixture-retired-outside.tex` | public names, with `manual-retired-fixture.txt` | `RETIRED NAME OUTSIDE THE UPGRADE SECTION` |
 | `manualfixture-retired-stale.tex` | public names, with `manual-retired-fixture.txt` | `STALE RETIRED ENTRY` |
@@ -78,28 +88,19 @@ declares one name that exists in no file of the Work, and
 
 `manualfixture-ok.tex` declares no release of its own. Its version and date are
 the placeholders `@WORK-VERSION@` and `@WORK-DATE@`, which the self-check
-replaces with the Work's declaration before the release check reads it (issue
-#523), so a release bump needs no edit here. `manualfixture-version.tex` and
+replaces with the Work's declaration before the release check reads it, so a
+release bump needs no edit here. `manualfixture-version.tex` and
 `manualfixture-date.tex` each fix the one value that must disagree with the
 Work.
 
-Check (4) — every public name the Work defines is documented — needs two inputs
-rather than one, so its fixtures come in a set:
-
-| Fixture | Role |
-| --- | --- |
-| `manual-defined-names.txt` | stands in for the Work's defined names, so a fixture manual need not document all 84 real ones |
-| `manualfixture-alldocumented.tex` | documents all three fixture names → `OK` |
-| `manualfixture-documented.tex` | documents two of the three → `UNDOCUMENTED NAME` |
-
-Until #243 the check also read a backlog of names accepted as undocumented, and
-four `backlog-*.txt` fixtures drove its verdicts; the backlog emptied and both
-went with it.
+`manual-defined-names.txt` lists three names that stand in for the ones the Work
+defines, so that a fixture manual need not document them all.
+`manualfixture-alldocumented.tex` documents all three, and
+`manualfixture-documented.tex` two of them.
 
 `manualfixture-documented.tex` deliberately does not name the undocumented
-command even in a TeX comment: the lint's manual-side collector reads comments
-too, so naming it there would make it look documented and the
-`UNDOCUMENTED NAME` fixture would silently stop testing anything.
+command even in a TeX comment: the lint reads the manual's comments too, so the
+name would count as documented.
 
 ## Token-value fixtures
 
@@ -107,7 +108,7 @@ too, so naming it there would make it look documented and the
 #487), which compares the calibrated numbers the manual states against the
 ones `careerdossier-tokens.sty` declares, and the
 token table in `tests/README.md` against the spacing tokens it allocates (issue
-#590). Like the files above they are lint input and are never compiled.
+#590).
 
 That lint's fixtures come in two halves, because it compares two files rather
 than reading one. The source half is held fixed and the document half varies:
@@ -141,11 +142,9 @@ than reading one. The source half is held fixed and the document half varies:
 `tokenfixture-source.sty` declares its two spacing tokens under names the real
 `careerdossier-tokens.sty` does not use, so a check that had quietly fallen
 back to reading the real source would report `UNKNOWN TOKEN` on the `OK`
-fixture rather than pass it. The three
-`-notable` fixtures carry near-miss headings rather than empty files, because
-that is how the failure actually arrives — a heading renamed in a
-documentation tidy-up, leaving a parser that finds nothing and a lint that
-reports no mismatches.
+fixture rather than pass it. Two of the `-notable` fixtures carry near-miss
+headings, as a heading renamed in an edit would be; `-manual-notable` keeps its
+heading and has no table under it.
 
 ## Prose section pointer fixtures
 
@@ -169,26 +168,37 @@ one any of them cites.
 | `pointerfixture-old-section.md` | `write this section citation as` |
 | `pointerfixture-old-bare-quoted.md` | `write this bare-quoted citation as` |
 
-The first seven are written in the template form (#583). `-in-form` pins the
+The first seven are written in the template form. `-in-form` pins the
 templates' other form, a name before `in` and a path, and a bare path without
 backticks; `-in-bad-heading` pins a missing heading in that form. The three
 `-old-` fixtures each resolve, and pin the rejection of a form the convention
 retired.
 
-Four of the first seven pin an `OK`, which is unusual for a fixture set here and
-is the point: this lint's plausible failure is reporting a present pointer as
-broken, not missing a broken one. `-wrapped` carries a pointer split across a
-newline and a section name split across one, because at 80 columns that is how
-most of them are written. `-sibling` cites a file that exists only beside it and
-not at the repository root, so a lint that resolved only root-relative paths
-would fail it. `-fenced` puts an unresolvable pointer inside a fence, where it
-is illustration rather than a pointer.
+`-wrapped` carries a pointer split across a newline and a section name split
+across one. `-sibling` and `-resolvable` both cite a file that exists only beside
+them and not at the repository root, so a lint that resolved only root-relative
+paths would fail them. `-fenced` puts an unresolvable pointer inside a fence,
+where it is illustration.
 
-`-second-name.md` is the one that pins a resolution rather than a pointer: its
-single citation carries two names, the first valid and the second not. The
-hand-written checker that motivated #559 read only the first name of each
-citation and reported the tree clean, so this fixture fails any
-reimplementation that regresses to counting pointers instead of resolutions.
+`-second-name` carries one citation with two names, the first valid and the
+second not, so a lint that read only the first name of a citation would pass it.
+
+## Anchor-link fixtures
+
+`anchorfixture-*.md` pin the verdicts of `tests/lint/run-markdown-anchors.sh`
+(issue #407). They link into `anchorfixture-target.md` or into themselves. Each
+`OK` also states how many links must have been checked, so that a scan that
+stopped early cannot pass.
+
+| Fixture | Expected verdict |
+| --- | --- |
+| `anchorfixture-resolvable.md` | `OK`, 4 links; an external link and a non-Markdown target are not counted |
+| `anchorfixture-same-file.md` | `OK`, 1 link |
+| `anchorfixture-collapse.md` | `OK`, 2 links: each space beside removed punctuation is one hyphen |
+| `anchorfixture-fenced.md` | `OK`, 1 link: a link or a heading inside a fence is an example |
+| `anchorfixture-inline-code.md` | `OK`, 1 link: a link inside a code span is an example |
+| `anchorfixture-bad-anchor.md` | `no heading in` |
+| `anchorfixture-bad-file.md` | `no such file` |
 
 ## Layout fixtures
 
@@ -259,7 +269,6 @@ fixture file.
 
 These pin the verdicts of `tests/lint/run-testphase-keys.sh` (issue #478), which
 reports a LaTeX Lab testphase key named outside `careerdossier-components.sty`.
-Like the files above they are lint input and are never compiled.
 
 | Fixture | Verdict |
 | --- | --- |
@@ -270,8 +279,6 @@ Like the files above they are lint input and are never compiled.
 ## Fixture-header fixtures
 
 These pin the verdicts of `tests/lint/run-fixture-headers.sh` (issue #534).
-Like the files above they are lint input and are never compiled, and they sit
-outside the lint's own scope.
 
 | Fixture | Backlog | Verdict |
 | --- | --- | --- |

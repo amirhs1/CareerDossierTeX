@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# run-runner-helpers.sh — the committed negative controls for
-# tests/lib/runner.sh.
+# run-runner-helpers.sh — controls for tests/lib/runner.sh and fanout.sh (#781)
 #
 # Each control drives one helper over a case its guard exists for, and fails
-# when the helper gives the answer it would give with that guard removed. No
-# TeX runs: `lualatex` and `latexmk` are stubs on PATH that record their
-# arguments and exit as told. So this runs in the sub-second `lint` slot and on
-# the TeX-free CI lint runner, next to tests/lint/run-text-guards.sh.
+# when the helper gives the answer it would give with that guard removed.
+# `lualatex` and `latexmk` are stubs on PATH that record their arguments and
+# exit as told.
+#
+# Requirements: bash. Run from anywhere. No TeX.
 
 set -uo pipefail
 

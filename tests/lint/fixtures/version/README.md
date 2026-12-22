@@ -21,14 +21,12 @@ remains the one that defines the Work.
 | `missing-file/` | `MISSING FILE` |
 | `not-in-manifest/` | `NOT IN MANIFEST` |
 
-`wrong-name/` is the one tree whose defect is not a version or a date: its third
-source declares a name its filename does not carry, while both other arguments
-agree with the other two sources. Keeping the version and date correct there is
-what isolates that verdict from the two above it (issue #405).
+In `wrong-name/`, the third source declares a name its filename does not carry;
+its version and date agree with the other two sources, so only that verdict can
+fire.
 
-Every tree carries three sources rather than two, and the defective one is
-always the third. Two agreeing files and one outlier is what makes the lint
-choose a reference pair by frequency rather than by position: with two files a
-mismatch is a tie, and either could be reported as the wrong one. Twelve files
-disagreeing one-to-eleven is the shape a missed release bump actually takes, and
-the outlier is the file that has to be named.
+Every tree but `missing-file/` carries three sources, and the defective one is
+the third. `missing-file/` holds two, because its defect is a third entry in the
+manifest with no source. The lint takes the commonest date and version as its
+reference, so two agreeing files and one outlier show that it names the outlier;
+with two files a mismatch would be a tie.

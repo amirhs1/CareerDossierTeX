@@ -1,48 +1,38 @@
 #!/usr/bin/env bash
 # run-runner-listing.sh — every lint runner is run by the full local run (#781)
 #
-# A lint runner that no target runs is a lint that never fails: it passes
-# every `make check' and every CI run by not being there. Nothing asserted
-# this before #781, item TD23.
+# A lint runner that no target runs never fails. This asserts that every
+# `tests/lint/run.sh` and `tests/lint/run-*.sh` on disk appears, as a whole word,
+# in what `make -n check-serial` prints. `check-serial` runs every target in
+# CHECK_TARGETS, the list `make check` dispatches too, so a runner named only in
+# another target, or in a Makefile comment, counts as not run.
 #
-# WHAT IT ASSERTS
+# The runners are read from the directory, not from `git ls-files`, so a new
+# runner fails this lint before its first commit.
 #
-# Every `tests/lint/run-*.sh' on disk appears, as a whole word, in what
-# `make -n check-serial' prints. `check-serial' runs every target in
-# CHECK_TARGETS, the list `make check' dispatches too, so a runner named only
-# in a target outside that list, or only in a Makefile comment, counts as not
-# run. The dry run executes nothing and needs no TeX.
-#
-# The runners are read from the directory, not from `git ls-files', so a new
-# runner fails this lint before its first commit, which is when it is most
-# easily forgotten.
-#
-# THE CONTROLS
-#
-# A check that finds nothing missing reads the same as one that cannot see. So
-# the controls run the same `unlisted' function over inputs whose verdict is
+# The controls run the same `unlisted` function over inputs whose verdict is
 # known:
 #
-#   1. a scratch copy of the runner names plus a planted `run-planted-control.sh'
-#      against the real dry run: exactly the planted runner is reported;
-#   2. the real runners against the real dry run with one runner's path deleted:
-#      that runner is reported;
+#   1. the runners plus a planted `run-planted-control.sh`, against the real dry
+#      run: exactly the planted runner is reported;
+#   2. the real runners against the dry run with one runner's path deleted: that
+#      runner is reported;
 #   3. the real runners against a dry run that names one runner only as the
-#      prefix of a longer word (`run-section-sign.sh.orig'): it is reported;
+#      prefix of a longer word: it is reported;
 #   4. an empty runner directory: no runner is found, which the assertion treats
-#      as a failure rather than as a pass.
+#      as a failure.
 #
-# Requirements: bash, make, awk, sed. Run from anywhere. No process
-# substitution is used, because some sandboxed environments deny /dev/fd (#392).
+# Requirements: bash, make, awk, and sed. Run from anywhere. No TeX. No process
+# substitution, because some sandboxed environments deny /dev/fd.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 fail=0
 
-# dry_run -- what `make -n check-serial' prints, from a make that inherits
-# nothing from an enclosing make (MAKEFLAGS would carry a jobserver, and -k or
-# -n, into this one).
+# dry_run -- what `make -n check-serial` prints, from a make that inherits
+# nothing from an enclosing make: MAKEFLAGS would carry a jobserver, -k, or -n
+# into this one.
 dry_run() {
   env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL \
     make --no-print-directory -n -C "$root" check-serial 2>&1
