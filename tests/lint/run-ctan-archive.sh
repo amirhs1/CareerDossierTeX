@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # run-ctan-archive.sh — the built CTAN archive against CTAN's file rules (#868)
 #
-# WHAT THIS ASSERTS
-#
-# That careerdossier-ctan.zip, as `make ctan' built it, breaks none of the
-# rules CTAN's upload addendum puts on the files of an upload
+# careerdossier-ctan.zip, as `make ctan` built it, must break none of the rules
+# CTAN's upload addendum puts on the files of an upload
 # (https://ctan.org/file/help/ctan/CTAN-upload-addendum, "More requirements on
-# your upload"), and has the one README the archive is meant to have:
+# your upload"), and must have exactly one README:
 #
 #   layout      one top-level directory, named for the package
 #   readme      exactly one README, at the top of that directory
@@ -16,34 +14,25 @@
 #   name        no name with a character outside A-Z a-z 0-9 . _ + -, and
 #               none that begins with a dot
 #   case        no two paths that differ only in letter case
-#   executable  no executable file
+#   executable  no executable file; the addendum allows one on a real script,
+#               and the archive ships none
+#   entries     no entry the listing cannot read, such as a symbolic link
 #
-# tests/lint/ctan-config.lua checks what build.lua is configured to ship. This
-# checks what was shipped: a stray file l3build's recursive copy of
-# `templates/' picked up is in no list that lint reads.
+# tests/lint/ctan-config.lua checks what build.lua is configured to ship; this
+# checks what was shipped.
 #
-# `executable' is stricter than the addendum, which allows the bit on a real
-# script: the archive ships none, so any executable file is a mistake.
-#
-# HOW IT AVOIDS PASSING BY FINDING NOTHING
-#
-# The rules run over a listing, one file per line: mode, size, CRC, path. The
-# self-test feeds the same rules one listing that is clean and one listing per
-# rule that breaks it, and fails unless each is judged as intended. A listing
-# is used, not a directory of fixtures, because two of the violations cannot be
-# committed: git keeps no empty directory, and macOS cannot hold two paths that
-# differ only in case. An archive with no files fails `layout'.
-#
-# USAGE
+# The self-test feeds the rules one clean listing and one listing per rule that
+# breaks it, and reads two small zips it builds. Listings, not a directory of
+# fixtures, because git keeps no empty directory and macOS cannot hold two paths
+# that differ only in case.
 #
 #   tests/lint/run-ctan-archive.sh              self-test, then the archive
 #   tests/lint/run-ctan-archive.sh --self-test  self-test only; needs no archive
 #
-# `make lint' runs the second form. `make ctan' runs the first, after l3build
-# has built the archive. A missing archive fails the first form: a check that
-# could not be performed is not a check that passed (#398).
+# `make lint` runs the second form, and `make ctan` the first, after l3build has
+# built the archive. A missing archive fails the first form.
 #
-# Written for macOS /bin/bash 3.2 as well as modern bash.
+# Requirements: bash, awk, zip, and unzip. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -52,8 +41,8 @@ pkg=careerdossier
 archive="$root/$pkg-ctan.zip"
 
 # The rules. Reads a listing on stdin: mode, size, CRC, path, separated by
-# tabs; a directory's path ends in `/'. Prints one line per violation,
-# `<rule><TAB><detail>', and nothing for a clean listing.
+# tabs; a directory's path ends in `/`. Prints one line per violation,
+# `<rule><TAB><detail>`, and nothing for a clean listing.
 judge() {
   awk -F '\t' -v pkg="$pkg" '
     { mode[NR] = $1; size[NR] = $2; crc[NR] = $3; path[NR] = $4; n = NR }
@@ -118,8 +107,8 @@ judge() {
   '
 }
 
-# A listing of the archive, in the form judge() reads. `zipinfo' gives the
-# mode and the size, and `unzip -v' the CRC; both print the path last.
+# A listing of the archive, in the form judge() reads. `zipinfo` gives the
+# mode and the size, and `unzip -v` the CRC; both print the path last.
 listing() {
   local zip="$1"
   { zipinfo "$zip" | sed 's/^/M /'; unzip -v "$zip" | sed 's/^/C /'; } |
@@ -136,6 +125,19 @@ listing() {
       }
       END { for (i = 1; i <= n; i++) { p = order[i]; printf "%s\t%s\t%s\t%s\n", m[p], s[p], c[p], p } }
     '
+}
+
+# judge_archive <zip>: judge() over the archive's listing, and one `entries`
+# line when listing() did not read every entry: a symbolic link, for one, has a
+# mode it does not parse, and would otherwise be neither judged nor counted.
+judge_archive() {
+  local list have want
+  list="$(listing "$1")"
+  have="$(printf '%s\n' "$list" | awk 'NF { n++ } END { print n + 0 }')"
+  want="$(zipinfo -1 "$1" | awk 'END { print NR }')"
+  [ "$have" -eq "$want" ] \
+    || printf 'entries\t%s of %s entries were read as a file or a directory\n' "$have" "$want"
+  printf '%s\n' "$list" | judge
 }
 
 fail=0
@@ -194,6 +196,32 @@ else
   fail=1
 fi
 
+# A real zip, for the half that reads one: clean, then with a symbolic link.
+zipdir="$root/build/ctan-archive-selftest"
+rm -rf "$zipdir"
+if mkdir -p "$zipdir/$pkg/doc" \
+   && printf 'readme\n' > "$zipdir/$pkg/README.md" \
+   && printf 'manual\n' > "$zipdir/$pkg/doc/manual.tex" \
+   && ln -s README.md "$zipdir/$pkg/link.md" \
+   && (cd "$zipdir" && zip -qry clean.zip "$pkg" -x "$pkg/link.md" \
+         && zip -qry link.zip "$pkg"); then
+  for want in clean entries; do
+    zipfile=clean.zip
+    [ "$want" = entries ] && zipfile=link.zip
+    got="$(judge_archive "$zipdir/$zipfile" | cut -f1 | sort -u | tr '\n' ' ')"
+    got="${got% }"
+    if [ "${got:-clean}" = "$want" ]; then
+      echo "  a built $zipfile judged as intended ($want)"
+    else
+      echo "  a built $zipfile JUDGED WRONGLY: expected '$want', got '${got:-clean}'"
+      fail=1
+    fi
+  done
+else
+  echo "  the test zip COULD NOT BE BUILT (is zip installed?)"
+  fail=1
+fi
+
 if [ "${1:-}" = --self-test ]; then
   echo
   if [ "$fail" -eq 0 ]; then
@@ -220,7 +248,7 @@ elif ! command -v zipinfo >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1;
 else
   list="$(listing "$archive")"
   count="$(printf '%s\n' "$list" | awk -F '\t' '$4 !~ /\/$/ { n++ } END { print n + 0 }')"
-  verdicts="$(printf '%s\n' "$list" | judge)"
+  verdicts="$(judge_archive "$archive")"
   if [ -n "$verdicts" ]; then
     printf '%s\n' "$verdicts" | sed 's/^\([a-z]*\)	/  \1: /'
     fail=1

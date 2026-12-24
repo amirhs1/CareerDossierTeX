@@ -1,50 +1,19 @@
 #!/usr/bin/env bash
 # run-section-sign.sh — no SECTION SIGN in tracked files (#520)
 #
-# `CONTRIBUTING.md', "Documentation heading convention", says a cross-reference
-# names its heading rather than numbering it, and gives
-# the form: `path', "Heading". Before #520 the tree carried four
-# spellings of that join at once -- U+00A7 with a quoted heading (12 lines, the
-# de-facto form since #502), U+00A7 with a number against an external document
-# (11 lines), U+00A7 as a bare noun in the rule itself, and a plain comma in
-# the convention document's own example. Nothing stated which was right, which
-# is why all four survived.
+# `CONTRIBUTING.md`, "Documentation heading convention", says a cross-reference
+# names its heading rather than numbering it. This asserts that no tracked file
+# contains U+00A7. The ban is on the character, with no exception list. It says
+# nothing about LaTeX's own `\section` commands, which do not contain it.
 #
-# WHAT IT ASSERTS
+# The pattern is built from bytes with `printf`, so this file does not match
+# itself and the assertion covers the whole repository.
 #
-# No tracked file contains U+00A7. One rule, one character, no exception list.
+# Control 1 writes the byte sequence to a scratch file and runs `scan`, the
+# function the assertion uses, over it: a search that finds nothing must be
+# shown to be able to find something.
 #
-# The ban is over the character and not over any spelling of it, because an
-# exception list is what let the four forms coexist: a rule that permits
-# U+00A7 in some position has to be read before it can be obeyed, and a
-# contributor copying the nearest example never reads it. A character that
-# appears nowhere needs no reading.
-#
-# WHAT IT DOES NOT ASSERT
-#
-# Nothing about LaTeX. `\section', `\subsection', `\subsubsection',
-# \__cdossier_components_subsection:n, and the `cv-subsection' fixture group
-# are LaTeX's names for document levels; #520 is scoped to how prose cites a
-# heading in another document, and touches none of them. This runner cannot
-# confuse the two, because it looks for one character that appears in neither.
-#
-# WHY THE PATTERN IS BUILT FROM BYTES
-#
-# A runner that spelled the character literally would match itself, and the
-# assertion would fail on a correct tree -- the one failure mode that makes a
-# guard worse than no guard, because the fix for it is to weaken the guard.
-# `printf' keeps the byte sequence out of every tracked file, this one
-# included, so the assertion is over the whole repository with no carve-out.
-#
-# THE CONTROL
-#
-# A guard that reports "no hits" is indistinguishable from a guard that never
-# ran; #333 and #332 both shipped bounds no fixture reached. Control 1 below
-# writes the byte sequence to a scratch file and runs the same search over it
-# through the same function, so a pass reports that the search can still see
-# what it is looking for. It runs `git grep --no-index' rather than a second
-# tool: a control that exercises a different code path from the assertion
-# stops covering it (#399).
+# Requirements: bash and git. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -52,14 +21,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 fail=0
 
-# U+00A7 in UTF-8. Never written literally -- see "WHY THE PATTERN IS BUILT
-# FROM BYTES" above.
+# U+00A7 in UTF-8, never written literally: the header says why.
 sign="$(printf '\302\247')"
 
-# A self-check on the construction. `printf' is the one moving part between the
-# code point and the search, and a build whose printf did not emit two bytes
-# would hand every search below an empty or wrong pattern and report a clean
-# tree. Length is measured in bytes, so LC_ALL=C.
+# A `printf` that did not emit two bytes would give every search below a wrong
+# pattern and report a clean tree. Length is in bytes, so LC_ALL=C.
 sign_bytes="$(LC_ALL=C printf '%s' "$sign" | wc -c | tr -d ' ')"
 if [ "$sign_bytes" != "2" ]; then
   echo "FAIL: the U+00A7 pattern is $sign_bytes bytes, expected 2."
@@ -67,9 +33,8 @@ if [ "$sign_bytes" != "2" ]; then
   exit 1
 fi
 
-# scan <git-grep-arg>... -- the one search both the assertion and the control
-# run. -F is literal: the pattern is bytes, not an expression, and a byte-range
-# ERE does not match bytes under ugrep (#514).
+# scan <git-grep-arg>... -- the one search the assertion and the control run.
+# -F, because a byte-range ERE does not match bytes under ugrep.
 scan() {
   git -C "$root" grep -n -F -e "$sign" "$@"
 }
@@ -93,8 +58,7 @@ scratch="$root/build/section-sign-selftest"
 rm -rf "$scratch"
 mkdir -p "$scratch"
 printf 'a %s b\n' "$sign" > "$scratch/positive.txt"
-if git -C "$root" grep --no-index -n -F -e "$sign" -- "$scratch/positive.txt" \
-     > /dev/null 2>&1; then
+if scan --no-index -- "$scratch/positive.txt" > /dev/null 2>&1; then
   echo "  OK: the pattern matches a planted occurrence."
 else
   echo "  FAIL: the pattern did not match a planted occurrence, so the"

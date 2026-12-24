@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# run-assertion-tables.sh — the committed controls for tests/lib/assertions.sh,
-# and a check of every suite's assertion table.
+# run-assertion-tables.sh — each suite's assertion table is sound (#781)
 #
 # A runner chooses which assertions a fixture gets from its suite's table,
-# tests/<suite>/assertions.txt (#781, TD26). The table is what keeps a rename
-# from dropping assertions without a word, so each guard that makes a rename
-# loud has a control here that goes red when the guard is disabled. Then each
-# real table is loaded with the keys its runner passes, so a renamed fixture
-# fails on the TeX-free lint runner, before any suite builds a page.
+# tests/<suite>/assertions.txt. Each guard in tests/lib/assertions.sh that keeps
+# a rename from dropping assertions silently has a control here. Then each real
+# table is loaded with the keys its runner passes, so a renamed fixture fails
+# before any suite builds a page.
+#
+# Requirements: bash and awk. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -115,9 +115,15 @@ verdict "lookups return the table's entries and nothing else" \
 # Control 6: every suite's real table loads with the keys its runner passes.
 # The keys are read from the runner's own assertions_load call, so a key
 # added to one and not the other fails here too.
-for suite in extraction layout links tagging; do
-  runner="$root/tests/$suite/run.sh"
-  # The call spans lines joined by `\'; the keys follow the two paths.
+# A suite counts when it has a table or its runner loads one, so neither half
+# can go missing unseen.
+suites=0
+for runner in "$root"/tests/*/run.sh; do
+  suite="$(basename "$(dirname "$runner")")"
+  [ -f "$root/tests/$suite/assertions.txt" ] \
+    || grep '^assertions_load ' "$runner" > /dev/null || continue
+  suites=$((suites + 1))
+  # The call spans lines joined by `\`; the keys follow the two paths.
   call="$(sed -n '/^assertions_load /,/|| exit 2/p' "$runner" | tr '\\\n' '  ')"
   keys="${call#*\"\$here\" }"
   keys="${keys%%||*}"
@@ -132,6 +138,7 @@ for suite in extraction layout links tagging; do
   [ "$rc" -eq 0 ] || printf '%s\n' "$out"
   expect 0 "$rc" "tests/$suite/assertions.txt loads"
 done
+[ "$suites" -gt 0 ] || expect "at least one suite" none "suites with an assertion table"
 verdict "every suite's table names only fixtures and keys that exist" \
   "A stale entry here is a renamed fixture that has lost its assertions."
 

@@ -1,57 +1,25 @@
 -- ctan-config.lua — the CTAN packaging configuration in build.lua (#264)
 --
--- Run through tests/lint/run-ctan-config.sh, which is what `make lint' calls.
--- This file is the checker; the shell script is the driver, and only because
--- every other lint here is invoked that way.
+-- Run through tests/lint/run-ctan-config.sh, which `make ctan-lint` calls.
 --
--- WHAT THIS ASSERTS
+-- Asserts that `l3build ctan` would package the right files under the right name
+-- at the right version: the seven checks in audit() below. l3build cannot fail
+-- on this itself. Its file lists are globs, and one that matches nothing
+-- contributes no files and no error, so an archive with no README or no manual
+-- would build and exit 0.
 --
--- That `l3build ctan' would package the right files under the right name at the
--- right version. Seven checks, listed in audit() below.
+-- It loads build.lua instead of reading it, because the version is derived from
+-- careerdossier-base.sty and is not in the text. Loading is safe: build.lua
+-- assigns configuration and reads one file. l3build's variable defaults are not
+-- loaded first, so a setting build.lua never made is nil here, which check 5
+-- depends on.
 --
--- WHY A LINT AND NOT THE ARCHIVE ITSELF
+-- audit() takes the configuration as an argument, so the self-check at the
+-- bottom runs it over deliberately broken copies, each expecting its own key
+-- back.
 --
--- `l3build ctan' is not a check that can fail on this. Its file lists are
--- globs, and a glob that matches nothing is not an error -- it contributes no
--- files and the run reports success. Drop the README from `textfiles', or
--- misspell `careerdossier.tex' in `typesetfiles', and l3build builds an archive
--- with no README or no manual, exits 0, and says so in no output anyone reads.
--- The two CTAN requirements most likely to be violated that way are the two
--- CTAN checks for on receipt: a top-level README carrying a licence and a
--- version, and PDF documentation together with its source.
---
--- Running the real thing would not help either, and not only because it
--- typesets the whole manual and runs the regression suite first. What it
--- produces is an archive; nothing compares that archive to what the archive was
--- supposed to contain. This does, from the two files that already know --
--- `manifest.txt', which defines the Work, and a Work file's own
--- `\ProvidesExpl*' declaration.
---
--- WHY IT LOADS build.lua RATHER THAN READING IT
---
--- Because the version is not in the text. build.lua derives it from
--- careerdossier-base.sty precisely so that no thirteenth copy exists to go
--- stale (see the comment there), which means a grep can see the derivation but
--- not its result. Loading the file is how the value l3build would publish
--- becomes available to compare, and it is also, incidentally, a syntax check.
---
--- Loading is safe: build.lua assigns configuration and reads one file. It does
--- not run LaTeX, spawn anything, or write. The l3build variable defaults are
--- deliberately *not* loaded first, which is what makes check 5 possible -- a
--- setting build.lua never made is nil here, and distinguishable from the same
--- value arrived at by default.
---
--- HOW IT AVOIDS PASSING BY FINDING NOTHING
---
--- audit() takes the configuration as an argument and returns the set of checks
--- that failed, so the self-check at the bottom can re-run it over a deliberately
--- broken copy. One mutation per check, each expecting its own key back: a
--- checker that stopped detecting a wrong version, a missing file, a defaulted
--- `packtdszip', a renamed package, or a Work file left out of the archive fails
--- there rather than reporting a clean tree.
---
--- Requirements: texlua, which ships with the TeX Live that `l3build' itself
--- needs. It compiles nothing and runs in the sub-second `lint' slot.
+-- Requirements: texlua, which ships with the TeX Live that `l3build` needs. It
+-- compiles nothing.
 
 local ok_exit = 0
 
@@ -75,10 +43,9 @@ local function read_lines(path)
   return lines
 end
 
--- A glob as l3build understands it, as a Lua pattern. Only `*' and `?' are
--- used in this repository's file lists; every other character is escaped so
--- that the `-' and `.' in `careerdossier-base.sty' cannot act as pattern
--- operators.
+-- A glob as l3build understands it, as a Lua pattern. Only `*` and `?` are
+-- used in this repository's file lists; every other character is escaped, so
+-- that the `-` and `.` of a filename cannot act as pattern operators.
 local function glob_to_pattern(glob)
   local pattern = glob:gsub("[%^%$%(%)%%%.%[%]%+%-]", "%%%0")
   pattern = pattern:gsub("%*", ".*"):gsub("%?", ".")
@@ -96,10 +63,9 @@ local function is_glob(name)
   return name:match("[%*%?]") ~= nil
 end
 
--- The .sty and .cls filenames manifest.txt lists under "The Work". The section
--- runs from the heading to the underline of whichever heading follows it, its
--- own underline being stepped over rather than read as a terminator -- the same
--- shape tests/lint/run-version-declarations.sh parses, for the same file.
+-- The .sty and .cls filenames manifest.txt lists under "The Work", from that
+-- heading to the underline of the next one, as
+-- tests/lint/run-version-declarations.sh parses them.
 local function manifest_work(path)
   local lines = read_lines(path)
   if not lines then return nil end
@@ -139,8 +105,7 @@ end
 -- ---------------------------------------------------------------------------
 
 -- Returns an ordered list of { key, detail } for every check that failed, and a
--- parallel list of the lines to print. `cfg' is a plain table so that the
--- self-check can hand in a broken copy.
+-- parallel list of the lines to print.
 local function audit(cfg)
   local failures, report = {}, {}
 
@@ -149,10 +114,8 @@ local function audit(cfg)
     if not ok then failures[#failures + 1] = key end
   end
 
-  -- 1. One top-level directory, named for the package. CTAN requires the name;
-  --    `module' is the name l3build already knows this bundle by, and the two
-  --    disagreeing would put the archive's directory under a name nothing else
-  --    in the tree uses.
+  -- 1. One top-level directory, named for the package, which CTAN requires.
+  --    `module` is the name l3build knows this bundle by, and must agree.
   do
     local name = cfg.ctanpkg
     if type(name) ~= "string" or name == "" then
@@ -170,11 +133,9 @@ local function audit(cfg)
 
   -- 2. The version the archive publishes is the Work's.
   --
-  --    Read from careerdossier-statement.cls, deliberately not from the file
-  --    build.lua derives from: comparing the derivation against its own source
-  --    would assert nothing. The #258 lint holds all twelve declarations equal,
-  --    so any Work file is the Work's version, and this one crossing the other
-  --    makes a broken or bypassed derivation visible here.
+  --    Read from careerdossier-statement.cls, not from the file build.lua
+  --    derives it from: comparing the derivation against its own source would
+  --    assert nothing. run-version-declarations.sh holds all declarations equal.
   do
     local published = cfg.uploadconfig and cfg.uploadconfig.version
     local declared = declared_release(cfg.root .. "/careerdossier-statement.cls")
@@ -193,12 +154,9 @@ local function audit(cfg)
     end
   end
 
-  -- 3. Every literal filename in a file list exists.
-  --
-  --    A glob that matches nothing is silently empty, so a missing or misspelt
+  -- 3. Every literal filename in a file list exists: a missing or misspelled
   --    entry costs the archive a file and costs the run no error. Globs are
-  --    skipped here and covered by check 6, which knows what they have to
-  --    match.
+  --    covered by check 6.
   do
     local missing = {}
     local lists = {
@@ -228,13 +186,11 @@ local function audit(cfg)
     end
   end
 
-  -- 4. What CTAN looks for on receipt is actually in a list.
-  --
-  --    A top-level README carrying a licence and a version, the licence text,
-  --    and PDF documentation together with its source. The PDF is not named
-  --    anywhere: l3build derives it from `typesetfiles', so the source being in
-  --    that list is what puts both in the archive, and naming it in `docfiles'
-  --    instead would ship the source without the PDF.
+  -- 4. What CTAN looks for on receipt is in a list: a top-level README, the
+  --    license text, the manifest, the changelog, the templates directory, and
+  --    PDF documentation with its source. l3build derives the PDF from
+  --    `typesetfiles`, so the manual's source must be there: in `docfiles` it
+  --    would ship without the PDF.
   do
     local problems = {}
     local readme = cfg.ctanreadme
@@ -250,7 +206,15 @@ local function audit(cfg)
     end
     if not matches_any("manifest.txt", cfg.textfiles) then
       problems[#problems + 1] =
-        "no textfiles entry carries manifest.txt, which defines the Work every source file's licence notice points at"
+        "no textfiles entry carries manifest.txt, which defines the Work every source file's license notice points at"
+    end
+    if not matches_any("CHANGELOG.md", cfg.textfiles) then
+      problems[#problems + 1] = "no textfiles entry carries CHANGELOG.md"
+    end
+    if not matches_any("templates", cfg.textfiles) then
+      problems[#problems + 1] = "no textfiles entry carries the templates directory"
+    elseif lfs.attributes(cfg.root .. "/" .. cfg.textfiledir .. "/templates", "mode") ~= "directory" then
+      problems[#problems + 1] = "templates is not a directory"
     end
     local manual = false
     for _, name in ipairs(cfg.typesetfiles or {}) do
@@ -263,17 +227,13 @@ local function audit(cfg)
     if #problems > 0 then
       verdict("contents", false, table.concat(problems, "; "))
     else
-      verdict("contents", true, "README, licence, manifest, and manual source all carried")
+      verdict("contents", true, "README, license, manifest, changelog, templates, and manual source all carried")
     end
   end
 
-  -- 5. `packtdszip' was decided, not defaulted.
-  --
-  --    l3build's own default is false, so the value alone cannot distinguish a
-  --    decision from a shrug. This file is loaded without l3build's variable
-  --    defaults for exactly this reason: unset is nil here, and nil is the
-  --    failure. The reason for whichever boolean it is belongs in
-  --    MAINTAINING.md, "TDS packaging".
+  -- 5. `packtdszip` was decided, not defaulted. l3build's own default is false,
+  --    so the value alone cannot tell a decision from an omission; nil can. The
+  --    reason for the value belongs in MAINTAINING.md, "TDS packaging".
   do
     if type(cfg.packtdszip) ~= "boolean" then
       verdict("packtdszip", false,
@@ -284,12 +244,9 @@ local function audit(cfg)
     end
   end
 
-  -- 6. Every file of the Work reaches the archive.
-  --
-  --    `sourcefiles' is two globs. A new module lands in manifest.txt, in
-  --    ARCHITECTURE.md, and in the version lint, and if it were ever named
-  --    outside the careerdossier-* pattern it would land in no archive at all,
-  --    silently. This is the check that would notice.
+  -- 6. Every file of the Work reaches the archive. `sourcefiles` is two globs,
+  --    and a module named outside the careerdossier-* pattern would match
+  --    neither.
   do
     local work = manifest_work(cfg.root .. "/manifest.txt")
     if not work or #work == 0 then
@@ -316,14 +273,12 @@ local function audit(cfg)
 
   -- 7. The archive's README says what CTAN asks a README to say.
   --
-  --    `ctanreadme' is a file written by hand, so its version is a copy of the
-  --    one the Work declares, and a release that bumps the twelve declarations
-  --    and forgets this file would ship an archive whose README names the
-  --    previous release. The version compared is the one build.lua derived.
-  --    The licence statement and the contact route are CTAN's "Rules about
-  --    README"; the length limit keeps the file the short page it is meant to
-  --    be. The last test is l3build's own rename rule: a name that begins
-  --    `README.' and is not `README.md' would reach the archive unrenamed.
+  --    `ctanreadme` is written by hand, so its version is a copy of the one the
+  --    Work declares, compared here with the one build.lua derived. The license
+  --    statement and the contact route are CTAN's "Rules about README"; the
+  --    length limit keeps the file a short page. The last test is l3build's
+  --    rename rule: a name that begins `README.` and is not `README.md` would
+  --    reach the archive unrenamed.
   do
     local problems = {}
     local readme = cfg.ctanreadme
@@ -344,7 +299,7 @@ local function audit(cfg)
           "it does not state the release version " .. tostring(version)
       end
       if not text:find("LaTeX Project Public License", 1, true) then
-        problems[#problems + 1] = "it carries no licence statement"
+        problems[#problems + 1] = "it carries no license statement"
       end
       local tracker = cfg.uploadconfig and cfg.uploadconfig.bugtracker
       if type(tracker) ~= "string" or not text:find(tracker, 1, true) then
@@ -366,7 +321,7 @@ local function audit(cfg)
     if #problems > 0 then
       verdict("readme", false, table.concat(problems, "; "))
     else
-      verdict("readme", true, "version, licence, contact route, and length")
+      verdict("readme", true, "version, license, contact route, and length")
     end
   end
 
@@ -397,9 +352,9 @@ if not loaded then
   os.exit(1)
 end
 
--- The configuration as build.lua left it. `textfiledir' is l3build's one
+-- The configuration as build.lua left it. `textfiledir` is l3build's one
 -- relevant default that build.lua does not set; every other value is nil unless
--- build.lua set it, which is what check 5 depends on.
+-- build.lua set it.
 local function snapshot()
   return {
     root          = root,
@@ -432,18 +387,14 @@ if #failures > 0 then fail = 1 end
 -- self-check
 -- ---------------------------------------------------------------------------
 --
--- One deliberately broken copy per check. A checker that has stopped detecting
--- its own failure -- or started rejecting the real configuration -- fails here
--- rather than reporting a clean tree.
+-- One deliberately broken copy per case.
 
 print()
 print("== self-check (the lint's own failure modes) ==")
 
 -- Shallow copies of the tables a mutation touches, so one case cannot leak into
--- the next. A nil source copies to an empty table rather than raising: when the
--- real configuration is already broken the self-check still has to report a
--- verdict, and a traceback here would look like the lint's own defect rather
--- than the tree's.
+-- the next. A nil source copies to an empty table, so that the self-check still
+-- reports a verdict when the real configuration is already broken.
 local function copy(source)
   local result = {}
   for key, value in pairs(source or {}) do result[key] = value end
@@ -481,13 +432,30 @@ end
 
 self_check("stale version",      "version",    function(c) c.uploadconfig.version = "0.0.1-stale" end)
 self_check("missing textfile",   "files",      function(c) c.textfiles[#c.textfiles + 1] = "NO-SUCH-FILE.md" end)
-self_check("README dropped",     "contents",   function(c) c.textfiles = { "CHANGELOG.md", "manifest.txt" } end)
+-- Each drops one entry and keeps the rest, so only its own test can fire.
+for _, case in ipairs({
+  { "README dropped",    ctanreadme },
+  { "LICENSE dropped",   "LICENSE" },
+  { "manifest dropped",  "manifest.txt" },
+  { "CHANGELOG dropped", "CHANGELOG.md" },
+  { "templates dropped", "templates" },
+}) do
+  local label, name = case[1], case[2]
+  self_check(label, "contents", function(c)
+    local kept = {}
+    for _, entry in ipairs(c.textfiles) do
+      if entry ~= name then kept[#kept + 1] = entry end
+    end
+    c.textfiles = kept
+  end)
+end
+self_check("templates not a directory", "contents", function(c) c.textfiledir = "doc" end)
 self_check("manual dropped",     "contents",   function(c) c.typesetfiles = { } end)
 self_check("packtdszip unset",   "packtdszip", function(c) c.packtdszip = nil end)
 self_check("package renamed",    "ctanpkg",    function(c) c.ctanpkg = "career-dossier" end)
 self_check("Work file unmatched", "work",      function(c) c.sourcefiles = { "careerdossier-*.sty" } end)
 self_check("README version stale", "readme",   function(c) c.readme_text = "Version 0.0.1\nLaTeX Project Public License\n" .. c.uploadconfig.bugtracker end)
-self_check("README without licence", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\n" .. c.uploadconfig.bugtracker end)
+self_check("README without license", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\n" .. c.uploadconfig.bugtracker end)
 self_check("README without contact", "readme", function(c) c.readme_text = c.uploadconfig.version .. "\nLaTeX Project Public License\n" end)
 self_check("README too long",    "readme",     function(c) c.readme_text = c.uploadconfig.version .. " LaTeX Project Public License " .. c.uploadconfig.bugtracker .. string.rep("\n", 121) end)
 self_check("README not renamed", "readme",     function(c) c.ctanreadme = "README.ctan.md" end)

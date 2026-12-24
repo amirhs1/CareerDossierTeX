@@ -1,12 +1,11 @@
 # Public names a release removed or made private, each with that release.
 #
 # tests/lint/run-manual-names.sh reads this list. The manual may name a listed
-# name only inside its section "Upgrading from an earlier release", where an
-# upgrade recipe has to name the old spelling; anywhere else the lint fails,
-# and it fails if the Work defines a listed name again or the manual no longer
-# mentions it. One entry per line: the name without its backslash, then the
-# release. CONTRIBUTING.md, "Update the manual's upgrade notes when", says when
-# an entry is added.
+# name only inside its section "Upgrading from an earlier release"; anywhere else
+# the lint fails, and it fails if the Work defines a listed name again or the
+# manual no longer mentions it. One entry per line: the name without its
+# backslash, then the release. `CONTRIBUTING.md`, "Update the manual's upgrade
+# notes when:", says when an entry is added.
 
 # v0.12.0
 CDossierLinkColor                v0.12.0

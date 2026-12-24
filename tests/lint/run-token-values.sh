@@ -1,72 +1,34 @@
 #!/usr/bin/env bash
 # run-token-values.sh — the documented calibrated values (#487)
 #
-# Two surfaces state the same calibrated numbers, and only the first ships:
-#
-#   careerdossier-tokens.sty   the declarations that ship
-#   doc/careerdossier.tex      the `fontsize' size table, and 38 valued rows
-#                              across the three tables under "Calibrated
-#                              values" (#738 moved them there from
-#                              ARCHITECTURE.md)
-#
-# A fourth, tests/README.md, states no value but lists every public spacing
-# token with the fixture that renders it, under the rule "add a row when you
-# add a token". #590 found two tokens that had gone without a row since
-# they were added, because nothing read that table.
-#
-# A retune changes the first and nothing forces the other to follow. That
-# is the failure mode #185 already cost this project once: after the v0.7.0
-# retune, ten sentences were left stale across three documents, one of them
-# documenting a recipe that restored half the spacing it claimed to remove.
-#
-# Nothing caught it before this file. run-manual-names.sh (#468, #263) checks
-# that documented *names* exist in the Work and that no private name is
-# published; it never compares a number. Compiling the manual does not help
-# either -- a manual stating `11 / 12 / 13 pt' for a token that now ships
-# `12 / 13 / 14' typesets perfectly and reads as authoritative. LaTeX never
-# sees these numbers as claims about the source; they are digits in a document.
-#
-# So this lint reads both sides as text and asserts five things:
+# careerdossier-tokens.sty declares the calibrated values, and the manual,
+# doc/careerdossier.tex, states them again in its `fontsize` table and in the
+# three tables under "Calibrated values". TeX never reads those digits as claims
+# about the source, so this lint reads both sides as text. It also reads
+# tests/README.md, which states no value but lists every public spacing token
+# with the fixture that renders it. It asserts:
 #
 #   1. Every ratio the vertical-rhythm table states equals the ratio
 #      careerdossier-tokens.sty declares for that token, and the two sides name
-#      the same set of tokens -- a row for a token the source dropped, or a
-#      token the table never gained a row for, both fail.
+#      the same set of tokens.
 #   2. Every resolved point value in that table equals ratio x body baseline
-#      for its `fontsize'.
+#      for its `fontsize`.
 #   3. Every type-scale size/leading pair, and every derived-metric row, equals
 #      what the source declares.
-#   4. The `fontsize' table states the sizes the source declares.
-#   5. The tests/README.md token table and the source's \skip_new:N
-#      allocations name the same set of tokens. Membership only: whether the
-#      named fixture renders the token is a claim about TeX output.
+#   4. The `fontsize` table states the sizes the source declares.
+#   5. The tests/README.md token table and the source's \skip_new:N allocations
+#      name the same set of tokens. Whether the named fixture renders the token
+#      is a claim about TeX output, which this does not check.
 #
-# The ratio column of the *type scale* is deliberately not checked. That table
-# says so itself -- "the ratio column is design intent and does not ship" --
-# and it does not resolve: 19/10 is 1.90 but 21/11 is 1.909 and 23/12 is
-# 1.9167. Only the point columns are a claim about the source. The vertical
-# rhythm's ratio column is the opposite: it is the literal argument to
-# \__cdossier_tokens_set_skip:Nn, so it is checked exactly.
+# The ratio column of the type scale is not checked: it is design intent, does
+# not ship, and does not resolve exactly. The vertical rhythm's ratio column is
+# the literal argument to \__cdossier_tokens_set_skip:Nn, so it is.
 #
-# Every table is read from the manual by one extractor, manual_table(), keyed
-# on the exact \subsubsection title above it. Checks 1 to 3 then read its rows
-# through manual_rows(), which turns `a & b \\' into `| a | b |', so they
-# split cells the way they did when the tables were Markdown.
+# It ends by running itself against tests/lint/fixtures/tokenfixture-*, one
+# verdict each.
 #
-# The `fontsize' table's rows carry prose role labels rather than token names, so the
-# role-to-token map is declared explicitly below and a row label the map does
-# not know fails. That is the trap #468 hit from the other side: a match that
-# does not cover both sides passes by matching nothing.
-#
-# The lint parses text and arithmetic; it runs no LaTeX and needs no TeX
-# installation. Requirements: bash and awk. Run from anywhere. It ends by
-# running itself against tests/lint/fixtures/tokenfixture-*, one per verdict,
-# so a lint that had stopped detecting anything fails here rather than passing
-# everything.
-#
-# Portability, as in the sibling lints: local `grep' is ugrep and CI's is GNU
-# grep, local `awk' is one-true-awk and CI's is gawk or mawk. A brace is
-# written `[{]' rather than `\{'. Run under bash, not zsh.
+# Requirements: bash and awk. Run from anywhere. No TeX.
+# written `[{]` rather than `\{`. Run under bash, not zsh.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -78,10 +40,9 @@ source_file="$root/careerdossier-tokens.sty"
 manual="$root/doc/careerdossier.tex"
 testing="$root/tests/README.md"
 
-# Comparisons are decimal arithmetic on values TeX resolves in scaled points
-# (1/65536 pt), and the tables round for display. Half a thousandth of a point
-# is far below anything a reader or a renderer can distinguish, and far above
-# the representation error of the products involved.
+# The tables round for display, so values are compared within half a thousandth
+# of a point: far below what a reader can distinguish, and far above the
+# representation error of the products involved.
 tolerance=0.0005
 
 # The manual's table names roles, not tokens. Declared here, and an unmapped
@@ -99,7 +60,7 @@ Running header, folio=CDossierSizeFurniture"
 # ---------------------------------------------------------------------------
 
 # Every calibrated value careerdossier-tokens.sty declares, as one flat record
-# stream. Seven record kinds, each `kind key... value...':
+# stream. Seven record kinds, each `kind key... value...`:
 #
 #   bodysize  <fontsize> <pt>
 #   leading   <fontsize> <pt>
@@ -109,8 +70,8 @@ Running header, folio=CDossierSizeFurniture"
 #   derived   <token> <factor> <basis>
 #   skip      <token>
 #
-# The `fontsize' blocks are the arms of \__cdossier_tokens_resolve:'s
-# \str_case:Vn, each opening with `{ 10pt }' alone on its line. The margin
+# The `fontsize` blocks are the arms of \__cdossier_tokens_resolve:'s
+# \str_case:Vn, each opening with `{ 10pt }` alone on its line. The margin
 # \str_case: below it writes both arms on one line, so it cannot be mistaken
 # for one.
 source_values() {
@@ -169,9 +130,8 @@ source_values() {
       match(line, /CDossier[A-Za-z]+/)
       pending = substr(line, RSTART, RLENGTH); next
     }
-    # The public spacing tokens are allocated one per line, before any value
-    # is set. The allocation, not the ratio, is what makes a name public, so
-    # it is the set the rendering table in tests/README.md is held to.
+    # The public spacing tokens are allocated one per line. The allocation, not
+    # the ratio, is what makes a name public.
     match($0, /^[[:space:]]*\\skip_new:N[[:space:]]+\\CDossier[A-Za-z]+/) {
       line = substr($0, RSTART, RLENGTH)
       match(line, /CDossier[A-Za-z]+$/)
@@ -193,11 +153,10 @@ source_values() {
 # The documentation side.
 # ---------------------------------------------------------------------------
 
-# The first Markdown table under a given heading, `#### ' unless a third
+# The first Markdown table under a given heading, `#### ` unless a third
 # argument names another level, header row included, with the alignment row
 # dropped. Empty output means the heading or its table was not found, which
-# every caller treats as a failure rather than as "no mismatches"
-# (tests/README.md, "A guard answers three states, not two").
+# every caller treats as a failure rather than as "no mismatches".
 markdown_table() {
   local file="$1" heading="$2" level="${3:-####}"
   awk -v want="$level $heading" '
@@ -208,12 +167,11 @@ markdown_table() {
   ' "$file"
 }
 
-# The first longtable under `\subsubsection{<title>}' in the manual, header
-# row included, one row per line with `&' preserved. A row the source wraps
-# over several lines is joined up to its closing `\\'. The title is matched as
+# The first longtable under `\subsubsection{<title>}` in the manual, header
+# row included, one row per line with `&` preserved. A row the source wraps
+# over several lines is joined up to its closing `\\`. The title is matched as
 # a literal string at the start of the line, and the search stops at the next
-# heading of any level. Empty output means the heading or its table was not
-# found, the same three-state contract as markdown_table().
+# heading of any level. Empty output means the same as for markdown_table().
 manual_table() {
   want="\\subsubsection{$2}" awk '
     BEGIN { want = ENVIRON["want"] }
@@ -231,11 +189,9 @@ manual_table() {
   ' "$1"
 }
 
-# The rows of manual_table() as `| a | b | c |', with the markup stripped:
+# The rows of manual_table() as `| a | b | c |`, with the markup stripped:
 # \cmd{X} becomes \X, \opt{X}, \textbf{X} and \texttt{X} become X, math such
-# as $\times$ becomes x, and the closing `\\' goes. Checks 1 to 3 read cells
-# by `|' and strip a leading `\' from a token name, as they did when the tables
-# were Markdown.
+# as $\times$ becomes x, and the closing `\\` goes.
 manual_rows() {
   manual_table "$1" "$2" | awk '
     {
@@ -252,12 +208,12 @@ manual_rows() {
 }
 
 # ---------------------------------------------------------------------------
-# The four checks, each over one source and one document so the self-check can
-# drive them against fixtures.
+# The checks, each over one source and one document so the self-check can drive
+# them against fixtures.
 # ---------------------------------------------------------------------------
 
 # Shared preamble: read the source, and refuse to compare against nothing.
-# Sets `values' in the caller's scope.
+# Sets `values` in the caller's scope.
 load_source() {
   local file="$1" label="$2"
   values="$(source_values "$file")"
@@ -556,7 +512,7 @@ check_derived() {
   '
 }
 
-# 4. The manual's `fontsize' table, against the same source.
+# 4. The manual's `fontsize` table, against the same source.
 check_manual_sizes() {
   local src="$1" doc="$2" values table label
   label="$(basename "$doc")"
@@ -661,10 +617,7 @@ check_manual_sizes() {
 }
 
 # 5. The rendering table in tests/README.md: one row per public spacing token,
-# naming the fixture that renders it. The rule there -- "add a row when you add
-# a token" -- is checked as set membership only. Whether the named fixture
-# really renders the token is a claim about TeX output, which this lint does
-# not compile.
+# naming the fixture that renders it. Set membership only.
 rendered_heading="Spacing tokens: reporting a value is not rendering a gap"
 
 check_rendered() {
@@ -795,8 +748,7 @@ self_check() {
     fail=1
     return
   fi
-  # Three states (#398). A check that could not run is not a report about
-  # the lint's message.
+  # A check that could not run is not a report about the lint's message.
   case "$out" in
     '')
       echo "  $doc ($fn) PRODUCED NO CHECKABLE OUTPUT: '$expected' was never"
@@ -821,6 +773,7 @@ self_check tokenfixture-tables-dropped.tex rhythm  "MISSING ROW"
 self_check tokenfixture-tables-extra.tex   rhythm  "UNKNOWN TOKEN"
 self_check tokenfixture-tables-scale.tex   scale   "SCALE MISMATCH"
 self_check tokenfixture-tables-derived.tex derived "FACTOR MISMATCH"
+self_check tokenfixture-tables-derived-value.tex derived "VALUE MISMATCH"
 self_check tokenfixture-tables-notable.tex rhythm  "NO TABLE FOUND"
 self_check tokenfixture-tables-notable.tex scale   "NO TABLE FOUND"
 self_check tokenfixture-tables-notable.tex derived "NO TABLE FOUND"

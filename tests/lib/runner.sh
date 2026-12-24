@@ -2,14 +2,9 @@
 # runner.sh — the compile, log-scan, normalize, and compare steps the suites'
 # runners share.
 #
-# WHAT THIS IS
-#
-# A library, sourced rather than executed. Until #781 each tests/*/run.sh
-# wrote these four steps out by hand, and the copies drifted: one scan treated
-# a missing log as a clean one, one normalization deleted the line after a form
-# feed instead of the form feed, and the latexmk calls disagreed about `-g`.
-# Each helper here owns one step and one guard, and
-# tests/lint/run-runner-helpers.sh holds a negative control for each guard.
+# A library, sourced rather than executed. Each helper here owns one step and one
+# guard, and tests/lint/run-runner-helpers.sh holds a negative control for each
+# guard.
 #
 # THE CONTRACT
 #
@@ -30,11 +25,8 @@
 #
 # WHAT STAYS IN THE RUNNERS
 #
-# A compile whose flags differ on purpose: smoke's `fail-once` fixtures, which
-# drop -halt-on-error to count every report; the unsupported engines of
-# smoke's engine contract; and the two builds that must not halt, the
-# bibliography's missing-database control and tagging's non-blocking BibLaTeX
-# feasibility build. Each says why where it runs.
+# A compile whose flags differ on purpose, such as one that must not halt on the
+# first error. Each says why where it runs.
 #
 # WHERE IT RUNS
 #
@@ -78,8 +70,7 @@ runner_lualatex() {
 # status.
 #
 # The guard is `-g`. Without it latexmk treats an up-to-date PDF as done, so a
-# run in a directory that holds an earlier build judges that build and reports
-# on the previous state of the package, Biber warnings included (#312).
+# run in a directory that holds an earlier build judges that build.
 runner_latexmk() {
   local transcript="$1"
   shift
@@ -90,9 +81,8 @@ runner_latexmk() {
 # runner_log_grep_ <log> <grep option> <ERE> <allow ERE, or empty>
 #
 # The shared half of the two scans below. The guard is the first line: a log
-# that is missing or empty answers 2. Before #781 the scans read
-# `grep ... "$log" || true`, and a missing log gave the same empty output as a
-# clean one, so a build that wrote no log passed its scan.
+# that is missing or empty answers 2, so a build that wrote no log cannot pass
+# its scan.
 runner_log_grep_() {
   local log="$1" opt="$2" ere="$3" allow="$4" hits rc
   [ -s "$log" ] || return 2
@@ -151,7 +141,7 @@ runner_normalize() {
 #
 # Writes `diff -u <baseline> <observed file>` to the diff file. Compares two
 # ordinary files, never a /dev/fd path: a restricted sandbox denies re-opening
-# a pipe, and diff then fails having compared nothing (#392).
+# a pipe, and diff then fails having compared nothing.
 #
 # The guard is the first line: a baseline that is missing or empty answers 2.
 # Diff calls two empty files the same, so an extraction that produced nothing,

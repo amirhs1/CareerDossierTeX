@@ -17,7 +17,7 @@ Distributed with the Work
 These files accompany the Work, and this paragraph is prose, which the lint
 must not read as entries.
 
-LICENSE                       the licence text
+LICENSE                       the license text
 README.md                     overview
 doc/careerdossier.tex         the user manual, described
                               across two lines

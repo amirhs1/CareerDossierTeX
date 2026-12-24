@@ -11,14 +11,10 @@
 # may repeat for a fixture, and its values then come back in table order. `#'
 # starts a comment line; blank lines are skipped.
 #
-# WHY A TABLE (#781, TD26)
-#
-# The runners used to choose assertions with `case "$base"' on the file name.
-# Renaming a fixture then dropped its assertions without a word: the new name
-# fell through to the `*)' arm, and the run stayed green. A table names each
-# fixture exactly, and assertions_load refuses a table that names a fixture no
-# longer on disk. So a rename fails the run until the table follows it, and
-# once it does, the fixture keeps every assertion it had.
+# Why a table and not `case "$base"` on the file name: with a `case`, renaming a
+# fixture drops its assertions without a word. assertions_load refuses a table
+# that names a fixture no longer on disk, so a rename fails the run until the
+# table follows it.
 #
 # THE CONTRACT
 #

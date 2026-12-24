@@ -1,92 +1,44 @@
 #!/usr/bin/env bash
 # run-version-declarations.sh — one version and one date across the Work (#258)
 #
-# WHAT THIS ASSERTS
+# Every file of the Work declares its own name, date, and version to LaTeX:
 #
-# Every file of the Work identifies itself to LaTeX exactly once:
+#   \ProvidesExplPackage {careerdossier-base} {<date>} {<version>}
 #
-#   \ProvidesExplPackage {careerdossier-base} {2026-08-12} {0.8.0}
-#   \ProvidesExplClass   {careerdossier-cv}   {2026-08-12} {0.8.0}
+# LaTeX writes the values to the log without comparing them, and no baseline
+# records them, so a release that missed one file would pass every suite. This
+# lint asserts, over `manifest.txt` and the root sources together:
 #
-# Twelve such declarations exist, they are bumped by hand, and until this script
-# nothing compared them. A release that missed one file would pass every suite
-# and ship: LaTeX writes both values into the `.log' without complaint, and no
-# committed baseline records either one --
-#
-#   grep -l '0\.8\.0\|2026-08-12' tests/regression/*.tlg   # no output
-#
-# -- which is deliberate, since a baseline that pinned a version would churn on
-# every release. The result is a distribution whose careerdossier-resume.cls
-# says 0.8.0 while its careerdossier-theme.sty says 0.7.0, with nothing anywhere
-# that is wrong enough to fail.
-#
-# So the five checks below, over `manifest.txt' and the root sources together:
-#
-#   1. every .sty/.cls the manifest lists under "The Work" exists and carries a
-#      \ProvidesExpl{Package,Class} declaration;
-#   2. every such declaration parses into a {name} {date} {version} triple;
+#   1. every .sty and .cls the manifest lists under "The Work" exists and
+#      carries a \ProvidesExpl{Package,Class} declaration;
+#   2. every declaration parses into a {name} {date} {version} triple;
 #   3. all the {date} {version} pairs are identical;
-#   4. every declared {name} equals its own file's basename without extension;
-#      and
-#   5. the declaring files and the manifest's Work list are the same set, so a
-#      source added to the Work without a manifest entry -- or a manifest entry
-#      with no source -- is caught by the same pass.
+#   4. every declared {name} is its own file's basename without extension; and
+#   5. the declaring files and the manifest's Work list are the same set.
 #
-# (4) is the same hand-typed-argument drift as (3), one field to the left: a
-# `careerdossier-them' in careerdossier-theme.sty is silent in exactly the way a
-# stale version is. LaTeX repeats whatever string the declaration carries into
-# the `.log' without comparing it to the filename, and `l3build' uses the
-# declared module name for messages only, so nothing else cross-checks the two.
-# (5) is here because it is the same class of drift as (3) and costs nothing
-# once both lists are being read; `manifest.txt' is what defines the Work for
-# the LPPL, so a file missing from it is a licensing defect as well as a
-# packaging one.
+# It does not compare the version with the latest git tag, `CHANGELOG.md`, or
+# the manual's upgrade section: between releases those differ from the
+# declarations on a correct tree.
 #
-# WHAT IT DELIBERATELY DOES NOT CHECK
+# A run that parses no Work file fails. The trees under fixtures/version/ pin
+# one verdict each, through the same function.
 #
-# The version against the latest git tag, and the declarations against
-# `CHANGELOG.md' or the manual's upgrade section. Both legitimately disagree on `main'
-# between releases -- the declarations lead or trail the tag, and the headings
-# move at a different moment in the release sequence -- so either check would
-# fail on a correct tree. Consistency between the twelve is the property that is
-# true at every commit, and it is the only one asserted here.
-#
-# HOW IT AVOIDS PASSING BY FINDING NOTHING
-#
-# Two ways, because a lint over a file list has exactly one interesting failure
-# mode and it is a green one. A run that parses no Work files at all fails
-# rather than reporting success, and the fixtures under fixtures/version/ pin
-# one verdict each: a tree that is consistent, and one tree per way of being
-# inconsistent. A checker that had stopped detecting anything fails there.
-#
-# The lint parses text. It runs no LaTeX, needs no TeX installation, and shares
-# the sub-second `lint' slot with tests/lint/run.sh.
-#
-# Requirements: bash and awk. Run from anywhere.
-#
-# Portability, for the same reason tests/lint/run.sh carries the note: this is
-# text processing, and local `grep'/`awk' are ugrep and one-true-awk while CI's
-# are GNU grep and gawk or mawk. A brace is written `[{]', and nothing is piped
-# into `grep -q' or `grep -c' (#398's ratchet); membership tests are shell
-# `case' matches, which fork nothing and cannot report a hit as a miss.
+# Requirements: bash and awk. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures/version"
 
-# Reads the "The Work" section of a manifest and prints the .sty/.cls filenames
-# it lists, one per line, in manifest order.
+# Reads the "The Work" section of a manifest and prints the .sty and .cls
+# filenames it lists, one per line, in manifest order.
 #
-# The section runs from the `The Work' heading to the underline of whichever
-# heading follows it -- the heading's own underline is the one exception, and is
-# stepped over rather than read as a terminator. Anything that is not a bare
-# .sty/.cls filename in the first column -- prose, blank lines, `manifest.txt'
-# itself -- is ignored, which is what lets the section carry a description
-# column.
+# The section runs from the `The Work` heading to the underline of the heading
+# that follows it; the heading's own underline is stepped over. Anything that is
+# not a bare .sty or .cls filename in the first column is ignored.
 #
-# The underline is matched as `^---' rather than `^-{3,}$': interval expressions
-# are the one ERE feature this repository's three awks do not agree on.
+# The underline is matched as `^---`, not `^-{3,}$`: the awks this runs under do
+# not agree on interval expressions.
 read -r -d '' awk_work <<'AWK'
 BEGIN { inwork = 0; underline = 0 }
 {
@@ -108,10 +60,9 @@ AWK
 #   UNPARSEABLE  -      -      -          a \ProvidesExpl* line nothing could be read from
 #   NONE         -      -      -          no \ProvidesExpl* line at all
 #
-# The two failure states are kept apart because they are different defects with
-# different fixes: a typo'd argument list, versus a file that never declared
-# itself. Comment lines are dropped first, so prose quoting a declaration --
-# this script's own header, were it ever scanned -- cannot satisfy the check.
+# The two failures have different fixes: a mistyped argument list, and a file
+# that never declared itself. Comment lines are dropped first, so prose quoting a
+# declaration cannot satisfy the check.
 read -r -d '' awk_decl <<'AWK'
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 BEGIN { seen = 0; parsed = 0 }
@@ -155,9 +106,9 @@ lint_tree() {
 
   work="$(awk "$awk_work" "$manifest")"
 
-  # Every root source's declaration, whether or not the manifest lists it.
-  # Recorded before any verdict, because the reference pair is derived from the
-  # Work files and the set comparison needs the others.
+  # Every root source's declaration, whether or not the manifest lists it,
+  # recorded before any verdict: the reference pair comes from the Work files, and
+  # the set comparison needs the others.
   files=""
   for file in "$dir"/*.sty "$dir"/*.cls; do
     [ -f "$file" ] || continue
@@ -167,9 +118,8 @@ lint_tree() {
 "
   done
 
-  # The reference pair is the commonest one among the Work files, not the first
-  # one: a single mistyped file should be named as the outlier rather than
-  # making the nine correct files the outliers.
+  # The reference pair is the commonest one among the Work files, not the first,
+  # so a single mistyped file is named as the outlier.
   local pairs
   pairs="$(printf '%s' "$files" | CDOSSIER_WORK="$work" awk -F'\t' '
     BEGIN {
@@ -189,9 +139,8 @@ lint_tree() {
   reference_date="$(printf '%s' "$pairs" | cut -f1)"
   reference_version="$(printf '%s' "$pairs" | cut -f2)"
 
-  # With no parseable declaration anywhere there is no reference to quote, and
-  # a message reading `declaring { } { }' would look like the lint's own bug
-  # rather than the tree's. Say what is true instead.
+  # With no parseable declaration there is no reference to quote, and a message
+  # reading `declaring { } { }` would look like the lint's own bug.
   local reference="{ $reference_date } { $reference_version }"
   [ -n "$reference_version" ] || reference="the version and date the rest of the Work carries"
 
@@ -225,9 +174,8 @@ lint_tree() {
           ;;
         *)
           if [ "$name" != "${base%.*}" ]; then
-            # Identity before values: a file that has told LaTeX it is some
-            # other module is the more misleading of the two defects, and a
-            # single declaration can carry both.
+            # Identity before values: a wrong name is the more misleading defect, and one
+            # declaration can carry both.
             status="NAME MISMATCH"
             detail="$base declares itself as { $name }; a Work file's \\ProvidesExpl* name must be its own basename, ${base%.*}"
           elif [ "$version" != "$reference_version" ]; then
@@ -249,9 +197,7 @@ lint_tree() {
 $work
 EOF
 
-  # Direction 2: every declaring source the manifest does not list. A file that
-  # identifies itself to LaTeX as part of this bundle either belongs to the
-  # Work or should stop saying so.
+  # Direction 2: every declaring source the manifest does not list.
   local nl='
 '
   while IFS="$(printf '\t')" read -r base state _ _ _; do
@@ -305,8 +251,7 @@ self_check() {
     fail=1
     return
   fi
-  # Three states (#398). A check that could not run is not a report about
-  # the lint's message.
+  # A check that could not run is not a report about the lint's message.
   case "$out" in
     '')
       echo "  $tree PRODUCED NO CHECKABLE OUTPUT: '$expected' was never looked"
