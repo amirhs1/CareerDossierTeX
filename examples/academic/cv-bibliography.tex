@@ -1,8 +1,9 @@
 % examples/academic/cv-bibliography.tex
 %
 % Supported academic-CV example with the optional BibLaTeX/Biber
-% integration. Build with latexmk so Biber runs automatically:
+% integration. Biber has to run between the LuaLaTeX passes, and latexmk runs it.
 %
+% Compile with LuaLaTeX, from the repository root:
 %   latexmk -lualatex -interaction=nonstopmode -halt-on-error \
 %     examples/academic/cv-bibliography.tex
 %

@@ -661,10 +661,12 @@ jobs:
               build/examples/letter-academic.pdf
               build/examples/letter-academic.log
           - check: statement
-            what: all six statement examples
+            what: all seven statement examples
             targets: statements
             artifact: statement-artifacts
             paths: |
+              build/examples/interest-statement.pdf
+              build/examples/interest-statement.log
               build/examples/research-statement.pdf
               build/examples/research-statement.log
               build/examples/teaching-statement.pdf

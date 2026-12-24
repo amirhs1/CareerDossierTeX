@@ -62,9 +62,9 @@ code.
 | Theme | Monochrome | Color themes, named font combinations, and icons are unsupported |
 | Continuous integration | Supported | Accumulated suites plus every shipped example |
 
-Color themes, named font combinations, icons, and alternate bibliography styles
-remain later work. Farsi, bilingual, and right-to-left support is dropped;
-CareerDossierTeX is English-only.
+Color themes, named font combinations, icons, alternate bibliography styles,
+and languages other than English are not planned: see
+[Standing non-goals](#standing-non-goals).
 
 ## Requirements
 
@@ -89,11 +89,11 @@ should read the manual's section "Upgrading from an earlier release".
 
 | Component | Minimum | Verified against |
 |---|---|---|
-| LaTeX kernel | `2024-11-01` | `2026-06-01` |
+| LaTeX kernel | `2024-11-01` | `2026-11-01` |
 | TeX Live | 2024 — the release carrying that kernel | 2026 |
 | Engine | LuaHBTeX (any release providing the above) | LuaHBTeX 1.24.0 |
-| `pdfmanagement-testphase` (tagged preview only) | — | 0.97c (2026-05-26) |
-| `tagpdf` (tagged preview only) | — | 1.0d (2026-07-25) locally; 1.0c (2026-05-17) in CI |
+| `pdfmanagement-testphase` (tagged preview only) | — | 0.97d (2026-10-06) |
+| `tagpdf` (tagged preview only) | — | 1.0k (2026-12-14) locally; 1.0j (2026-11-15) in CI |
 
 The two columns answer different questions, and the difference is deliberate.
 
@@ -104,7 +104,7 @@ an error, so the build continues and may then fail obscurely; the warning is
 the thing to read first. MiKTeX is supported on the same terms — any release
 shipping that kernel or newer.
 
-**Verified against** is what this release was actually built and tested on:
+**Verified against** is what the current sources were last built and tested on:
 locally under TeX Live 2026 on macOS, and in GitHub Actions against a pinned
 `texlive/texlive` image digest. Releases between the declared minimum and the
 verified toolchain are expected to work and are **not** tested; a report from
@@ -117,7 +117,7 @@ Installing means putting the class and package files somewhere LaTeX searches,
 after which `\documentclass{careerdossier-resume}` resolves.
 
 **What to install** is the set of files listed under "The Work" in
-[`manifest.txt`](manifest.txt): six `careerdossier-*.sty` packages and four
+[`manifest.txt`](manifest.txt): the `careerdossier-*.sty` packages and the
 `careerdossier-*.cls` classes, all at the top level of the repository.
 `manifest.txt` is the single definition of that set — copy what it lists rather
 than any list repeated elsewhere, so that adding or removing a module cannot
@@ -205,11 +205,16 @@ Save personal metadata in `examples/profiles/profile-english.tex`:
 }
 ```
 
-Optional fields may be omitted. Contact separators should adjust automatically when a field is missing.
+Optional fields may be omitted. Contact separators adjust automatically when a
+field is missing.
 
-`note = {Available evenings and weekends}` adds one line of free text below the contact line in the resume, cover-letter, and CV headers; without it, the header ends at the contact line.
+`note = {Available evenings and weekends}` adds one line of free text below the
+contact line in the resume, cover-letter, and CV headers; without it, the
+header ends at the contact line.
 
-`linkedin`, `github`, and `scholar` also accept a bare handle — `linkedin = {example}` displays and links `linkedin.com/in/example`. See the manual for the accepted forms per key.
+`linkedin`, `github`, and `scholar` also accept a bare handle —
+`linkedin = {example}` displays and links `linkedin.com/in/example`. See the
+manual for the accepted forms per key.
 
 ### 2. Create a resume
 
@@ -270,10 +275,11 @@ will be printed. Neither moves the text block, so switching `medium` cannot
 reflow a document.
 
 `muted` decides how de-emphasized runs are rendered: an entry's dates and
-location, and the statement's application-context line. `italic` is the default
-and keeps them italic and black; `gray` renders them upright in the muted color
-token (`gray 0.30`, measured at 8.52:1 against white); `both` applies the
-italic and the color together. Italic is harder to read at small sizes than a
+location, and the statement's application-context line. `plain` is the default
+and leaves them upright and black, like the body text; `italic` sets them
+italic and black; `gray` sets them upright in the muted color token
+(`gray 0.30`, measured at 8.52:1 against white); `both` applies the italic and
+the color together. Italic is harder to read at small sizes than a
 high-contrast gray, but shape survives a photocopy that a gray level does not —
 which is why this is a choice rather than a fixed decision. Under every value
 the dates are also identified by their position and content, so color is never
@@ -344,15 +350,15 @@ One shipped example is built this way so the opt-in is visible where users
 start:
 [`examples/industry/letter-industry.tex`](examples/industry/letter-industry.tex)
 carries the `\DocumentMetadata` line above, and its source comment explains what
-tagging does and what is not being claimed. The other ten examples stay on the
+tagging does and what is not being claimed. Every other example stays on the
 default untagged path.
 
 When tagging is on, section headings, lists, paragraphs, and links are exposed
 as structure, while decorative rules, contact separators, and running page
 furniture are marked as layout artifacts. No public command or class option
-changes, and since `v0.7.0` a tagged build puts every word of all eleven
-supported examples at the same vertical position as the untagged build of the
-same source — turning tagging on does not repaginate a document.
+changes. In the test fixtures, a tagged build puts every word where the
+untagged build of the same source puts it, so turning tagging on does not
+repaginate them.
 
 **What is and is not claimed.** This is a tested preview for five profiles
 covered by fixtures — industry resume, industry letter, academic CV, academic
@@ -361,24 +367,22 @@ check heading, link, and artifact structure plus text extraction and
 tagged-versus-untagged geometry; list checks apply to the resume and CV.
 
 Those five profiles were independently verified: each passes the **veraPDF**
-PDF/UA-2 validator, their text extraction agrees across **Poppler, MuPDF, and
-Apple PDFKit**. A **macOS VoiceOver** reading-order pass covered the four
+PDF/UA-2 validator, and their text extraction agrees across **Poppler, MuPDF,
+and Apple PDFKit**. A **macOS VoiceOver** reading-order pass covered the four
 `v0.4.0` profiles and confirmed that headings, lists, and links are announced
 correctly while decorative rules and repeated page furniture stay silent. The
 statement fixture's pass on 2026-11-20 heard the separator on its application
 line announced on an earlier build; after the fix, a re-listen the same day
-found it silent.
-The screen-reader procedure and its
-recorded result are in
+found it silent. The screen-reader procedure and its recorded result are in
 [`tests/README.md`](tests/README.md#screen-reader-reading-order-checks); the
 toolchain each run was measured on is written to `tests/tagging/reports/`.
 
-That automated verification covers **those five fixtures only**. It is **not** a PDF/UA,
-WCAG, ATS, or general accessibility conformance claim, it does not extend to
-arbitrary user documents, and it is not a reason to enable tagging by default. A
-document with different content, packages, or graphics is unverified until it is
-itself verified. No Windows screen-reader check has been performed — NVDA
-coverage is tracked in
+That automated verification covers **those five fixtures only**. It is **not**
+a PDF/UA, WCAG, ATS, or general accessibility conformance claim, it does not
+extend to arbitrary user documents, and it is not a reason to enable tagging by
+default. A document with different content, packages, or graphics is unverified
+until it is itself verified. No Windows screen-reader check has been performed
+— NVDA coverage is tracked in
 [issue #96](https://github.com/amirhs1/CareerDossierTeX/issues/96).
 
 ## Build
@@ -402,11 +406,11 @@ latexmk -lualatex -interaction=nonstopmode -halt-on-error \
 latexmk -lualatex -interaction=nonstopmode -halt-on-error \
   examples/academic/letter-academic.tex
 
-# Build all six specialized statement examples through the repository target.
+# Build every statement example through the repository target.
 make statements
 ```
 
-All eleven examples may also be built with the repository `Makefile`:
+The repository `Makefile` builds every example:
 
 ```bash
 make
@@ -422,7 +426,8 @@ Run `make help` for the full target list.
 [`examples/README.md`](examples/README.md) says what each example is and how to
 build a copy of one outside the repository.
 
-A configuration is supported only after its examples compile locally and in GitHub Actions.
+A configuration is supported only after its examples compile locally and in
+GitHub Actions.
 
 ### Troubleshooting
 
@@ -445,20 +450,24 @@ by purpose. Files under `examples/` teach users and may also be compiled by CI,
 but examples do not replace focused regression, smoke, error-path, extraction,
 or layout-stress tests.
 
-Run everything CI runs — the option lint, regression, extraction, smoke,
-layout, bibliography, link-integrity, metadata, link-annotation, and tagging
-suites plus every supported example build — with:
+Run every local suite — the lints, regression, extraction, smoke, layout,
+bibliography, link-integrity, metadata, link-annotation, tagging, and example
+suites — with:
 
 ```bash
-make check
+make check FULL=1
 ```
 
-`make check` runs those targets four at a time. A push does not need it: the
+Without `FULL=1`, a change that touches only documentation runs only the lints.
+CI also builds the manual and checks its own workflow files and each commit's
+trailers, which `make check` does not.
+
+`make check` runs its targets four at a time. A push does not need it: the
 required checks CI runs on every pull request are the gate, and the full local
 run is due before a release and after a TeX Live update. `make check-serial`
 runs the same targets singly when a deterministic pass is worth more than the
-wall clock, and [`CONTRIBUTING.md`](CONTRIBUTING.md) "The full run, and the
-serial path" says when each is worth reaching for.
+wall clock, and `tests/README.md`, "The full run, and the serial path", says
+when each is worth reaching for.
 
 `make help` lists every individual target, `make clean` removes the generated
 files afterwards, and the `Makefile`'s `CHECK_TARGETS` variable is the
@@ -467,9 +476,10 @@ few jobs invoke the suite runner under `tests/` directly rather than through the
 target that wraps it.
 
 The full suite requires `l3build` and `pdftotext` (Poppler) in addition to
-LuaLaTeX and `latexmk`. Because `make check` exercises the optional bibliography
-profile, it also requires BibLaTeX and Biber. Ordinary resume, letter, and
-no-BibLaTeX CV builds do not.
+LuaLaTeX and `latexmk`. Because it exercises the optional bibliography profile,
+it also requires BibLaTeX and Biber: without them the bibliography suite fails
+and says what is missing. Ordinary resume, letter, and no-BibLaTeX CV builds
+need neither.
 
 Release preparation reruns the accumulated suite. It is a final verification
 gate, not the stage where feature tests are first created. See
@@ -477,14 +487,22 @@ gate, not the stage where feature tests are first created. See
 
 ## Documentation
 
-- [`doc/careerdossier.tex`](doc/careerdossier.tex): the PDF manual — public classes, options, keys, commands, environments, tokens, and errors. Build it with `make manual`, or take `careerdossier.pdf` from a release
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design, including the text-extraction and tagging rules
-- [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request workflow, and the names each takes
-- [`tests/README.md`](tests/README.md): the test suites, review targets, and coverage expectations
-- [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never in a public issue
-- [`AI-POLICY.md`](AI-POLICY.md): AI-assisted contribution policy: verification, disclosure, and accountability
+- [`doc/careerdossier.tex`](doc/careerdossier.tex): the PDF manual — public
+  classes, options, keys, commands, environments, tokens, and errors. Build it
+  with `make manual`, or take `careerdossier.pdf` from a release
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): module boundaries and internal design,
+  including the text-extraction and tagging rules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): issue, branch, commit, and pull-request
+  workflow, and the names each takes
+- [`tests/README.md`](tests/README.md): the test suites, review targets, and
+  coverage expectations
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately, never
+  in a public issue
+- [`AI-POLICY.md`](AI-POLICY.md): AI-assisted contribution policy:
+  verification, disclosure, and accountability
 - [`AGENTS.md`](AGENTS.md): the operating contract for coding agents
-- `MAINTAINING.md`, "Release procedure": how a release is cut, the per-release gate, and the CTAN packaging requirements
+- [`MAINTAINING.md`](MAINTAINING.md): how a release is cut, the per-release
+  gate, and the CTAN packaging requirements
 - [`CHANGELOG.md`](CHANGELOG.md): release history and user-visible changes
 
 Only behavior documented in the manual and covered by the relevant tests and
@@ -517,7 +535,7 @@ goal, status, and phase, including the two milestones closed without shipping.
 These hold for the project, not for one release:
 
 - **Farsi, bilingual, and right-to-left documents.** Dropped on 2026-07-16.
-- **Colour themes, named or per-role font combinations, and icons.** Deferred
+- **Color themes, named or per-role font combinations, and icons.** Deferred
   on 2026-07-22. `theme=monochrome` is fixed.
   `v1.1.0 — Themes and Font Families` was closed empty on 2026-08-05, and
   [issue #120](https://github.com/amirhs1/CareerDossierTeX/issues/120) carries
@@ -536,7 +554,9 @@ These hold for the project, not for one release:
 
 ## Contributing
 
-Focused bug reports, feature proposals, documentation improvements, and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request.
+Focused bug reports, feature proposals, documentation improvements, and pull
+requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening
+a pull request.
 
 Three rules shape how work is divided here:
 
@@ -564,13 +584,13 @@ to each part:
 
 | Part                                                    | Tier       | Checks or human review                                                                      |
 | ------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
-| `careerdossier-*.sty` (packages)                        | Supervised | `regression`, `smoke`, `layout`, `extraction`, and `tagging` checks; line-by-line review    |
+| `careerdossier-*.sty` (packages)                        | Supervised | `regression`, `smoke`, `layout`, `extract-test`, and `tagging` checks; line-by-line review  |
 | `careerdossier-*.cls` (document classes)                | Supervised | `smoke`, `layout`, and the example-build checks; line-by-line review                        |
 | `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All required checks; line-by-line review                                                    |
 | `doc/`, `examples/`                                     | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
 
-Nothing that handles security, credentials, private data, or published results,
-or that can block a merge, is Delegated. Where a tier is unclear, I treat the
+Work that touches security, credentials, private data, or published results, or
+that can block a merge, is never Delegated. Where a tier is unclear, I treat the
 part as Supervised. Tiers last reviewed: 2026-10-03.
 
 Rules for contributors: [`AI-POLICY.md`](AI-POLICY.md). Instructions for AI
@@ -578,8 +598,12 @@ agents: [`AGENTS.md`](AGENTS.md).
 
 ## License
 
-CareerDossierTeX is distributed under the LaTeX Project Public License, version 1.3c or, at your option, any later version.
+CareerDossierTeX is distributed under the LaTeX Project Public License, version
+1.3c or, at your option, any later version.
 
-The project has LPPL maintenance status `maintained`. The current maintainer is Amir Sadeghi.
+The project has LPPL maintenance status `maintained`. The current maintainer is
+Amir Sadeghi.
 
-See [`LICENSE`](LICENSE) for the complete license text. Documents and PDFs produced with CareerDossierTeX are not required to use the LPPL merely because they were created with these classes.
+See [`LICENSE`](LICENSE) for the complete license text. Documents and PDFs
+produced with CareerDossierTeX are not required to use the LPPL merely because
+they were created with these classes.

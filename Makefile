@@ -83,7 +83,8 @@ LETTER        := examples/industry/letter-industry.tex
 ACADEMIC_CV   := examples/academic/cv-academic.tex
 ACADEMIC_BIBLIOGRAPHY := examples/academic/cv-bibliography.tex
 ACADEMIC_LETTER := examples/academic/letter-academic.tex
-STATEMENTS := examples/statements/research-statement.tex \
+STATEMENTS := examples/statements/interest-statement.tex \
+              examples/statements/research-statement.tex \
               examples/statements/teaching-statement.tex \
               examples/statements/teaching-philosophy-statement.tex \
               examples/statements/diversity-statement.tex \
@@ -122,7 +123,7 @@ academic-bibliography: | $(EXAMPLES_BUILD_DIR) ## Build the optional BibLaTeX/Bi
 academic-letter: | $(EXAMPLES_BUILD_DIR) ## Build the academic letter example
 	$(LATEXMK) $(ACADEMIC_LETTER)
 
-statements: | $(EXAMPLES_BUILD_DIR) ## Build all six statement examples
+statements: | $(EXAMPLES_BUILD_DIR) ## Build all seven statement examples
 	$(LATEXMK) $(STATEMENTS)
 
 $(MANUAL_BUILD_DIR):

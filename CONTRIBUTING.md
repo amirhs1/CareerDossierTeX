@@ -6,7 +6,10 @@ For people changing the code: how to propose, build, test, and submit a change.
 "Names" below owns the naming rules, and [`AGENTS.md`](AGENTS.md) is the
 equivalent contract for AI coding agents.
 
-This project uses focused issues, short-lived branches, pull requests, repeatable LuaLaTeX builds, and incremental releases. The goal is not process for its own sake; the goal is a repository whose behavior and history remain understandable.
+This project uses focused issues, short-lived branches, pull requests,
+repeatable LuaLaTeX builds, and incremental releases. The goal is not process
+for its own sake; the goal is a repository whose behavior and history remain
+understandable.
 
 ## Before contributing
 
@@ -23,7 +26,8 @@ Read:
 - [`tests/README.md`](tests/README.md) before writing or running a test;
 - [`LICENSE`](LICENSE) for the project license.
 
-Do not implement a planned feature as though it is already part of the current release. Confirm that it belongs to the active milestone.
+Do not implement a planned feature as though it is already part of the current
+release. Confirm that it belongs to the active milestone.
 
 Large, unrequested, or unreviewed generated changes may be closed without a
 line-by-line review. Open or claim a focused issue first for substantial work.
@@ -198,13 +202,13 @@ areas: core tokens typography theme components bibliography resume letter cv sta
 | `core`                                | `careerdossier-base.sty`: profile metadata, keys, validation                                   |
 | `tokens`                              | `careerdossier-tokens.sty`: type scale, vertical rhythm, lists, page geometry                  |
 | `typography`                          | `careerdossier-typography.sty`: engine guard, fonts, semantic text roles                       |
-| `theme`                               | `careerdossier-theme.sty`: colour, rule, and link tokens                                       |
+| `theme`                               | `careerdossier-theme.sty`: color, rule, and link tokens                                        |
 | `components`                          | `careerdossier-components.sty`, `careerdossier-links.sty`, and `careerdossier-metadata.sty`: shared document parts, links, PDF metadata |
 | `bibliography`                        | `careerdossier-biblatex.sty` and the BibLaTeX and Biber path                                   |
 | `resume`, `letter`, `cv`, `statement` | each class, its layout, and its examples                                                       |
 | `i18n`                                | document language and translated strings                                                       |
-| `build`                               | `Makefile`, `build.lua`, the test harness and lints, `.github/workflows/`                      |
-| `documentation`                       | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `doc/`, the issue and pull request templates   |
+| `build`                               | `Makefile`, `build.lua`, `manifest.txt`, the test harness and lints, `.github/workflows/`      |
+| `documentation`                       | `README.md`, `README-CTAN.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `MAINTAINING.md`, `SECURITY.md`, `LICENSE`, `doc/`, `templates/`, the issue and pull request templates |
 | `agents`                              | `AGENTS.md`, `CLAUDE.md`, `AI-POLICY.md`, `.agents/`, `.claude/`, `.githooks/`, `.gitmessage`  |
 
 A test for one module takes that module's area.
@@ -239,8 +243,7 @@ for a feature request; the development and epic templates set none.
   `.agents/skills/open-issue/SKILL.md`,
   `.agents/skills/open-pull-request/SKILL.md`,
   `.agents/skills/write-commit/SKILL.md`
-- `.agents/skills/project-metadata/SKILL.md`,
-  `.agents/skills/project-metadata/reference.md`
+- `.agents/skills/project-metadata/reference.md`
 - `AGENTS.md`, "Git"
 
 Each of these cites this section.
@@ -298,7 +301,8 @@ A good implementation issue explains:
 8. the release milestone, which is required, and the parent epic when the issue
    is part of one.
 
-Use focused issues that can be completed on one branch. Split work that becomes too broad.
+Use focused issues that can be completed on one branch. Split work that becomes
+too broad.
 
 The templates in `.github/ISSUE_TEMPLATE/` encode that structure. Pick by what
 the issue delivers, not by which one you filed last:
@@ -311,8 +315,8 @@ the issue delivers, not by which one you filed last:
 | `epic.md` | work that genuinely decomposes into several issues |
 
 `development.md` is the ordinary case here — most issues in this repository are
-`type:docs` or `type:test` — and it is the only one that pre-applies no `type:*`
-label, because the kind varies across the work it covers. File from one of the
+`type:docs` or `type:test`. It and `epic.md` pre-apply no `type:*` label,
+because the kind varies across the work they cover. File from one of the
 four rather than a blank body; blank issues are disabled. From the command line:
 `gh issue create --template development.md`.
 
@@ -344,7 +348,8 @@ Describe:
 - testing approach;
 - intended milestone.
 
-Public API proposals should include example LaTeX syntax before implementation begins.
+Public API proposals should include example LaTeX syntax before implementation
+begins.
 
 ### Project Status convention
 
@@ -411,7 +416,7 @@ its phase, and only the numbers must agree with the options.
 | `v0.5.0` | Statement classes and broader customization | Released | 4 | `Phase 4 — Expansion` |
 | `v0.6.0` | Calibrated type scale, vertical rhythm, and page geometry | Released | 5 | `Phase 5 — Calibration` |
 | `v0.7.0` | Page furniture placement, the `medium` output-context option, and spacing ownership | Released | 6 | `Phase 6 — Spacing Ownership and Output Medium` |
-| `v0.8.0` | Semantic structure, tagged-output metadata, and the public typography and colour roles | Released | 7 | `Phase 7 — Semantic Structure and Tagged Output` |
+| `v0.8.0` | Semantic structure, tagged-output metadata, and the public typography and color roles | Released | 7 | `Phase 7 — Semantic Structure and Tagged Output` |
 | `v0.9.0` | Documentation set, revised examples, PDF manual, and CTAN archive | Released | 8 | `Phase 8 — Documentation, Examples, and Release Readiness` |
 | `v0.10.0` | Duplication removed, defects fixed, and each rule given one home | Released | 9 | `Phase 9 — Consolidation and Correctness` |
 | `v0.11.0` | Breaking and additive interface changes, released before the freeze | Released | 10 | `Phase 10 — Interface Changes` |
@@ -472,7 +477,8 @@ type(scope): imperative summary
 
 "Names" above sets the types and scopes.
 
-Each commit should represent one coherent change. Avoid combining unrelated API, typography, CI, and documentation edits in one commit.
+Each commit should represent one coherent change. Avoid combining unrelated API,
+typography, CI, and documentation edits in one commit.
 
 ## Local builds
 
@@ -534,7 +540,8 @@ latexmk -lualatex -interaction=nonstopmode -halt-on-error \
   examples/industry/letter-industry.tex
 ```
 
-Do not state that a build passes unless you have run it or CI has run it successfully.
+Do not state that a build passes unless you have run it or CI has run it
+successfully.
 
 ## Testing
 
@@ -553,57 +560,15 @@ merge" says what CI requires.
 
 ## Coding conventions
 
-### Public names
+`AGENTS.md`, "Conventions a linter cannot express", sets the rules for people
+and agents alike: how public and private names are spelled, which interfaces to
+prefer and which to avoid, how optional fields are rendered, and the engine
+scope. They are not repeated here.
 
-Use the `CDossier` prefix for public commands and environments:
-
-```latex
-\CDossierSetup
-\CDossierSection
-\begin{CDossierEntry}
-```
-
-Use explicit names that describe document behavior.
-
-### Internal names
-
-Prefer private `expl3` names:
-
-```latex
-\__cdossier_<module>_<action>:<signature>
-```
-
-Do not use private commands in examples or documentation.
-
-### Package responsibility
-
-Place code according to ownership. `ARCHITECTURE.md`, "File
-responsibilities", carries the concern-to-module map and the per-file detail,
-and `AGENTS.md`, "Layout", the dependency direction and the two
-standing rules about page geometry and the CV's independence from BibLaTeX.
-Neither is reproduced here.
-
-One rule this guide adds: do not duplicate contact-line logic inside the
-classes.
-
-### Maintainable LaTeX
-
-Prefer:
-
-- LaTeX3 key-value interfaces for structured options;
-- `xparse` or modern kernel command definitions;
-- semantic commands;
-- grouped local formatting;
-- explicit errors and warnings;
-- comments as "Comments", below, sets them.
-
-Avoid:
-
-- unnecessary TeX primitives;
-- undocumented global assignments;
-- duplicated language-specific classes;
-- silent acceptance of unsupported options;
-- clever expansion tricks when a readable solution exists.
+Place code according to ownership. `ARCHITECTURE.md`, "File responsibilities",
+carries the concern-to-module map and the per-file detail, and `AGENTS.md`,
+"Layout", the dependency direction and the standing rules about page geometry
+and the CV's independence from BibLaTeX.
 
 ### Comments
 
@@ -618,26 +583,14 @@ section name.
 This holds for every file with comments: the packages and classes, the tests,
 `build.lua`, the `Makefile`, the scripts, and the workflows.
 
-### Optional fields
-
-`AGENTS.md`, "Conventions a linter cannot express", states how optional fields
-are rendered and is not repeated here. The implementation consequence: do not
-generate every separator first and attempt to remove the empty ones later.
-
-### Engine support
-
-`AGENTS.md`, "Conventions a linter cannot express", states the engine scope,
-and `AGENTS.md`, "Settled decisions", rules out partial XeLaTeX or pdfLaTeX
-support; neither is repeated here. One thing specific to writing the code:
-`careerdossier-typography` owns the guard.
-
 ## Documentation requirements
 
 Update documentation in the same pull request as the related behavior.
 
 A reference document, such as `ARCHITECTURE.md`, states the rule, the
-constraint that makes it non-obvious, and the issue that decided it; the alternatives considered and the
-measurements that discriminated between them belong in that issue. The test is
+constraint that makes it non-obvious, and the issue that decided it; the
+alternatives considered and the measurements that discriminated between them
+belong in that issue. The test is
 which sentences a person about to re-propose the change would need to read in
 order to stop — those stay, and the rest is evidence for them. Check with
 `gh issue view <n> --comments` and write the derivation into the issue before
@@ -653,9 +606,8 @@ build. Markdown headings carry no section number. There a number is typed by
 hand in the heading and again in every citation, and GitHub bakes it into the
 anchor, so inserting one heading silently breaks every link below it (#447).
 
-A Markdown cross-reference names the heading in the form the shared agent
-templates use: the path, a comma, and the heading in double quotes. The same
-form cites a heading at any depth.
+A Markdown cross-reference takes one form: the path, a comma, and the heading in
+double quotes. The same form cites a heading at any depth.
 
 ```text
 Correct:   `ARCHITECTURE.md`, "Dates and right alignment"
@@ -667,7 +619,8 @@ Incorrect: `ARCHITECTURE.md` <U+00A7> "Dates and right alignment"
 "The section sign is banned outright" below).
 
 A generator would reopen the question: if Sphinx, mdBook, or Bikeshed ever
-builds the Markdown files, the generator owns the number and numbering becomes defensible.
+builds the Markdown files, the generator owns the number and numbering becomes
+defensible.
 Three things sit outside the rule: `CHANGELOG.md`, whose headings are versions
 and whose shipped entries stay as written, with only their links repointed when
 a heading moves (#259, #263); Phase numbers, which are a Project field; and a
@@ -691,6 +644,14 @@ A citation of an external numbered document spells the word out, as in Common
 Changelog's `section 2.4.1`. Git history, closed issues, and merged pull request
 bodies stay as written; nothing in the repository can lint prose typed into
 GitHub, so there the rule is the only mechanism.
+
+### American spelling
+
+Write American English in every tracked file: "behavior", "color", "center",
+"license" as noun and verb, "program", and "-ize". Identifiers, quoted text and
+titles, and proper names keep their own spelling, `LICENSE` and the released
+sections of `CHANGELOG.md` stay as they are, and a public name never changes for
+its spelling. No lint checks this (#893).
 
 ### One ASCII spelling for a word that has one
 
@@ -717,8 +678,9 @@ pull request bodies stay as written.
 - a public warning or error changes meaningfully.
 
 The manual is the interface reference, and its section "Compatibility" holds
-the stability policy authors rely on (#263). Build it with `make manual`, and read the built PDF
-rather than the source before deciding the wording reads correctly.
+the stability policy authors rely on (#263). Build it with `make manual`, and
+read the built PDF rather than the source before deciding the wording reads
+correctly.
 `make lint` fails if the manual documents a private LaTeX3 name, documents a
 public name that appears in no file of the Work, or declares a release the Work
 does not.
@@ -728,7 +690,7 @@ the heading of the section that documents it (the manual's section "Release
 marks"). A change after `v1.0.0` that adds a public command, environment,
 option, key, or token puts `\since{<version>}` where the manual documents the
 new name, with the version of the change's milestone; one that changes the
-behaviour of a marked name adds the optional argument,
+behavior of a marked name adds the optional argument,
 `\since[<version>]{1.0.0}`, or gives the name its own mark when the rest of its
 section is unchanged. No lint reads the marks.
 
@@ -765,7 +727,7 @@ The checklist and the procedure around it are `MAINTAINING.md`, "Release
 procedure" and "Release checklist". Update them when:
 
 - a per-release gate is added, removed, or reworded;
-- the CTAN packaging or licence-audit requirements change;
+- the CTAN packaging or license-audit requirements change;
 - a check's supporting evidence moves to a different suite or document.
 
 ### Update the manual's upgrade notes when:
@@ -816,8 +778,8 @@ The stability policy adds two requirements to the shape above:
 
 A toolchain break is not an API rename and does not take that shape: the
 `v0.4.0` XeLaTeX-to-LuaLaTeX change is written as an upgrade guide, the
-manual's "`v0.4.0`: XeLaTeX to LuaLaTeX", instead. The stability policy both serve is the
-manual's section "Compatibility".
+manual's "`v0.4.0`: XeLaTeX to LuaLaTeX", instead. The stability policy both
+serve is the manual's section "Compatibility".
 
 ### Update `CHANGELOG.md` when:
 
@@ -825,9 +787,7 @@ manual's section "Compatibility".
 
 A pull request adds no entry. The `draft-release` skill writes each release's
 section in [Common Changelog](https://common-changelog.org) form from the
-commits since the last tag. Until the next release, `[Unreleased]` keeps the
-entries it has, and that release's section replaces it; earlier sections stay
-as written.
+commits since the last tag. Earlier sections stay as written.
 
 A change earns a line by being *user-visible*: `manifest.txt` describes
 `CHANGELOG.md` as "user-visible changes per release", and that is the whole test
@@ -869,9 +829,8 @@ of it.
 ### Before and after `v1.0.0`
 
 The policy governs the interface `v1.0.0` freezes, and only its deprecation
-cycle waits for the freeze. What `v1.0.0` itself may still change at once is
-what [#710](https://github.com/amirhs1/CareerDossierTeX/issues/710) audits
-for.
+cycle waits for the freeze: `v1.0.0` is the last release that may change a
+public name at once.
 
 ### Renaming a private name
 
@@ -926,7 +885,7 @@ from the notice of a source edit. Where the rules depart: each of the four
 removed the old name or option in the release that changed it, with no warning,
 which the policy allowed before `v1.0.0`. After `v1.0.0` the same change
 follows the manual's deprecation cycle, because from then on public commands,
-keys, options, and documented behaviour are to be treated as stable. The
+keys, options, and documented behavior are to be treated as stable. The
 table's row for an error on input that was ignored before came from
 [#690](https://github.com/amirhs1/CareerDossierTeX/issues/690), the first such
 fix.
@@ -1000,19 +959,26 @@ Delete the remote branch when it is no longer needed.
 
 ## Licensing contributions
 
-CareerDossierTeX is distributed under the LaTeX Project Public License, version 1.3c or, at your option, any later version.
+CareerDossierTeX is distributed under the LaTeX Project Public License, version
+1.3c or, at your option, any later version.
 
-By submitting a contribution, you agree that it may be distributed under the same license.
+By submitting a contribution, you agree that it may be distributed under the
+same license.
 
 When adding or changing licensed source files:
 
 - keep the official `LICENSE` text unchanged;
-- add the project copyright, license, maintenance-status, and maintainer notice to new `.cls` and `.sty` files;
-- update `manifest.txt` when the set of files constituting the LPPL Work changes;
-- identify third-party code, fonts, images, or other assets and confirm that their licenses are compatible;
+- add the project copyright, license, maintenance-status, and maintainer notice
+  to new `.cls` and `.sty` files;
+- update `manifest.txt` when the set of files constituting the LPPL Work
+  changes;
+- identify third-party code, fonts, images, or other assets and confirm that
+  their licenses are compatible;
 - do not copy code from another project without preserving its required notices.
 
-The public class and package files should state that the Work has LPPL maintenance status `maintained` and that the current maintainer is the maintainer `manifest.txt` names.
+The public class and package files should state that the Work has LPPL
+maintenance status `maintained` and that the current maintainer is the
+maintainer `manifest.txt` names.
 
 ## Generated files
 
@@ -1061,7 +1027,8 @@ The build workflow should:
 - run every committed automated suite under `tests/` that applies to the active
   milestone;
 - compile every supported example: the `examples` matrix job, one entry per
-  class, each reporting under its own check name (#782);
+  class and one more for the academic letter, each reporting under its own
+  check name (#782);
 - fail when compilation fails;
 - upload PDFs and logs as artifacts;
 - record the tested toolchain beside the output it produced, and fail when the
@@ -1077,17 +1044,11 @@ shows up before a digest bump (#782). It runs on no pull request or push, so
 it is never a required check; a red run is a report to read, not a defect in
 the commit it ran on. Its step summary lists each suite's result.
 
-Broader gates are later-phase targets: a CI matrix (current TeX Live, optionally
-the oldest supported release, a scheduled pre-release job); mandatory failure on
-new unexpected warnings, missing/substituted font faces, semantic extraction
-differences, ordered-block failures, unembedded meaningful fonts, `qpdf --check`
-errors, or visual clipping.
-
-Run the full suite, not only unit tests, after changes to: fonts or font versions;
-`fontspec` options; section or entry formatting; box, list, header, footer, or
-page-break code; hyperlink or icon packages; tagged-PDF settings; bibliography
-styles **(planned)**; minimum LaTeX version; the TeX Live image; or any dependency
-that affects output.
+Run the full suite, not only unit tests, after changes to: fonts or font
+versions; `fontspec` options; section or entry formatting; box, list, header,
+footer, or page-break code; hyperlink packages; tagged-PDF settings; the
+bibliography profile; minimum LaTeX version; the TeX Live image; or any
+dependency that affects output.
 
 ### What actually gates a merge
 

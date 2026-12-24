@@ -15,9 +15,9 @@ calibrated tokens, typography, theme, page layout — is the module graph below,
 and `README.md` states what the toolkit is for. Four rules are this document's
 own, and each one decides where a change belongs:
 
-1. A class owns page-level behaviour and nothing else. Geometry, type, colour,
+1. A class owns page-level behavior and nothing else. Geometry, type, color,
    and rendered parts belong to the package that owns them.
-2. An option is validated once, by the package that owns the behaviour, not by
+2. An option is validated once, by the package that owns the behavior, not by
    each class that accepts it.
 3. Missing optional fields must be safe: collect the present fields, then insert
    separators, so an absent value leaves nothing behind.
@@ -36,7 +36,7 @@ careerdossier-{resume,letter,cv,statement}.cls
         ├── careerdossier-tokens.sty       size and spacing
         ├── careerdossier-components.sty   rendered parts
         │       ├── careerdossier-typography.sty  engine guard, fonts, text roles
-        │       ├── careerdossier-theme.sty       colour
+        │       ├── careerdossier-theme.sty       color
         │       ├── careerdossier-links.sty       links and linked fields
         │       └── careerdossier-metadata.sty    derived PDF metadata
         └── careerdossier-base.sty         profile state and validation
@@ -47,14 +47,15 @@ careerdossier-biblatex.sty  ──optional──▶  biblatex / Biber
 Loading order may differ where an implementation requires it; the direction may
 not. `make lint` checks it (`tests/README.md`, "Module-graph lint"): a module
 loads only modules above it in this tree, and no Work file loads
-`careerdossier-biblatex.sty` or `biblatex`. No shared package depends on a class. `careerdossier-biblatex.sty` is the
-one optional edge, and `careerdossier-cv.cls` must not load it or `biblatex` —
+`careerdossier-biblatex.sty` or `biblatex`. No shared package depends on a
+class. `careerdossier-biblatex.sty` is the one optional edge, and
+`careerdossier-cv.cls` must not load it or `biblatex` —
 that separation is what makes the no-BibLaTeX CV path supportable. A CV document
 may load the integration package itself, but neither it nor the external
 toolchain becomes a dependency of the shared profile or of any other class.
 
 Values flow the other way. A profile enters once and every option is validated
-by the package that owns the behaviour, not by the class that accepted it:
+by the package that owns the behavior, not by the class that accepted it:
 
 ```text
 profile file ──▶ \CDossierSetup ──▶ careerdossier-base.sty
@@ -76,7 +77,7 @@ document class ── chooses paper, owns structure and the running label
     ├── bodyfont                ─────▶ typography   engine guard, fonts, roles
     ├── medium, muted, entrymeta ────▶ components   furniture, de-emphasis,
     │                                               entry-metadata placement
-    └── colour and rule tokens  ─────▶ theme
+    └── color and rule tokens  ─────▶ theme
             │
             ▼
         PDF output
@@ -113,7 +114,7 @@ Responsibilities:
 - resolve `margin=normal|narrow` to one-inch or half-inch margins; and
 - provide the only shared body-size and `geometry` application primitives.
 
-It must not own colours, font files, semantic typography roles, rendered
+It must not own colors, font files, semantic typography roles, rendered
 components, document metadata, or paper selection. The document classes choose
 their defaults and paper size, then pass those inputs into this package.
 
@@ -124,19 +125,19 @@ Three packages are easy to confuse because all three are described as owning
 
 | Package | Answers | Owns | Does not own |
 |---|---|---|---|
-| `careerdossier-tokens` | *How big, and how far apart?* | body size, type scale, vertical rhythm, rule thickness, list metrics, margin presets | any colour, any font file, any named text role |
-| `careerdossier-typography` | *In which typeface and role?* | engine guard, font loading, semantic roles such as name, section, entry title, and body | the point sizes and gaps those roles are set at, and any colour — which is why the de-emphasis role is component-owned |
-| `careerdossier-theme` | *In which colour?* | semantic monochrome colour, rule colour, link colour | every dimension |
+| `careerdossier-tokens` | *How big, and how far apart?* | body size, type scale, vertical rhythm, rule thickness, list metrics, margin presets | any color, any font file, any named text role |
+| `careerdossier-typography` | *In which typeface and role?* | engine guard, font loading, semantic roles such as name, section, entry title, and body | the point sizes and gaps those roles are set at, and any color — which is why the de-emphasis role is component-owned |
+| `careerdossier-theme` | *In which color?* | semantic monochrome color, rule color, link color | every dimension |
 
 A semantic role therefore asks `careerdossier-tokens` for its size and asks
-`careerdossier-theme` for its colour; neither of those packages knows the role
+`careerdossier-theme` for its color; neither of those packages knows the role
 exists.
 
 #### Dependency direction
 
 `careerdossier-tokens` sits at the bottom of the project's own graph. It
 requires only `l3keys2e` and `geometry` and loads no other CareerDossierTeX
-module, so nothing it owns can depend on fonts, colour, validation, or rendered
+module, so nothing it owns can depend on fonts, color, validation, or rendered
 output. `careerdossier-components` and all four document classes require it.
 The direction is one-way: the tokens package never learns which class loaded
 it.
@@ -161,7 +162,7 @@ Each step's size and leading at each `fontsize` are in the manual,
 Body leading keeps `article`'s own values so pagination stays predictable.
 `article`'s `11pt` option actually sets 10.95 pt, so
 `\__cdossier_tokens_apply_body_size:` re-pins `\normalsize` to a whole 11 pt
-while leaving the class option honoured for leading and display skips.
+while leaving the class option honored for leading and display skips.
 
 #### Vertical rhythm
 
@@ -266,9 +267,9 @@ guards is worse than a loud failure, which is why it was not replaced.
 The rule names a tier, not every tagging call. The tagpdf expl3 API
 (`\tag_if_active:TF`, `\tag_struct_begin:n`, `\tag_mc_begin:n`, and the rest of
 `\tag_…`) is documented and stable, so it is called directly and not wrapped.
-Today `careerdossier-typography.sty`, `careerdossier-cv.cls`, and
-`careerdossier-resume.cls` call it. Putting an indirection in front of a stable
-interface would cost a layer and buy nothing.
+Today `careerdossier-typography.sty`, `careerdossier-components.sty`,
+`careerdossier-cv.cls`, and `careerdossier-statement.cls` call it. Putting an
+indirection in front of a stable interface would cost a layer and buy nothing.
 
 `tests/lint/run-testphase-keys.sh` enforces the first half: no Work file but
 `careerdossier-components.sty` names a LaTeX Lab block-template vertical-space
@@ -301,7 +302,7 @@ exactly one owning token.
 Two consequences are worth stating because they look like omissions. A token
 that cannot move the page is not a token — `\CDossierSharedHeaderParSkip` and
 `\CDossierSharedHeaderAboveSkip` were both retired in #220 for that reason, one
-because it cancelled itself and one because TeX discards glue at the top of a
+because it canceled itself and one because TeX discards glue at the top of a
 page. And a token is not always read at the boundary it names: the three
 `…ParSkip` tokens are copied into `\parskip` when the class loads, so they
 govern every paragraph in the document rather than one gap.
@@ -429,7 +430,8 @@ differs: its `fontsize` and `margin` defaults, its own options (`family`,
 `type`, `numbering`), its `unknown-option` message, and the forwarding.
 
 The owning packages keep their own declarations, so each package still
-validates what it receives and works without a class. A value list therefore
+validates what it receives. Those package options are internal: a document sets
+them through its class, as the manual states. A value list therefore
 lives in two places, the generator and the owning package, and the option lint
 compares them (`tests/README.md`, "Option lint"). `paper` has no owning
 package: the generator is its only declaration.
@@ -480,11 +482,11 @@ strings stay English, and only the declaration follows the document.
 
 The engine guard, font loading, and the six semantic text roles — meaning, never
 an implementation. The file's own header comment states the responsibilities.
-It owns no colour and no dimension.
+It owns no color and no dimension.
 
 ### `careerdossier-theme.sty`
 
-Semantic monochrome colour, rule, and link tokens, and no dimension of any kind.
+Semantic monochrome color, rule, and link tokens, and no dimension of any kind.
 The file's own header comment states the responsibilities.
 
 Raising `\hyphenpenalty` from `50` to `500` removed 18 line-end hyphens from the
@@ -511,7 +513,7 @@ implements it in `careerdossier-components.sty`; each decision is in its issue.
 |---|---|---|
 | Why one stack serves both header shapes | The identity block and the statement header are the same sequence of optional lines, so *position* decides which gap token applies rather than presence — the defect that let an absent `headline` change the gap below the name. | #204, #224, #252 |
 | Why `medium=print\|screen` resolves here | The classes validate the public value and forward it, but what it decides — whether page furniture is emitted at all — is owned here, so the policy exists once instead of once per class. Its link half is handed to `careerdossier-links.sty` through one setter. | #184, #465 |
-| Why the de-emphasis role resolves here | `muted` combines a shape from typography with a colour from theme, and the dependency direction forbids either module from reaching into the other. This one loads both. | #271, #324 |
+| Why the de-emphasis role resolves here | `muted` combines a shape from typography with a color from theme, and the dependency direction forbids either module from reaching into the other. This one loads both. | #271, #324 |
 
 Optional fields follow the project-wide rule: collect the present fields, then
 insert separators between them, so an absent `phone` leaves no separator behind.
@@ -551,7 +553,7 @@ the auxiliary file. Until they are known, both guards apply.
 Every link the toolkit emits and how a link looks: the decoration role
 `\CDossierLinkStyle` and its `\CDossierPlainLinks` suppression, the `\href`
 hook that reaches an author's own anchor text, the single link chokepoint with
-its `#` rewrite, scheme normalisation, `\CDossierLink`, the one-time warning
+its `#` rewrite, scheme normalization, `\CDossierLink`, the one-time warning
 when `hyperref` is absent, and the profile fields that become links. It lays out
 nothing and does not load `hyperref`. The file's own header comment states the
 responsibilities and its interfaces, and comments the two mechanisms that reach
@@ -568,8 +570,9 @@ restated here.
 
 The document's derived PDF metadata: `/Title` and `/Author` from the profile's
 `name` and the document type a class declares, `/Lang` from the profile's
-`language` or `en`, and the `/DisplayDocTitle` viewer preference. It renders nothing, carries no dimension,
-and does not load `hyperref`. Its one inbound interface is the private
+`language` or `en`, and the `/DisplayDocTitle` viewer preference. It renders
+nothing, carries no dimension, and does not load `hyperref`. Its one inbound
+interface is the private
 `doctype` declaration each class makes once. The file's own header comment
 states the responsibilities; timing, precedence on both build paths, and the
 ordering against `hyperref` are commented at the implementation.
@@ -582,43 +585,44 @@ ordering against `hyperref` are commented at the implementation.
 
 ### `careerdossier-resume.cls`
 
-Resume-specific page behaviour for the English industry dossier. The file's own
+Resume-specific page behavior for the English industry dossier. The file's own
 header comment states the responsibilities. Reusable contact or identity logic
 belongs in `careerdossier-components.sty`, not in the class.
 
 ### `careerdossier-letter.cls`
 
-Industry and academic cover-letter behaviour, the two families separated by a
+Industry and academic cover-letter behavior, the two families separated by a
 label- and metadata-only `family` option rather than by a second class. The
 file's own header comment states the responsibilities.
 
 ### `careerdossier-statement.cls`
 
-Released in `v0.5.0`, calibrated in `v0.6.0`. The shared statement document
-model approved in issue #103: one class, seven documented `type` values, no
-type-specific schema. The file's own header comment states the
+The shared statement document model approved in issue #103: one class, seven
+documented `type` values, no type-specific schema. The file's own header comment
+states the
 responsibilities, why its headings are restyled rather than replaced (#177),
 and which fields are profile-scoped rather than document-scoped.
 
 Paper and body font are cross-class contracts rather than statement decisions:
 every class implements `paper=letter|a4` (#105) and `bodyfont=serif|sans`
 (#119), Letter and serif remaining the defaults, and no class introduces an
-option name of its own for either. Broader named or per-role font combinations
-remain design work in issue #120.
+option name of its own for either. Named and per-role font combinations are not
+offered (`AGENTS.md`, "Settled decisions").
 
 ### `careerdossier-cv.cls`
 
-Phase 2; released in `v0.2.0`. Academic-CV behaviour, including the
-dependency-free manual-publication list. The file's own header comment states
+Academic-CV behavior, including the dependency-free manual-publication list.
+The file's own header comment states
 the responsibilities and the must-nots. It does not load
 `careerdossier-biblatex.sty` — see "Dependency direction" above for why that
 separation is architectural.
 
-### `careerdossier-biblatex.sty` (Phase 2, optional)
+### `careerdossier-biblatex.sty`
 
-The opt-in boundary around BibLaTeX and Biber: the fixed academic profile and
-author emphasis, and nothing else. The file's own header comment states the
-responsibilities and the must-nots; the one that is an architectural constraint
+Optional. The opt-in boundary around BibLaTeX and Biber: the fixed academic
+profile and author emphasis, and nothing else. The file's own header comment
+states the responsibilities and the must-nots; the one that is an architectural
+constraint
 rather than a scope decision — that `careerdossier-cv.cls` must not load it — is
 under "Dependency direction" above.
 
@@ -637,9 +641,15 @@ Every file should identify itself and its minimum kernel date:
 
 ```tex
 \NeedsTeXFormat{LaTeX2e}[2024-11-01]
-\ProvidesClass{careerdossier-resume}
-  [2026-07-30 v0.6.0 ATS-conscious resume class]
+\ProvidesExplClass
+  {<file name>}
+  {<date>}
+  {<version>}
+  {<description>}
 ```
+
+A package uses `\ProvidesExplPackage`. `make lint` holds every file's date and
+version equal, and `MAINTAINING.md`, "Release procedure", says when they change.
 
 Choose the actual date based on the newest kernel interface used. Here that is
 `\tag_suspend:n`, the newest one known to be used:
@@ -649,8 +659,8 @@ package is loaded, and the kernel defines a placeholder for it only from its
 that release).
 
 Fail early and clearly under the wrong engine (the canonical check lives in
-`careerdossier-typography.sty`). Do not allow pdfLaTeX or XeLaTeX to proceed until
-a late, confusing font error appears. LuaLaTeX is the supported engine.
+`careerdossier-typography.sty`). Do not allow pdfLaTeX or XeLaTeX to proceed
+until a late, confusing font error appears. LuaLaTeX is the supported engine.
 
 ### Dependencies
 
@@ -668,8 +678,8 @@ a late, confusing font error appears. LuaLaTeX is the supported engine.
 ## Public and internal surfaces
 
 `CONTRIBUTING.md`, "Coding conventions", owns the naming and interface rules;
-the manual's section "Compatibility" owns what publishing a name
-commits the project to. Neither is restated here. What belongs to this document is which
+the manual's section "Compatibility" owns what publishing a name commits the
+project to. Neither is restated here. What belongs to this document is which
 surface owns what:
 
 - The manual, `doc/careerdossier.tex`, describes every public name.
@@ -677,19 +687,32 @@ surface owns what:
   family:
 
   ```text
-  cdossier/profile       cdossier/letter        cdossier/resume
-  cdossier/cv            cdossier/entry         cdossier/publication
-  cdossier/publications  cdossier/biblatex
+  class options    cdossier/resume      cdossier/letter
+                   cdossier/cv          cdossier/statement
+  package options  cdossier/tokens      cdossier/typography
+                   cdossier/components
+  setup commands   cdossier/profile     cdossier/letterdata
+                   cdossier/statementdata
+  sections         cdossier/section     cdossier/cv/section
+                   cdossier/statement/section
+  entries          cdossier/entry       cdossier/cv/entry
+  publications     cdossier/publications
+                   cdossier/publication
+  bibliography     cdossier/biblatex/highlight
   ```
+
+  `cdossier/section` and `cdossier/entry` are the resume's. The Work's
+  `\keys_define:nn` calls are the authority for this list.
 
 - Profile and letter setup values are document-global; formatting stays local to
   the component or environment that sets it, so an entry or list must not leak
   spacing or fonts into what follows. Grouping is the scoping mechanism, which
   makes local-versus-global a design decision here, not an implementation
   detail.
-- `careerdossier-base.sty` emits stored keys in one canonical order whatever the
-  input order, and omits an absent optional key without leaving a separator.
-  The extraction suites depend on both.
+- `careerdossier-base.sty` validates and stores the profile fields.
+  `careerdossier-components.sty` emits the contact line in one canonical order
+  whatever the input order, and omits an absent optional field without leaving
+  a separator. The extraction suites depend on both.
 
 ## Text extraction and tagging
 
@@ -716,7 +739,7 @@ A generated document is ATS-friendly enough to release only when:
 - the PDF contains no scanned or outlined substitute for meaningful text;
 - all fonts used for meaningful text are embedded or otherwise reliably
   available to the PDF consumer;
-- the document remains readable without colour and without hyperlink behaviour;
+- the document remains readable without color and without hyperlink behavior;
 - the portal's parsed preview or autofill is correct when such a preview is
   available;
 - the PDF remains easy for a human to skim; and
@@ -743,9 +766,9 @@ The manual's section "Keeping your text extractable" lists them for authors,
 and the classes follow the same list. Some of them can generate extractable
 PDFs in controlled cases. They remain high-risk because different extractors
 make different ordering decisions. The default output should avoid the entire
-class of failure. The rule underneath all of them: the implementation may change font, spacing,
-weight, or alignment, but it must never move a later semantic block to an
-earlier visual position.
+class of failure. The rule underneath all of them: the implementation may change
+font, spacing, weight, or alignment, but it must never move a later semantic
+block to an earlier visual position.
 
 The same rule governs the interface. Do not define layout-only commands such as
 `\LeftColumn`, `\RightColumn`, or `\SkillBar`; define semantic ones, so that a
@@ -789,7 +812,7 @@ single-sheet document needs neither under either condition.
 
 Every spacing decision a document can reach is a named value rather than a
 number written where it is used. A number can only be changed where it sits; a
-named one can be related to its neighbours and held to a bound when something
+named one can be related to its neighbors and held to a bound when something
 outside the design turns out to depend on it.
 
 ### Typography and fonts
@@ -837,7 +860,7 @@ alternate punctuation glyph can look exactly right on the page and extract as a
 private-use code point that means nothing to any reader but the font that
 supplied it.
 
-A font's own version can change that behaviour without anything in the document
+A font's own version can change that behavior without anything in the document
 changing, which has happened in the wild to a widely used family. So a font and
 the feature set it is used with are a build dependency: the pair is tested, not
 assumed, and a face that passes with one feature set has been tested with that
@@ -849,7 +872,7 @@ qualifications that keep the rule from overreaching.
 
 Required shaping is not optional and is never disabled indiscriminately; other
 scripts depend on it, and switching it off to make extraction tidier would
-break the text it was protecting **(deferred — unscheduled)**. Disabling
+break the text it was protecting. Disabling
 substitutions changes metrics slightly, so kerning, line breaks, and page
 breaks move with it — a typographic decision, not only an extraction one. And a
 document that selects arbitrary font features has left the tested combination:
@@ -876,8 +899,8 @@ window is exactly the text an applicant-tracking system goes on to tokenize.
 The general form of the problem is that no self-description a file carries is
 sufficient evidence about its own text:
 
-- consumers vary in whether and how they honour such an assertion, and
-  honouring it can be worse than ignoring it;
+- consumers vary in whether and how they honor such an assertion, and
+  honoring it can be worse than ignoring it;
 - a document may carry several fonts with different character mappings;
 - a mapping table can be present and still be incomplete or wrong;
 - correct character mapping establishes nothing about reading order; and
@@ -1052,15 +1075,16 @@ Errors should be:
 - actionable;
 - tied to a public command or key.
 
-Example structure:
+Example, from `careerdossier-base.sty`, with the problem in the first argument
+and the correction in the second:
 
-```text
-CareerDossierTeX error:
-Required profile field 'name' is missing.
-
-Add:
-\CDossierSetup{name={Your Name}}
-before \MakeCDossierHeader.
+```tex
+\msg_new:nnnn { careerdossier-base } { missing-field }
+  { The~required~profile~field~'#1'~is~not~set. }
+  {
+    Provide~'#1'~with~\c_backslash_str CDossierSetup~before~rendering~
+    identity~content.
+  }
 ```
 
 Warnings should identify:
@@ -1069,11 +1093,13 @@ Warnings should identify:
 - what output may be affected;
 - what the user can change.
 
-Do not expose raw low-level TeX errors when the package can detect the problem first.
+Do not expose raw low-level TeX errors when the package can detect the problem
+first.
 
-Use `\ClassError`, `\ClassWarning`, `\ClassInfo`, or their package equivalents.
-Every error should state (1) what failed, (2) why it matters, (3) what the user
-should change, and (4) where the relevant documentation is.
+Declare each message with `\msg_new:nnnn` under the module's own name, and raise
+it with `\msg_error:…`, `\msg_warning:…`, or `\msg_fatal:…`. A warning prints
+only its first text, so declare it with `\msg_new:nnn` and put the correction in
+that text. Every error should state what failed and what the user should change.
 
 Conditions worth diagnosing include: compilation under the wrong engine; an
 unavailable selected font; an unsupported option value; a missing applicant name;

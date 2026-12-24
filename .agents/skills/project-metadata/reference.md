@@ -244,15 +244,9 @@ writes no `Size` to.
 
 ### 2. Open the PR fully configured (repo scope)
 
-Use the milestone and project title exactly as step 1 returned them:
-
-```bash
-gh pr create --draft --base main --head <branch> \
-  --title "type(scope): imperative summary" --body-file <body.md> \
-  --assignee amirhs1 --label type:docs --label area:agents \
-  --milestone "<milestone string from step 1>" \
-  --project "<project title from step 1>"
-```
+Run the command in `.agents/skills/open-pull-request/SKILL.md`, "Open a pull
+request", step 6, with the milestone and project title exactly as step 1
+returned them.
 
 To update an open pull request, `gh pr edit` takes `--add-assignee`,
 `--add-label`, `--milestone`, and `--add-project`.
@@ -269,10 +263,10 @@ query($owner:String!,$repo:String!,$pr:Int!){
 ```
 
 An empty `projectItems` means `--project` matched nothing: add the pull request
-to the Project before writing fields. If `gh pr create` exits 1 with `Content
-already exists in this project`, the pull request was opened and the Project's
-auto-add got there first; do not run it again, take the URL from the output, and
-run this step.
+to the Project before writing fields. If the create command exits 1 with
+`Content already exists in this project`, the pull request was opened and the
+Project's auto-add got there first; do not run it again, take the URL from the
+output, and run this step.
 
 ### 3a. Score the focused issue's pull requests together
 
@@ -465,17 +459,11 @@ query($owner:String!,$repo:String!){
 `CONTRIBUTING.md`, "1. Every issue carries a milestone", decides the milestone,
 and this list gives its exact string.
 
-**Step 2** files the issue fully configured:
-
-```bash
-gh issue create --title "[area] Verb object" --body-file <body.md> \
-  --assignee amirhs1 --label type:docs --label area:agents \
-  --milestone "<milestone string from step 1>"
-```
-
-`gh issue create` has no `--project` flag, so a mutation adds the issue to the
-Project and makes it a sub-issue of its epic. Read both node ids first, then
-write them, each `gh` call alone:
+**Step 2** files the issue with the command in
+`.agents/skills/open-issue/SKILL.md`, "Open an issue", step 9, and the milestone
+string from step 1. That command does not add the issue to the Project, so a
+mutation adds it there and makes it a sub-issue of its epic. Read both node ids
+first, then write them, each `gh` call alone:
 
 ```bash
 gh api graphql -f owner=amirhs1 -f repo=CareerDossierTeX -F issue=<n> -f query='

@@ -4,8 +4,9 @@ This file is for whoever writes, changes, or runs a test under `tests/`. Three
 things live here: the rules a change has to meet before its tests count as
 done, how to run the suites locally, and a map of the harness that runs them.
 
-The mechanism of a suite is not one of them, nor is the list of targets.
-`make help` lists every target with a one-line description. Each runner under
+The mechanism of a suite is not one of them, nor is the full list of targets,
+though "Visual review targets" tabulates its own group. `make help` lists every
+target with a one-line description. Each runner under
 `tests/` opens with a header comment stating what it asserts and why, at the
 code that does it. This file points at both rather than repeating either, so
 that a suite and its description cannot drift apart.
@@ -35,7 +36,8 @@ commit and explain the limitation in the pull request.
 
 Dedicated test issues are reserved for shared harness work, cross-cutting
 quality improvements, or explicit legacy test debt. They are not a substitute
-for the tests a feature's own acceptance criteria require.
+for the tests a feature's own acceptance criteria require, and never a way to
+postpone them.
 
 ### What lives in `tests/`
 
@@ -48,7 +50,7 @@ under `tests/`:
 | `tests/regression/` | `l3build` `.lvt` sources and `.tlg` baselines, one pair per module concern; `support/` holds shared bodies, which `l3build` copies into the test directory before each run |
 | `tests/smoke/` | supported builds (`*-valid`), required failures (`*-bad-*`, `*-missing-*`), and the manual's templates |
 | `tests/extraction/` | text-layer round trips: fixtures plus `*.expected.txt` (Poppler) and `*.pdfkit.txt` (PDFKit) baselines |
-| `tests/layout/` | multi-page and long-value stress sources, the two `.awk` log parsers, and every visual-review renderer |
+| `tests/layout/` | multi-page and long-value stress sources, the `.awk` scripts that read a build's log or extracted text, and every visual-review renderer |
 | `tests/links/` | copy-paste integrity fixtures, `links.bib`, and `link-token-check.awk` |
 | `tests/metadata/` | default- and tagged-path PDF catalog metadata fixtures |
 | `tests/annotations/` | link-annotation action-type fixtures |
@@ -59,8 +61,10 @@ under `tests/`:
 | `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison), `assertions.sh` (which fixture gets which assertion, from a suite's `assertions.txt`) |
 | `tests/check-parallel.sh` | the `make check` driver |
 
-Some fixture names are load-bearing: `*-valid`/`*-bad-*` select the smoke
-verdict, and `-ua2` marks the UA-2 variant. Which assertions a layout,
+One part of a fixture's name is load-bearing: `-ua2` marks the UA-2 variant. A
+smoke fixture's verdict is not in its name, although `*-valid` and `*-bad-*`
+are the usual spellings: the `cases` list in `tests/smoke/run.sh` sets it, so
+`resume-unknown-option` must fail. Which assertions a layout,
 tagging, extraction, or links fixture gets is not in its name: each of those
 suites keeps an `assertions.txt`, one `<fixture> <key> [<value>]` entry per
 line, read through `tests/lib/assertions.sh` (#781). A runner refuses a table
@@ -73,11 +77,6 @@ edit moves every fixture that includes it.
 Create subdirectories only when the first real test needs them. Keep
 user-facing demonstrations under `examples/`; tests may compile those examples,
 but must not hide focused fixtures among them.
-
-A separate test-only issue is appropriate for a reusable harness, a
-cross-cutting quality improvement, or explicitly recorded legacy test debt. It
-must not be used to postpone tests already known to be necessary for an
-implementation issue.
 
 ### Match the test to the module
 
@@ -161,35 +160,22 @@ and why, then lists the changed files under `tests/` for review. A baseline
 left behind still describes the old output, so regenerate it where the tool
 exists before the change merges (#781).
 
-### The harness precedes the tests that need it
-
-`l3build` regression tests cannot run until the harness exists. The harness
-(`build.lua` configured for `tests/regression/`) is therefore a prerequisite
-for the per-module `.lvt` workflow above, not a parallel nicety: stand it up
-before — or in the same change as — the first module whose coverage depends on
-it, rather than accumulating `.lvt` sources that no runner can execute. Until
-the harness lands, record the specific regression tests owed as explicit,
-tracked debt.
-
 ### The five test layers
 
 Every automated check here belongs to one of five layers, and the layer decides
 what a failure means:
 
-1. **Class/package regression tests** — API behaviour, options, errors,
-   grouping, and load order **(l3build; Phase 1 onward)**.
+1. **Class/package regression tests** — API behavior, options, errors,
+   grouping, and load order, through `l3build`.
 2. **PDF extraction tests** — characters, spaces, reading order, and semantic
-   adjacency **(Phase 1)**.
+   adjacency.
 3. **PDF structural tests** — syntax, embedded fonts, metadata, tags, and
    accessibility claims.
 4. **Rendered-page tests** — overlap, clipping, density, page breaks, contrast.
 5. **Real-portal tests** — parsed preview or autofill where possible.
 
-Add each layer's focused fixture with the implementation it validates. When
-practical, run the new fixture before implementation and confirm that it fails
-for the intended reason. All automated sources, expected outputs, runners, and
-baselines belong under `tests/`; milestone release work reruns them but does
-not defer their creation.
+Add each layer's focused fixture with the implementation it validates, in the
+order "Test-driven where practical; test-as-you-go always" sets above.
 
 ### Coverage expectations
 
@@ -222,7 +208,7 @@ elsewhere, because a summary is what drifts. Cover the relevant parts:
   accepted values, and rejection reported exactly once;
 - any user-facing template a change publishes or edits: one added to the
   manual's "Complete examples" chapter needs a `manual-example-*.tex` fixture in
-  the same change, or `make smoke` fails — see "Documented templates are
+  the same change, or `make lint` fails — see "Documented templates are
   compiled" below;
 - the release archive after any change to the Work's file set or to
   `build.lua`'s packaging configuration (`make ctan-lint`) — see "CTAN packaging
@@ -251,7 +237,7 @@ Inspect the output for logical reading order.
 
 A spacing token reaches the page only where it wins a maximum. `\addvspace`
 collapses two adjacent claims to the larger one, so a token that is smaller
-than its neighbour everywhere a fixture happens to look contributes nothing
+than its neighbor everywhere a fixture happens to look contributes nothing
 there — and a fixture that prints the token with `\TYPE` still records a
 difference when the ratio changes. Its baseline moves, and the test looks like
 it is working.
@@ -313,7 +299,7 @@ not a rendered gap. Both fixtures keep those traces; `components-headerstack`
 adds composed heights alongside them.
 
 `tests/layout/` renders rather than reports, but it asserts page counts,
-overfull boxes, furniture, media box, and widow/orphan behaviour — not token
+overfull boxes, furniture, media box, and widow/orphan behavior — not token
 gaps. Its one gap comparison, `letter-blank-fields`, compares two builds of one
 letter and names no token value except the signature gap's floor. A spacing
 change of a grid step or two moves nothing it looks at. It is
@@ -345,7 +331,7 @@ white. A conclusion about hierarchy drawn from the token ratio alone will be
 wrong by roughly that much.
 
 ```bash
-make review-spacing        # or: tests/spacing/report.sh; tests/spacing/report-pages.sh
+make review-spacing   # tests/spacing/report.sh, then report-pages.sh
 ```
 
 Both gaps, every boundary, four classes, 10/11/12 pt. It is a report, not a
@@ -370,24 +356,19 @@ this harness uses takes TeX's line boxes, which bound the glyphs actually
 present. Both are legitimate — use `pdftotext -bbox` for extraction and
 reading-order work, because it is the extractor's own view, and the node
 measure for typographic judgements. **Whichever you use, record which one
-produced the number.** #206's figures were labelled "ink to ink" and were not,
-and the mislabelling survived two releases because no measurement script was
+produced the number.** #206's figures were labeled "ink to ink" and were not,
+and the mislabeling survived two releases because no measurement script was
 committed to check them against.
 
 ## Running the harness
 
-`make check` runs every suite CI runs on a pull request that is not docs-only —
-the static lint, the module regression suite, extraction, smoke, layout, the
-focused BibLaTeX/Biber fixture, the link copy-paste, default-path metadata, and
-link-annotation suites, and the tagged-structure fixtures — plus all supported
-example builds. It runs them all, except on a docs-only change, where it runs
-only the lints and says so; "The full run, and the serial path" below has the
-rule and the `FULL=1` override. It is optional: the required checks CI
-runs are the gate (`CONTRIBUTING.md`, "What actually gates a merge"):
-
-```bash
-make check
-```
+`make check` runs every suite this file describes: the lints, the module
+regression suite, extraction, smoke, layout, the focused BibLaTeX/Biber
+fixture, the link copy-paste, default-path metadata, and link-annotation
+suites, the tagged-structure fixtures, and the example property test. "The full
+run, and the serial path" below says when it runs only the lints. It is
+optional: the required checks CI runs are the gate (`CONTRIBUTING.md`, "What
+actually gates a merge").
 
 `CONTRIBUTING.md`, "Local builds", says how a target relates to its CI job, and
 "CI expectations" says when CI skips one.
@@ -443,7 +424,7 @@ works and what it asserts beyond running the same targets.
 A suite that only runs whole is a suite you pay for whole. A failure in the
 fiftieth of fifty-four layout fixtures used to cost the forty-nine compiles
 ahead of it — the whole suite's wall time to learn one thing — and that cost is
-what pushes a development loop towards guessing instead of checking.
+what pushes a development loop toward guessing instead of checking.
 
 Five targets take an optional selector:
 
@@ -468,12 +449,9 @@ tests/layout/run.sh --list two-page
 
 Four properties make this safe to trust:
 
-- **With no selector, nothing changed.** `make check` and every CI job that
-  runs invoke the suites unscoped and run exactly what they ran before. A
-  docs-only change is the exception at the level of whole suites: `make check`
-  then runs only the lints, under "The full run, and the serial path" above, and
-  a docs-only pull request skips CI's TeX jobs, under `CONTRIBUTING.md`, "CI
-  expectations".
+- **With no selector, a suite runs whole.** `make check` and every CI job that
+  runs invoke the suites unscoped. Which suites run at all is a separate
+  question, which "The full run, and the serial path" above answers.
 - **`make check` never takes a selector.** `make check` and `make check-serial`
   run every suite unfiltered even when `TEST` or `FIXTURE` is on their command
   line or left exported in the shell, so a leftover filter cannot turn the full
@@ -490,9 +468,7 @@ Four properties make this safe to trust:
 Scoping is a development-loop convenience and nothing more. CI's required
 checks, which run every suite unscoped, are the gate, and a scoped run is never
 evidence of a full one in the PR body. Before a push, run the local checks that
-`AGENTS.md`, "Commands", lists as the pull request gate. On a docs-only branch
-`make check` runs only the lints, under "The full run, and the serial path"
-above, the local mirror of CI's docs-only run.
+`AGENTS.md`, "Commands", lists as the pull request gate.
 
 `make tagging` is the one whose selectable unit is not the `.tex` file but the
 fixture **group**: `resume`, `cv-subsection`, `biblatex-ua2`. A group is a base
@@ -500,7 +476,8 @@ fixture plus the companions that assert nothing on their own — `-untagged`,
 which exists to be compared against the tagged build, and `-ua2`, which shares
 the group's `-body.inc` so a veraPDF verdict describes the output the structural
 checks assert on. Selecting those separately would let a run assert less than it
-appears to, so the twelve groups are backed by 37 `.tex` files.
+appears to. `tests/tagging/run.sh --list-units` prints the groups, and
+`--list` the names a pattern matches.
 
 That suite also has gates that can be unavailable (veraPDF, MuPDF, Biber,
 PDFKit). A scoped run that selects a group whose only path is behind a missing
@@ -544,11 +521,11 @@ safe to believe.
 
 ### Running under a restricted sandbox
 
-`tests/extraction/run.sh`, `tests/bibliography/run.sh`, and `tests/tagging/run.sh`
-need a writable per-user temp directory, and `tests/tagging/run.sh` additionally
-needs one veraPDF's JVM can reach. Denied, they fail in this file's
-characteristic way — a verdict about work that never happened. Each source
-carries the full diagnosis in comments at the repair site.
+`tests/extraction/run.sh`, `tests/bibliography/run.sh`, and
+`tests/tagging/run.sh` need a writable per-user temp directory, and
+`tests/tagging/run.sh` additionally needs one veraPDF's JVM can reach. Denied,
+they fail in this file's characteristic way — a verdict about work that never
+happened. Each source carries the full diagnosis in comments at the repair site.
 
 The same failure mode governs LuaLaTeX itself: where luaotfload cannot write its
 font cache, fontspec falls back to `nullfont` and every document typesets empty,
@@ -569,9 +546,9 @@ each to `build/check-parallel/NN-<target>.log`, and replays them in `Makefile`
 order. It accounts for every dispatched target, warms the font cache, and gives
 each worker its own biber cache. Under its scope line it prints a `toolchain:`
 line naming the LuaLaTeX engine and the TeX Live release it ran, on a docs-only
-run too, so a local result can be compared with CI's `toolchain-record`. On a docs-only change it narrows the dispatch
-to `DOCS_ONLY_TARGETS` and skips the two cache proofs, which none of those
-targets needs. It dispatches every target with `TEST` and `FIXTURE` emptied, as
+run too, so a local result can be compared with CI's `toolchain-record`. A
+docs-only run skips the two cache proofs, which none of its targets needs. The
+driver dispatches every target with `TEST` and `FIXTURE` emptied, as
 `check-serial` empties them for its prerequisites, so a leftover filter never
 narrows the full run (#692). `--self-test` drives its seven committed controls;
 the sixth pins that only a docs-only verdict, with no `FULL=1`, narrows the run,
@@ -624,16 +601,19 @@ Render each example to PNG and inspect it after meaningful changes. Include
 narrow and long values, multiple pages, long organization names, long URLs, and
 accents. Check clipping and overlap; broken bold/italic; orphan headings;
 awkward page splits; rules extending into text; contrast; and 200–400% zoom.
-Full automated visual regression is a later-phase goal.
+No suite compares rendered pages automatically, so this inspection is the check.
 
 ## The suites
 
-One entry per `CHECK_TARGETS` member. Read the named runner for what it asserts.
+What each suite that compiles a document covers, with the manual procedures
+that extend the extraction suite beside it. The two lint members of
+`CHECK_TARGETS` are under "The lints". Read the named runner for what it
+asserts.
 
 ### Module regression suite (l3build)
 
 `make regression` — `l3build check` over `tests/regression/`, one `.lvt` source
-and committed `.tlg` baseline per module. API behaviour, option values,
+and committed `.tlg` baseline per module. API behavior, option values,
 diagnostics, grouping, and load order. `TEST=<name>` runs one.
 
 Every test runs with expl3's declaration check on:
@@ -648,9 +628,10 @@ read (#870).
 ### Smoke suite
 
 `make smoke` — `tests/smoke/run.sh` compiles every supported document and
-asserts every required failure path. `*-valid.tex` must compile, `*-bad-*.tex`
-and `*-missing-*.tex` must fail with the expected diagnostic, and
-`manual-example-*.tex` compiles the manual's published templates verbatim.
+asserts every required failure path. The runner's `cases` list says which
+fixture must compile and which must fail, with the diagnostic it must print;
+the names only describe the case. `manual-example-*.tex` compiles the manual's
+published templates verbatim.
 
 ### Layout stress suite
 
@@ -658,8 +639,9 @@ and `*-missing-*.tex` must fail with the expected diagnostic, and
 page-level properties: no overfull boxes, correct furniture and folios,
 `two-page` fixtures actually spanning two pages, no split hyphenated word
 across a break, and the page-fill floor; `tests/layout/assertions.txt` names
-the fixtures each assertion covers. `tests/layout/page-break-check.awk` and
-`page-fill.awk` do the log parsing. `keep-together` fixtures also assert that no
+the fixtures each assertion covers. `tests/layout/page-fill.awk` reads the
+page-fill figures from the log, and `page-break-check.awk` reads the word
+positions `pdftotext -bbox` prints. `keep-together` fixtures also assert that no
 heading is stranded and that no split list leaves a single typeset line on a
 page; `list-remnant.awk` counts a lone item's lines from the hanging indent its
 continuation lines start at. `letter-blank-fields` is built a second time with
@@ -677,10 +659,10 @@ the body its `*-screen-two-page` wrapper reuses, so the default and the explicit
 `screen` are both checked for every class.
 
 One fixture here declares `\DocumentMetadata{tagging=on}`, sharing its body with
-an untagged twin: `resume-keeptogether-listguard-wrapped` asserts that both build
-paths take the same page break, which is a pagination input neither the tagging
-suite (structure) nor the regression suite (untagged) can see. Pagination parity
-is the only reason to put a tagged fixture in this suite.
+an untagged twin: `resume-keeptogether-listguard-wrapped` asserts that both
+build paths take the same page break, which is a pagination input neither the
+tagging suite (structure) nor the regression suite (untagged) can see.
+Pagination parity is the only reason to put a tagged fixture in this suite.
 
 ### Example property test
 
@@ -718,9 +700,10 @@ contains the pattern.
 compares Poppler output against its `*.expected.txt` baseline, asserts no
 `/ActualText`, fails on a warning or an overfull box in the log that its
 allowlist does not name, and on macOS compares Apple PDFKit output against
-`*.pdfkit.txt` via `pdfkit-extract.js`. The two extractors keep separate baselines because they
-impose different line structure. `make update-baselines` regenerates both,
-deliberately; off macOS it names the PDFKit baselines it could not regenerate.
+`*.pdfkit.txt` via `pdfkit-extract.js`. The two extractors keep separate
+baselines because they impose different line structure. `make update-baselines`
+regenerates both, deliberately; off macOS it names the PDFKit baselines it could
+not regenerate.
 
 Poppler goes first because it is the extractor most text pipelines are built
 on, and the one every platform, including Linux CI, can run. Its default mode
@@ -767,12 +750,12 @@ baseline also moves each page's dates column after its bullets: without the
 folio, each page's one entry is the last block on its page, and the last entry
 on a page trails its own column (#219).
 
-The comparison performs no Unicode normalisation, and must not start. Accented
+The comparison performs no Unicode normalization, and must not start. Accented
 source written in decomposed form — a base letter plus a combining mark —
 reaches the text layer already precomposed, because the shaper composes the pair
 into one glyph whose `ToUnicode` entry is the precomposed code point;
 `resume-decomposed-name` is written entirely that way and its baseline records
-the result. Normalising the comparison would hide the regression that fixture
+the result. Normalizing the comparison would hide the regression that fixture
 exists to catch (#509).
 
 Alongside the comparison, each fixture's text is asserted **well-formed**: no
@@ -984,7 +967,7 @@ up extraction whitespace inside a visual line and reassembles exactly when it
 wraps, reading `pdftotext -bbox` coordinates via `link-token-check.awk`.
 Fixtures declare `% LINKTOKEN:` and optionally `% LINKEXPECT: split` for a
 negative control. `ARCHITECTURE.md`, "Copy-paste integrity", is canonical
-for the extractor behaviour behind it.
+for the extractor behavior behind it.
 
 ### Default-path metadata suite
 
@@ -1027,8 +1010,8 @@ skips the veraPDF gate; a weekly `verapdf-scheduled` workflow runs it.
 
 `make bibliography-test` — `tests/bibliography/run.sh` checks Biber sorting and
 rendered identifier precedence over `publications.bib`, plus the
-missing-`\addbibresource` diagnostic. Needs Biber; a run without it skips and
-says so.
+missing-`\addbibresource` diagnostic. It needs Biber: without it the suite fails
+with a message that names Biber, and never skips.
 
 `doi-hyphen-break.tex` wraps a DOI inside the identifier and asserts that the
 joined default-mode extraction equals the database's `doi` field, which
@@ -1082,7 +1065,7 @@ class declaring every key of the generator. A call must name the module the
 file's name implies and the key path the file's `\ProcessKeysOptions`
 processes, name a generator that exists, and not sit beside a hand-written copy
 of a key it declares. Last, for each generated key, the lint compares the
-generator's accepted values with those of the package that owns the behaviour,
+generator's accepted values with those of the package that owns the behavior,
 in order; `paper` has no owning package.
 
 An option's help text is written more than once too (#780): in its
@@ -1115,10 +1098,11 @@ other than the suite.
 (#534). A fixture is a `.tex`, `.inc`, or `.lvt` file under `tests/`, tracked
 or untracked but not ignored, outside `tests/lib/` and `tests/lint/fixtures/`.
 One rule covers all three extensions, because a comment writes nothing to the
-log, so a self-naming first line cannot move a `.tlg`. The lint checks that a header names its file, not
-whether its reason is any good. `tests/lint/fixture-headers-backlog.txt`
-declares the fixtures that did not name themselves when it landed, each with a
-reason. The lint keeps that list shrinking: an undeclared unnamed fixture, an
+log, so a self-naming first line cannot move a `.tlg`. The lint checks that a
+header names its file, not whether its reason is any good.
+`tests/lint/fixture-headers-backlog.txt` declares the fixtures that did not name
+themselves when it landed, each with a reason. The lint keeps that list
+shrinking: an undeclared unnamed fixture, an
 entry with no reason, a stale entry, an entry whose fixture now names itself,
 and more entries than its `FROZEN AT` line each fail. One committed control
 per verdict runs the same check over `tests/lint/fixtures/header*`.
@@ -1172,7 +1156,7 @@ in use.
 `tests/lint/run-agents-layout.sh` — `AGENTS.md`, "Layout" lists the paths of
 `manifest.txt`'s two groups, "The Work" and "Distributed with the Work", in the
 same groups and order (#584). Descriptions are not compared, and the
-"Repository only" group has no counterpart. An entry is recognised by its
+"Repository only" group has no counterpart. An entry is recognized by its
 shape, a path followed by two or more spaces and a description, so the prose
 that opens a group is not read as one. Six fixtures pin the verdicts against
 one shared fixture manifest.
@@ -1252,11 +1236,12 @@ the set of spacing tokens the source allocates.
 ### CTAN packaging lint
 
 `make ctan-lint` — `tests/lint/run-ctan-config.sh` loads `build.lua` under
-`texlua` and checks its packaging configuration against `tests/lint/ctan-config.lua`.
+`texlua` and checks its packaging configuration against
+`tests/lint/ctan-config.lua`.
 A Work file no `sourcefiles` glob matches, or a list naming something gone,
 costs the archive a file and costs `l3build ctan` no error. It also reads the
 archive's README, `README-CTAN.md`: the file states the version `build.lua`
-derives, a licence statement, and the tracker address, is at most 120 lines,
+derives, a license statement, and the tracker address, is at most 120 lines,
 and has a name l3build renames to `README.md` (#867). It is its own
 `CHECK_TARGETS` member rather than a `lint` script because it needs `texlua`.
 
@@ -1275,9 +1260,9 @@ no archive: it judges one clean listing and one broken listing per rule
 
 ### Text-guard lint
 
-`tests/lint/run-text-guards.sh` — the extracted-text guards in `tests/lib/text.sh`
-answer three states, not two, so an unperformable check reports as unperformable
-rather than as absent text.
+`tests/lint/run-text-guards.sh` — the extracted-text guards in
+`tests/lib/text.sh` answer three states, not two, so an unperformable check
+reports as unperformable rather than as absent text.
 
 ### Runner-helper lint
 
@@ -1325,24 +1310,24 @@ fixture file and before any compile, so the lint needs no TeX (#695).
 
 ### Commit-message hook lint
 
-`tests/lint/run-commit-msg-hook.sh` — runs `.githooks/commit-msg` over seven
-fixture messages: an AI-assisted commit with a fixed role, a commit with no
-trailers, and a commit made without AI, `Assisted-by: none`, are accepted; a
-free-text `Assisted-by:` role, an AI `Co-authored-by:` line, and the near
-misses `Assisted-by: None used` and `Assisted-by: none (review)` are rejected
-(#855). A missing fixture, or an exit status other
-than 0 or 1, fails the lint rather than counting as a rejection.
+`tests/lint/run-commit-msg-hook.sh` — runs `.githooks/commit-msg` over the
+fixture messages `tests/lint/fixtures/README.md` lists: those with a correct
+trailer block, or none, are accepted, and those with a wrong role, key, or
+block, or an AI `Co-authored-by:` line, are rejected with the message each one
+expects (#855). A missing fixture, or an exit status other than 0 or 1, fails
+the lint rather than counting as a rejection.
 
 ### Docs-only classifier lint
 
 `tests/lint/run-docs-only.sh` — drives `tests/lib/docs-only.sh`, the one copy of
 the docs-only path list, over the `docsonlyfixture-*` path lists and over a
 throwaway repository built under `build/`. A list that is docs-only but for one
-`.sty`, `doc/careerdossier.tex`, `Makefile`, `build.yml`, a rename into `.agents/`,
-the classifier itself, or `README-CTAN.md` or `CHANGELOG.md`, which the release
-archive ships, is not docs-only, and nor is an empty change; a committed,
-staged, unstaged, or untracked change each counts; no `origin/main` and no git
-checkout are unclassified. An exit status other than 0, 1, or 2 fails the lint.
+`.sty`, `doc/careerdossier.tex`, `Makefile`, `build.yml`, a rename into
+`.agents/`, the classifier itself, or `README-CTAN.md` or `CHANGELOG.md`, which
+the release archive ships, is not docs-only, and nor is an empty change; a
+committed, staged, unstaged, or untracked change each counts; no `origin/main`
+and no git checkout are unclassified. An exit status other than 0, 1, or 2 fails
+the lint.
 
 ### Shell-harness lint
 
@@ -1377,6 +1362,7 @@ None carries a baseline or belongs to `make check`.
 | `make review-entrymeta-muted` | `{column,inline,leader}` × `{italic,gray,both,plain}`, 24 PDFs | `build/entrymeta-muted-matrix/` |
 | `make review-link-decoration` | the print/screen link-decoration pair | `build/link-decoration-review/` |
 | `make review-linebreak` | a line-breaking parameter swept over both corpora | `build/linebreak-sweep/` |
+| `make review-linebreak-parallel` | the same sweep, with one process per value | `build/linebreak-sweep/` |
 | `make review-pagefill` | page fill and the atom forcing each break | `build/pagefill-review/` |
 | `make review-spacing` | structural and visible gap at every boundary | `build/spacing/` |
 
@@ -1396,6 +1382,6 @@ its own, so concurrent sweeps cannot corrupt each other's Biber runs, and
 row. The two scripts' headers hold the rules (#627).
 
 The page-fill floor is the one part of this that *is* asserted: `make layout`
-enforces it, a fixture below it declares `% PAGEFILLFLOOR: <pct>` at the fixture,
-and a declaration that is no longer needed fails the run. It is a ratchet
-against the accepted corpus, not a fill policy.
+enforces it, a fixture below it declares `% PAGEFILLFLOOR: <pct>` at the
+fixture, and a declaration that is no longer needed fails the run. It is a
+ratchet against the accepted corpus, not a fill policy.

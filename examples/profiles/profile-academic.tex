@@ -1,8 +1,13 @@
 % examples/profiles/profile-academic.tex
 %
-% Shared profile metadata used by the academic-CV example and the corresponding
-% industry-resume smoke fixture. Keeping it independent of document layout
-% proves that both document families consume the same \CDossierSetup interface.
+% Shared academic profile metadata: every example under examples/academic/ and
+% examples/statements/ reads it, and so do two smoke fixtures,
+% tests/smoke/cv-shared-profile.tex and tests/smoke/resume-shared-profile.tex.
+% Keeping it independent of document layout shows that every document class
+% consumes the same \CDossierSetup interface.
+%
+% This file is meant to be \input by an example document; it is not a standalone
+% compilable file.
 
 \CDossierSetup{
   name     = {Ada Lovelace},

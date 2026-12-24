@@ -3,7 +3,7 @@ CareerDossierTeX — manifest
 
 This file records the set of files constituting the Work under the LaTeX
 Project Public License (LPPL), version 1.3c or, at your option, any later
-version. Each source file's licence notice refers to this manifest rather than
+version. Each source file's license notice refers to this manifest rather than
 naming itself, so the Work is defined in exactly one place.
 
     Copyright (C) 2026 Amir Sadeghi.
@@ -11,7 +11,8 @@ naming itself, so the Work is defined in exactly one place.
     Current Maintainer: Amir Sadeghi.
 
 Update this file whenever a file is added to or removed from the Work, in the
-same change (see CONTRIBUTING.md, "Licensing contributions", and AGENTS.md).
+same change (see CONTRIBUTING.md, "Licensing contributions", and AGENTS.md,
+"Layout").
 
 
 The Work
@@ -21,7 +22,7 @@ manifest.txt                  this file; defines the Work
 careerdossier-base.sty        shared profile metadata, keys, and validation
 careerdossier-tokens.sty      calibrated type, rhythm, list, and geometry tokens
 careerdossier-typography.sty  LuaLaTeX engine guard, fonts, semantic text roles
-careerdossier-theme.sty       monochrome semantic colour, rule, and link tokens
+careerdossier-theme.sty       monochrome semantic color, rule, and link tokens
 careerdossier-components.sty  shared document parts
 careerdossier-links.sty       links, link decoration, and linked profile fields
 careerdossier-metadata.sty    derived PDF document metadata
@@ -35,12 +36,15 @@ careerdossier-biblatex.sty    optional BibLaTeX and Biber integration
 Distributed with the Work
 -------------------------
 
-These files accompany the Work and are covered by the same licence, but are not
+These files accompany the Work and are covered by the same license, but are not
 part of the Work for the purposes of the LPPL's filename and maintenance
-conditions.
+conditions. The list describes the repository. The CTAN release archive holds
+the Work and, from this list, README-CTAN.md (named README.md there), LICENSE,
+CHANGELOG.md, the manual, and templates/; the other entries stay in the
+repository.
 
-LICENSE                       the LPPL v1.3c licence text (kept unmodified)
-README.md                     overview, supported behaviour, licence, and version
+LICENSE                       the LPPL v1.3c license text (kept unmodified)
+README.md                     overview, supported behavior, license, and version
 README-CTAN.md                the short README of the release archive, where it
                               is named README.md
 CHANGELOG.md                  user-visible changes per release
@@ -56,8 +60,9 @@ examples/                     user-facing example documents
 templates/                    structural templates, one per class; the release
                               archive ships them
 tests/                        lint, regression, smoke, layout, extraction,
-                              bibliography, link-integrity, metadata,
-                              link-annotation, and tagged-PDF fixtures
+                              bibliography, link, metadata, annotation, and
+                              tagged-PDF suites; the example property suite;
+                              the spacing tools; the shared runner library
 
 
 Not distributed

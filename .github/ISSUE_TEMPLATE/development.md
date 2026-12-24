@@ -69,7 +69,7 @@ cannot fail on the copy nobody thought to look for. See `CONTRIBUTING.md`,
 Name the fixture, runner, or lint under `tests/` that will prove the criteria
 above, and the broader suites to rerun. When the deliverable is prose that no
 suite reads, say so and name the mechanical check that does apply — `make lint`
-resolves every `.md#anchor` in the tree and runs `shellcheck` over fenced shell.
+resolves every `.md#anchor` and every quoted section citation in the tree.
 
 ## How this could be wrong
 
