@@ -69,7 +69,7 @@ fanout_warm_fonts "$root/build/glyph-guard/bibliography" || exit 1
 # as in tests/lib/runner.sh; a missing log answers 2, never 1.
 biber_log_scan() {
   [ -s "$1" ] || return 2
-  grep -Ei '(^| - )(WARN|ERROR) -' "$1"
+  grep -Ei '(^| - |> )(WARN|ERROR) -' "$1"
 }
 
 # entry_pairing <word boxes>
@@ -138,14 +138,12 @@ bibliography_controls() {
 '
   mkdir -p "$dir" || { controls_failed=1; return; }
   echo "== controls =="
-  # These lines have the form Biber prints on its console, which is the one the
-  # scan matches. A .blg line opens with `[9] Utils.pm:410> WARN -', which it
-  # does not match.
-  printf 'INFO - This is Biber\n' > "$dir/clean.blg"
+  printf '[0] Config.pm:344> INFO - This is Biber 2.24\n' > "$dir/clean.blg"
   control "a clean Biber log" OK biber_log_answer "$dir/clean.blg"
-  printf 'WARN - Entry x is odd\n' > "$dir/warn.blg"
+  printf "[119] Biber.pm:133> WARN - I didn't find a database entry for 'nokey' (section 0)\n" \
+    > "$dir/warn.blg"
   control "a Biber log with a warning" "status 0" biber_log_answer "$dir/warn.blg"
-  printf 'ERROR - Cannot find x.bib\n' > "$dir/error.blg"
+  printf "[205] Utils.pm:494> ERROR - Cannot find 'none.bib'!\n" > "$dir/error.blg"
   control "a Biber log with an error" "status 0" biber_log_answer "$dir/error.blg"
   control "a missing Biber log" "status 2" biber_log_answer "$dir/no-such.blg"
 

@@ -119,7 +119,7 @@ checked=0
 # Property 3: no WARN or ERROR line in a Biber log.
 example_biber_log() { # <blg>
   local biber_lines
-  biber_lines="$(grep -Ei '(^| - )(WARN|ERROR) -' "$1" || true)"
+  biber_lines="$(grep -Ei '(^| - |> )(WARN|ERROR) -' "$1" || true)"
   if [ -n "$biber_lines" ]; then
     echo "  BIBER WARNINGS/ERRORS:"
     printf '%s\n' "$biber_lines" | sed 's/^/    /'
@@ -156,14 +156,13 @@ example_controls() {
   local dir="$out/controls"
   mkdir -p "$dir" || { controls_failed=1; return; }
   echo "== controls =="
-  # The form Biber prints on its console, which is the one the check matches. A
-  # .blg line opens with `[9] Utils.pm:410> WARN -', which it does not match.
-  printf 'INFO - This is Biber\n' > "$dir/clean.blg"
+  printf '[0] Config.pm:344> INFO - This is Biber 2.24\n' > "$dir/clean.blg"
   control "a clean Biber log" OK example_biber_log "$dir/clean.blg"
-  printf 'WARN - Entry x is odd\n' > "$dir/warn.blg"
+  printf "[119] Biber.pm:133> WARN - I didn't find a database entry for 'nokey' (section 0)\n" \
+    > "$dir/warn.blg"
   control "a Biber log with a warning" "BIBER WARNINGS/ERRORS" \
     example_biber_log "$dir/warn.blg"
-  printf 'ERROR - Cannot find x.bib\n' > "$dir/error.blg"
+  printf "[205] Utils.pm:494> ERROR - Cannot find 'none.bib'!\n" > "$dir/error.blg"
   control "a Biber log with an error" "BIBER WARNINGS/ERRORS" \
     example_biber_log "$dir/error.blg"
   printf '%%PDF-1.7\n\200\000/Span<</MCID 0>>BDC\n' > "$dir/one.pdf"
