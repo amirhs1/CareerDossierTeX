@@ -19,7 +19,10 @@
 %      single field value and that break never passes through
 %      \__cdossier_letter_rcptline:N. A redefinition of `\\' that outlived the
 %      block would then follow the document into its body, where `\\' is the
-%      user's ordinary line break. \meaning is compared before and after.
+%      user's ordinary line break. \meaning is compared directly before and
+%      after the block, with no group between the two: a group, such as the one
+%      a box or the letterhead's own braces open, undoes a local redefinition
+%      and hides the leak.
 %
 %   3. the separator is emitted at every join, including the one inside
 %      recipient-address. The role-marker technique from #271: \pdffakespace is
@@ -83,21 +86,26 @@
 \cs_new_protected:Npn \cdossiertestTraceLetterhead
   { \vbox_set:Nn \l_cdossiertest_letterhead_box { \MakeCDossierLetterhead } }
 
-%% \\ is captured on both sides of a composed letterhead. The comparison is of
-%% meanings, not of a literal expansion, so it survives any change to what \\
-%% is in this context as long as the block leaves it alone.
+%% \\ is captured on both sides of the recipient block, inside the box that
+%% keeps the block off the page. The comparison is of meanings, not of a literal
+%% expansion, so it survives any change to what \\ is in this context as long as
+%% the block leaves it alone.
 \cs_new_protected:Npn \cdossiertestReportCrScope
   {
-    \tl_gset:Nx \g_cdossiertest_cr_before_tl { \token_to_meaning:N \\ }
-    \cdossiertestTraceLetterhead
-    \tl_gset:Nx \g_cdossiertest_cr_after_tl { \token_to_meaning:N \\ }
+    \vbox_set:Nn \l_cdossiertest_letterhead_box
+      {
+        \noindent
+        \tl_gset:Nx \g_cdossiertest_cr_before_tl { \token_to_meaning:N \\ }
+        \__cdossier_letter_recipient:
+        \tl_gset:Nx \g_cdossiertest_cr_after_tl { \token_to_meaning:N \\ }
+      }
     \tl_if_eq:NNTF \g_cdossiertest_cr_before_tl \g_cdossiertest_cr_after_tl
       { \TYPE{ cr ~ = ~ restored-after-the-block } }
       { \TYPE{ cr ~ = ~ LEAKED-out-of-the-block } }
   }
 \cs_new_protected:Npn \cdossiertestReportCrLeak
   {
-    \cs_set_protected:Npn \cdossiertestTraceLetterhead
+    \cs_set_protected:Npn \__cdossier_letter_recipient:
       { \cs_set_eq:NN \\ \scan_stop: }
     \cdossiertestReportCrScope
   }
@@ -149,8 +157,8 @@
   \cdossiertestReportNoFallback
 }
 
-% The negative case for the restored \\: a letterhead that leaves \\ redefined
-% is reported.
+% The negative case for the restored \\: a recipient block that leaves
+% \\ redefined is reported.
 \TEST{leaked-cr-is-reported}{
   \cdossiertestReportCrLeak
 }
