@@ -63,9 +63,9 @@ does not find it there. Two ways around that:
   ends without an error, and the bibliography is empty.
 
 - **Take the files with you.** Install the classes and packages by one of the
-  routes in [`README.md`](../README.md#installation), "Installation", copy the
-  example and its profile into one directory, and change the `\input` line to
-  the profile's new place, for example `\input{profile-english.tex}`.
+  routes in the manual's section "Three ways to install", copy the example and
+  its profile into one directory, and change the `\input` line to the profile's
+  new place, for example `\input{profile-english.tex}`.
 
 If a build fails, or a PDF comes out empty, see "Troubleshooting" in the
 manual, [`doc/careerdossier.tex`](../doc/careerdossier.tex).

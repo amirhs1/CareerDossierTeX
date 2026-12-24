@@ -271,7 +271,7 @@ local function audit(cfg)
     end
   end
 
-  -- 7. The archive's README says what CTAN asks a README to say.
+  -- 7. The README, the repository's own, says what CTAN asks a README to say.
   --
   --    `ctanreadme` is written by hand, so its version is a copy of the one the
   --    Work declares, compared here with the one build.lua derived. The license

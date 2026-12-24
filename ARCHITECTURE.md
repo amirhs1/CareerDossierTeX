@@ -450,9 +450,9 @@ error message the regression baselines pin.
 
 CareerDossierTeX is English-only and has no language-abstraction module and no
 `\CDossierLabel` command. This is a settled design decision, not a gap: Farsi,
-bilingual, and RTL support is dropped (see `README.md`, "Standing non-goals"),
-and a label indirection layer earns its keep only once a second language
-exists.
+bilingual, and RTL support is dropped (see `CONTRIBUTING.md`, "Standing
+non-goals"), and a label indirection layer earns its keep only once a second
+language exists.
 
 The letter's English defaults (`Dear Hiring Manager,` and `Sincerely,`) are
 therefore defined inline in `careerdossier-letter.cls`, which owns letter

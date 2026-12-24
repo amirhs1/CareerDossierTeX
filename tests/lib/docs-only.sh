@@ -48,8 +48,7 @@
 # two of them match `.*\.md$`: the `regression` job checks that each exists, and
 # a docs-only change would skip it. `shipped` below repeats the four files of
 # build.lua's `textfiles`; change both together. It leaves out `templates`, a
-# directory, because no path in it matches the docs list. The repository's
-# `README.md` does not ship and is docs-only.
+# directory, because no path in it matches the docs list.
 #
 # Renames are listed as both sides (--no-renames), so renaming a source file to a
 # docs-only path still counts as touching the file it removes. A path git prints
@@ -61,7 +60,7 @@
 set -uo pipefail
 
 docs='^(\.agents/|\.github/ISSUE_TEMPLATE/|\.claude/|\.codex/|\.githooks/|\.gitmessage$|.*\.md$)'
-shipped='^(README-CTAN\.md|LICENSE|CHANGELOG\.md|manifest\.txt)$'
+shipped='^(README\.md|LICENSE|CHANGELOG\.md|manifest\.txt)$'
 
 unclassified() {
   printf 'docs-only: cannot classify: %s\n' "$*" >&2

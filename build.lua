@@ -84,10 +84,9 @@ local release_version = work_release()
 -- was free on CTAN (`MAINTAINING.md`, "Name and filename availability").
 ctanpkg    = "careerdossier"
 
--- The archive's README is its own short file; the repository's README.md does not
--- ship. l3build renames this file to README.md in the archive, because its name
--- does not begin with `README.`.
-ctanreadme = "README-CTAN.md"
+-- The archive's README is the repository's, so every file it points at either
+-- ships or is given by its full URL.
+ctanreadme = "README.md"
 
 -- The manual and its source: CTAN requires "PDF documentation together with its
 -- source". l3build typesets each `typesetfiles` entry and copies both the source
@@ -107,14 +106,14 @@ typesetruns = 3
 -- `{"*.md", "*.txt"}`, would also ship CONTRIBUTING.md, AGENTS.md, CLAUDE.md, and
 -- AI-POLICY.md, which address contributors.
 --
--- README-CTAN.md carries the license statement and the version identifier CTAN
+-- README.md carries the license statement and the version identifier CTAN
 -- requires. manifest.txt defines the Work, and every source file's license notice
 -- points at it.
 --
 -- `templates` is a directory, which l3build copies whole. A glob such as
 -- `templates/*.tex` would flatten its files into the top level. examples/ does
 -- not ship.
-textfiles = { "README-CTAN.md", "LICENSE", "CHANGELOG.md", "manifest.txt", "templates" }
+textfiles = { "README.md", "LICENSE", "CHANGELOG.md", "manifest.txt", "templates" }
 
 -- Keep the archive's directory layout the same as the repository's. l3build's
 -- default would flatten the manual's source in among the .sty and .cls files.

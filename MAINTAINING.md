@@ -45,12 +45,12 @@ and never publishes; a person follows the same steps of that skill by hand.
      `manifest.txt` lists;
    - `\CDossierManualVersion` and `\CDossierManualDate` in
      `doc/careerdossier.tex`;
-   - `README.md`, its status line and "Releases";
-   - `README.md`, "Supported releases", the "Verified against" column: the CI
-     versions from the `toolchain-record` artifact of `main`'s latest CI run,
-     and the local ones from the TeX Live that step 4 runs on;
-   - `README-CTAN.md`, its version line, which `make ctan-lint` holds to the
+   - `README.md`, its version line, which `make lint` holds to the
      declarations;
+   - the manual's section "Supported releases", in `doc/careerdossier.tex`, the
+     "Verified against" column: the CI versions from the
+     `toolchain-record` artifact of `main`'s latest CI run, and the local ones
+     from the TeX Live that step 4 runs on;
    - `CONTRIBUTING.md`, "Phase numbering convention", the release's row in
      the phase table.
 
@@ -153,11 +153,9 @@ ever exists for a tree that passed — but it does **not** run the shell-driven
 suites, so a release still needs the full local run, `make check FULL=1`.
 
 It produces `build/distrib/ctan/careerdossier/`, one top-level directory holding
-every package and class `manifest.txt` lists, `README.md` (the repository's
-`README-CTAN.md`, which l3build renames; the repository's own `README.md` does
-not ship), `LICENSE`, `CHANGELOG.md`, `manifest.txt`, `templates/` with one
-template per class (#280), and `doc/` with the manual's source and the PDF
-typeset from it. Two artifacts land outside `build/` because l3build puts them
+every package and class `manifest.txt` lists, `README.md`, `LICENSE`,
+`CHANGELOG.md`, `manifest.txt`, `templates/` with one template per class (#280),
+and `doc/` with the manual's source and the PDF typeset from it. Two artifacts land outside `build/` because l3build puts them
 there — `careerdossier-ctan.zip` at the repository root and
 `doc/careerdossier.pdf` beside its source. Both are ignored by `.gitignore`, and
 `make clean` removes both.
@@ -216,9 +214,9 @@ and the check reports a collision that does not exist.
 
 ### The Overleaf route
 
-Overleaf has no personal `texmf` tree, so it exercises `README.md`'s "Route 1"
-mechanism: the class files sit in a flat directory beside the document, and
-`latexmk -lualatex` drives the build. That mechanism was run against the
+Overleaf has no personal `texmf` tree, so it exercises the mechanism of the
+manual's "Route 1 — beside the document": the class files sit in a flat
+directory beside the document, and `latexmk -lualatex` drives the build. That mechanism was run against the
 extracted archive on 2026-08-17 — the Work's files, as they then stood, from
 `build/distrib/ctan/careerdossier/`, an example document and its profile beside
 them, `TEXINPUTS` emptied and `TEXMFHOME` pointed at a nonexistent path — and
@@ -354,7 +352,7 @@ Applies to `v1.0.0` and every release after it.
 - [ ] No temporary or prohibited generated files are included.
 - [ ] Font and asset licenses have been audited.
 - [ ] The archive installs and compiles on Overleaf, which has no personal
-      `texmf` tree — `README.md`'s "Route 3 — Overleaf" is the route it must
+      `texmf` tree — the manual's "Route 3 — Overleaf" is the route it must
       satisfy.
 - [ ] The package name and the `careerdossier-*` filenames are still free
       ("Name and filename availability" above); the `kpsewhich` check was run

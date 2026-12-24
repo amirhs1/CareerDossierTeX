@@ -1,2 +1,2 @@
 tests/README.md
-README-CTAN.md
+README.md

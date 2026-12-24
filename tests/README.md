@@ -1238,10 +1238,11 @@ the set of spacing tokens the source allocates.
 `tests/lint/ctan-config.lua`.
 A Work file no `sourcefiles` glob matches, or a list naming something gone,
 costs the archive a file and costs `l3build ctan` no error. It also reads the
-archive's README, `README-CTAN.md`: the file states the version `build.lua`
-derives, a license statement, and the tracker address, is at most 120 lines,
-and has a name l3build renames to `README.md` (#867). It is its own
-`CHECK_TARGETS` member rather than a `lint` script because it needs `texlua`.
+archive's README, which is the repository's `README.md`: the file states the
+version `build.lua` derives, a license statement, and the tracker address, is at
+most 120 lines, and has a name l3build puts in the archive as `README.md`
+(#867). It is its own `CHECK_TARGETS` member rather than a `lint` script because
+it needs `texlua`.
 
 ### CTAN archive lint
 
@@ -1321,7 +1322,7 @@ the lint rather than counting as a rejection.
 the docs-only path list, over the `docsonlyfixture-*` path lists and over a
 throwaway repository built under `build/`. A list that is docs-only but for one
 `.sty`, `doc/careerdossier.tex`, `Makefile`, `build.yml`, a rename into
-`.agents/`, the classifier itself, or `README-CTAN.md` or `CHANGELOG.md`, which
+`.agents/`, the classifier itself, or `README.md` or `CHANGELOG.md`, which
 the release archive ships, is not docs-only, and nor is an empty change; a
 committed, staged, unstaged, or untracked change each counts; no `origin/main`
 and no git checkout are unclassified. An exit status other than 0, 1, or 2 fails
