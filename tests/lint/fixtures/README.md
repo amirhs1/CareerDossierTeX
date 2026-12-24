@@ -299,15 +299,10 @@ only in a comment. `namefixture-partial.lvt` names the first and discusses the
 second only in a comment; `namefixture-full.lvt` names the second. Like the
 files above they are lint input and are never compiled.
 
-| Tests | Backlog | Verdict |
-| --- | --- | --- |
-| `namefixture-partial.lvt`, `namefixture-full.lvt` | `namebacklog-empty.txt` | `OK` |
-| `namefixture-partial.lvt` | `namebacklog-empty.txt` | `UNTESTED NAME`: a comment covers nothing |
-| `namefixture-partial.lvt` | `namebacklog-ok.txt` | `OK`: declared, with a reason |
-| `namefixture-partial.lvt`, `namefixture-full.lvt` | `namebacklog-ok.txt` | `COVERED, DROP THE ENTRY` |
-| `namefixture-partial.lvt` | `namebacklog-noreason.txt` | `NO REASON` |
-| `namefixture-partial.lvt` | `namebacklog-stale.txt` | `STALE ENTRY`: it lists the name the Work mentions only in a comment |
-| `namefixture-partial.lvt` | `namebacklog-over.txt` | `OVER THE FROZEN SIZE`: one entry, frozen at none |
+| Tests | Verdict |
+| --- | --- |
+| `namefixture-partial.lvt`, `namefixture-full.lvt` | `OK` |
+| `namefixture-partial.lvt` | `UNTESTED NAME`: a comment covers nothing |
 
 ## TeX Live digest fixtures
 

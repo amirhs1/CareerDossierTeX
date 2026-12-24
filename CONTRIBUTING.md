@@ -512,7 +512,7 @@ Target and job names overlap but are not in bijection, so do not derive one from
 the other. The extraction and bibliography *targets* are `extract-test` and
 `bibliography-test`, while the matching *jobs* are `extraction` and
 `bibliography`; job `cv` runs `make academic-cv academic-bibliography` and job
-`statement` runs `make statements`; and `examples`, `example-test`, `check`,
+`statement` runs `make statements`; and `examples`, `check`,
 `check-serial`, `check-parallel`, `test`, `clean`, `ctan`, and every `review-*`
 target have no job at all. Two of those need a word. `ctan-lint` is dispatched by `make check`
 like any other suite, but its CI cover is a *step* of the `regression` job

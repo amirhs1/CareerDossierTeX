@@ -17,10 +17,10 @@
 %%
 %% careerdossier-tokens is the single source of truth for the calibrated type
 %% scale, baseline-derived vertical rhythm, rule, list, and leader metrics, and
-%% the two supported page-margin presets. It owns no colour, fonts, semantic
+%% the two supported page-margin presets. It owns no color, fonts, semantic
 %% roles, or rendered components.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: \__cdossier_tokens_apply_body_size:
 %% Offers: \__cdossier_tokens_apply_geometry:n
 %% Reads: none
@@ -44,8 +44,8 @@
     'margin'~(normal,~narrow).
   }
 
-%% l3keys' own choice error reports that the value is not one of a fixed set
-%% without saying what that set is, so the accepted values are named here.
+%% l3keys' own choice error does not say what the accepted values are, so they
+%% are named here.
 \msg_new:nnnn { careerdossier-tokens } { unknown-fontsize }
   { Unknown~'fontsize'~value~'#1'~for~careerdossier-tokens. }
   { The~accepted~values~are~'10pt',~'11pt',~and~'12pt'. }
@@ -78,84 +78,40 @@
       } ,
   }
 %% \ProcessKeysPackageOptions reads local package options only, never the
-%% global \documentclass list, matching careerdossier-typography and
-%% careerdossier-components. Every public class owns its own `fontsize' and
-%% `margin' surface and forwards the *resolved* value with
-%% \PassOptionsToPackage, so a class option reaches this package only after
-%% that class has validated it -- and a value that class rejected is reported
-%% once, by the class that owns it. Direct package users receive the same
-%% validation contract through \usepackage's own option list.
+%% global \documentclass list. Every public class owns its own `fontsize' and
+%% `margin' options and forwards the resolved value with \PassOptionsToPackage,
+%% so a value the class rejects is reported once, by the class.
 \ProcessKeysPackageOptions { cdossier / tokens }
 
-%% Resolved base metrics. Keep one public token for body size and one for body
-%% leading: duplicate aliases make it unclear which value downstream modules
-%% should consume.
+%% Resolved base metrics: one public token for body size and one for body
+%% leading.
 \dim_new:N \CDossierBodySize
 \dim_new:N \CDossierBodyLeading
 \dim_new:N \CDossierPageMargin
 %% The leading of the furniture step of the type scale (\CDossierSizeFurniture).
-%% Page furniture is the one component positioned by the page geometry rather
-%% than by the vertical rhythm, so its line height has to be available as a
-%% dimension before any font is selected; the size commands cannot supply it.
+%% Page furniture is positioned by the page geometry, so its line height has to
+%% be available as a dimension before any font is selected.
 \dim_new:N \CDossierFurnitureLeading
 \dim_new:N \CDossierRuleThickness
 \dim_new:N \CDossierListLabelSep
 \dim_new:N \CDossierEntryMetaLeaderSep
-%% The line-breaking flexibility every family may spend on a
-%% paragraph TeX cannot otherwise set within \tolerance (#272). This module owns it
-%% because line-breaking policy is a shared typographic decision, not a
-%% per-class one; the classes apply the token and none of them names a value.
+%% The line-breaking flexibility a paragraph may spend when TeX cannot
+%% otherwise set it within \tolerance. The classes apply the token; none of
+%% them names a value.
 \dim_new:N \CDossierEmergencyStretch
 
-%% Keep-together penalties (#145). Entry-structured documents (resume,
-%% CV) state their page-break policy as named, tokenised penalties rather than
-%% bare \nobreak calls, so the policy is visible and independently tunable.
-%% Continuous-prose documents (letter, statement) are unaffected and keep
-%% ordinary \widowpenalty/\clubpenalty handling.
+%% Keep-together penalties for the entry-structured documents, resume and CV.
+%% See ARCHITECTURE.md, "Where a record document may break".
 %%
-%% CDossierHeadingKeepPenalty is a hard \nobreak-strength value (10000). It
-%% guards the heading keeps that must never be broken: an entry heading's own
-%% two lines, and the entry heading and the first line of its body.
+%% CDossierHeadingKeepPenalty guards the heading keeps: an entry heading's own
+%% two lines, and the entry heading and the first line of its body. The section
+%% heading is not among them; its keep is CDossierSectionNeedLines, below.
 %%
-%% CDossierListEdgeKeepPenalty, also 10000, guards the two list boundaries that
-%% would leave a single typeset line stranded (#726). It was
-%% CDossierHeadingKeepPenalty's job until then, so lowering the heading keep
-%% also weakened these guards; the two are now set apart.
-%%
-%% "a bounded amount of material" used to be claimed here, and it was
-%% true of each of those boundaries alone and false of them together (#562). A list's
-%% interior boundaries are those before items 2..n, so at n = 3 the two list
-%% guards were every one of them and at n = 2 they were the same one; with the
-%% heading keeps above them the entry became a single atom whose height grows
-%% with its bullets, and an entry that missed its page by a point moved whole,
-%% measured at 132.60pt of atom for 131.57pt of hole. The two list guards are
-%% therefore conditional on the edge item being one typeset line -- the unit the
-%% club and widow values below already use, and the one #145 meant. The guard on
-%% each is bounded by a line; what is not bounded is the material between two
-%% guards, which is why the condition and not the value is what changed.
-%%
-%% The section heading is deliberately *not* in that list any more (#333).
-%% Read literally, a penalty after the section rule does not say "keep the
-%% heading with its first few lines" -- it says "keep the heading with
-%% everything up to the next legal breakpoint", which is unbounded and makes the
-%% heading hostage to whatever the section happens to contain. Because every
-%% vertical token here is rigid and all four classes are \raggedbottom -- an
-%% inherited state, sourced and guarded below, where the club/widow values rely
-%% on it too -- page badness is constant, so the page builder cannot weigh that
-%% keep against the hole it opens; the penalty only ever deletes candidates.
-%% The section keep is now expressed as a requirement before the heading -- see
-%% CDossierSectionNeedLines -- which bounds it and leaves the boundaries inside
-%% the section legal.
-%%
-%% CDossierListInteriorPenalty, renamed in #726, is the value at every other
-%% list boundary, the ones that strand no single line, and is deliberately
-%% below 10000, so a list longer than a page still breaks somewhere in its
-%% middle instead of overflowing. Together the two list values
-%% mean an over-long list breaks, but never at a position that isolates a
-%% single line: these penalties refuse to strand a one-line item, and the club
-%% and widow values below refuse to split a longer one so as to strand one of
-%% its lines. careerdossier-components.sty owns the conditions and states the
-%% mechanism that measures them.
+%% CDossierListEdgeKeepPenalty guards the two list boundaries that would leave
+%% a single typeset line stranded. CDossierListInteriorPenalty is the value at
+%% every other list boundary, and must stay below 10000 so that a list longer
+%% than a page still breaks instead of overflowing.
+%% careerdossier-components.sty owns the conditions.
 \int_new:N \CDossierHeadingKeepPenalty
 \int_set:Nn \CDossierHeadingKeepPenalty { 10000 }
 \int_new:N \CDossierListEdgeKeepPenalty
@@ -163,165 +119,53 @@
 \int_new:N \CDossierListInteriorPenalty
 \int_set:Nn \CDossierListInteriorPenalty { 9997 }
 
-%% CDossierSectionNeedLines is the section heading's keep, expressed as a bound
-%% instead of an unconditional prohibition (#333). With at least this many lines
-%% of body leading left on the page, a section heading is placed freely. With
-%% fewer, it is placed only together with its first unbreakable block -- the
-%% material up to the section's first legal breakpoint -- and when that block
-%% does not fit, the page breaks *before* the heading and the heading opens the
-%% next one with it (#859). careerdossier-components.sty owns the mechanism.
+%% CDossierSectionNeedLines is the section heading's keep, as a bound. With at
+%% least this many lines of body leading left on the page, the heading is
+%% placed freely. With fewer, it is placed only together with its first
+%% unbreakable block, the material up to the section's first legal breakpoint;
+%% if that block does not fit, the page breaks before the heading.
+%% careerdossier-components.sty owns the mechanism.
 %%
-%% A short section is the case that tells the two readings apart. Until #859
-%% the bound was a requirement: fewer than nine lines left moved the heading,
-%% so a section shorter than nine lines in total moved even when all of it
-%% fitted, and a last section of two items, 67pt against 106pt left, became a
-%% page of its own. Now its first unbreakable block is the whole section, and
-%% the section stays wherever it fits.
-%%
-%% Nine lines is what the heading commits before the section's first legal
-%% breakpoint, glue included (#733). The check runs before the heading's own
-%% above-skip, and the glue after the rule is a breakpoint, so a bound shorter
-%% than that block lets the heading be placed and then leaves it alone at the
-%% foot of the page -- the stranding #145 forbids. The block, measured at 10pt
-%% in body leading from the check to the foot of the first material that cannot
-%% break, is:
+%% The bound must exceed the tallest block a heading commits, glue included, or
+%% the heading can be left alone at the foot of the page. Measured at 10pt, in
+%% body leading, from the check to the foot of the block:
 %%
 %%   an entry with one bullet first                         5.75
 %%   an entry with two or more bullets first                6.75
 %%   a subsection, then an entry with one bullet            7.15
 %%   a subsection, then an entry with two or more bullets   8.15
-%%
-%% Two bullets cost a line more because a one-line first item is held to the
-%% next item (CDossierListEdgeKeepPenalty) and a longer one keeps its first two
-%% lines together (the club penalty). A subsection that opens its section is
-%% exempt from its own bound (CDossierSubsectionNeedLines, below), so this
-%% bound has to cover it as well. Nine is the smallest whole count above the
-%% largest of the four; 4, the value before #733, stranded every shape, and 7
-%% and 8 still stranded the last one.
-%%
-%% With at least that much room every shape's block fits, so no keep is
-%% needed and none is set; below it, the keep commits the block and no more.
-%% Until #859 the price of the bound fell on the commoner shape: a section
-%% that opened with an entry moved to the next page with up to 2.25 lines more
-%% room than it needed. A heading now moves only when its block does not fit.
-%%
-%% The bound is what keeps that keep bounded. It is set only when fewer than
-%% this many lines remain, so the hole it can leave when the heading moves is
-%% below nine lines however large the block; the unconditional keep it
-%% replaced had no ceiling at all.
-%%
-%% It is a count of lines rather than a dimension because it is a statement
-%% about content -- the same nine lines at every fontsize -- and
-%% \CDossierBodyLeading supplies the measure at the point of use.
 \int_new:N \CDossierSectionNeedLines
 \int_set:Nn \CDossierSectionNeedLines { 9 }
 
-%% CDossierSubsectionNeedLines is the same bound for the record classes' second
-%% heading level (#337), and it is smaller because a subsection commits
-%% less: its own heading line and the two lines of the first entry heading it
-%% introduces. There is no rule between them, and the entry heading carries its
-%% own keep down to its first body line (#145), so the subsection does not
-%% have to require that line a second time.
-%%
-%% A subsection that opens its section directly is exempt from this check
-%% altogether -- see \__cdossier_components_subsection:n. The section's own
-%% bound already placed that material, so re-testing here could only
-%% break the page between a section heading and the subsection immediately under
-%% it, which is the stranding #145 forbids.
+%% CDossierSubsectionNeedLines is the bound for the record classes' second
+%% heading level: its own heading line and the two lines of the first entry
+%% heading it introduces. The entry heading carries its own keep down to its
+%% first body line. A subsection that opens its section is exempt; see
+%% \__cdossier_components_subsection:n.
 \int_new:N \CDossierSubsectionNeedLines
 \int_set:Nn \CDossierSubsectionNeedLines { 3 }
 
-%% Hyphenation is deliberately NOT tokenised (#309). \hyphenpenalty and
-%% \exhyphenpenalty stay at TeX's default of 50 in all four families, and the
-%% `tokens-*-defaults' baselines record both values, so a later change --
-%% including one made indirectly by loading a language package -- argues with a
-%% reviewable diff instead of passing unnoticed.
+%% \hyphenpenalty and \exhyphenpenalty deliberately have no token and stay at
+%% TeX's default of 50; the `tokens-*-defaults' baselines record both. Raising
+%% either trades each hyphen it removes for a loose line, and forbidding
+%% hyphenation outright produces overfull boxes. Read #309 and #542, which hold
+%% the sweeps, before changing either; `make review-linebreak' repeats them.
 %%
-%% The case for raising it was that a resume bullet is scanned rather than read,
-%% so a hyphen at a short line's end costs more there than in prose. Measured
-%% across the committed examples with both penalties set to one value in each
-%% cell (`--param hyphenation'), three findings refused it. The hyphenation is
-%% not where the case was: 48 of 56 hyphens are in the statements, which are
-%% continuous prose, against one each in the resume and CV. The trade is one for
-%% one: 50 -> 500 removes 18 hyphens and creates 10 lines looser than badness 99,
-%% at unchanged worst badness. And there is nothing to tune in the safe band --
-%% 500 and 1000 give identical output in the examples and across a 216-cell
-%% sweep. Forbidding hyphenation outright (both at 10000) is decisively wrong: 68
-%% overfull boxes across the sweep, 72 loose lines, worst badness 2452, because
-%% removing break points is what sends a paragraph to the third line-breaking
-%% pass and then past the margin. No committed example changes page count at any
-%% value tested, 10000 included.
+%% Typographic page-break penalties: hyphenation and paragraph remnants at page
+%% boundaries. CDossierBrokenPenalty is for a hyphenated word split across a
+%% page break, CDossierClubPenalty for a paragraph's first line alone at the
+%% foot of a page, and CDossierWidowPenalty for its last line alone at the top.
 %%
-%% Reproduce with `make review-linebreak' (#316):
-%%   make review-linebreak SWEEP_ARGS="--param hyphenation \
-%%     --values '50 200 500 1000 10000'"
+%% Only 10000 has an effect: every class is \raggedbottom with rigid glue, so
+%% page badness is constant and a lower value never enters the comparison. It
+%% is safe because the other line breaks of a paragraph stay available.
 %%
-%% #542 swept each penalty alone, and the findings above belong to
-%% \hyphenpenalty, which prices the breaks TeX finds itself. Alone, it gives
-%% the paired sweep's output in every example at every value from 50 to 1000,
-%% so the 50 -> 500 trade is its own. \exhyphenpenalty prices only the hyphens
-%% an author typed, and also stays at 50, on evidence about it alone: from 50
-%% to 1000 it changes no committed example, so there is nothing to tune. At
-%% 10000 it removes 2 of the examples' 61 line-end hyphens, and in exchange
-%% adds 5 loose lines, in the resume and the research statement, and raises
-%% the worst badness from 688 to 931; across the fixture sweep it takes the
-%% overfull boxes from 5 to 22. No committed example changes page count under
-%% either penalty at any value tested.
-%%
-%% Reproduce each penalty alone with:
-%%   make review-linebreak SWEEP_ARGS="--param exhyphenpenalty \
-%%     --values '50 200 500 1000 10000'"
-%%   make review-linebreak SWEEP_ARGS="--param hyphenpenalty \
-%%     --values '50 200 500 1000 10000'"
-%%
-%% Typographic page-break penalties (#171). These control hyphenation
-%% and paragraph-remnant breaks at page boundaries, complementing the
-%% structural keep-together penalties above.
-%%
-%% CDossierBrokenPenalty discourages splitting a hyphenated word across a
-%% page break. A value of 10000 forbids the break entirely.
-%%
-%% CDossierClubPenalty and CDossierWidowPenalty control single-line paragraph
-%% remnants at the foot (club line) or top (widow line) of a page. All four
-%% document families share the same forbidding value (10000) rather than a
-%% lower value for the continuous-prose classes: measurement against the
-%% committed letter fixtures showed a discount penalty (4000) still let a
-%% one-line paragraph remnant through, while 10000 removed it with zero
-%% overfull vboxes across every two-page fixture. This is safe because all
-%% four classes are \raggedbottom, so forbidding club/widow breaks only closes
-%% off the first and last line of a paragraph as break points — interior line
-%% breaks remain available, so a page can still break inside an over-long
-%% paragraph rather than overflow.
-%%
-%% That \raggedbottom is inherited, not set here (#335). It comes from
-%% `article.cls', which issues it in the \if@twoside false branch and switches
-%% to \flushbottom for \if@twocolumn; the four classes get it only because each
-%% loads `article' one-side and one-column. Under \flushbottom the justification
-%% above stops holding -- the short pages these penalties produce would be
-%% stretched to the full text height, or reported as `Underfull \vbox', instead
-%% of ending in white space -- and nothing about that failure would point back
-%% here. The `tokens-*-defaults' regressions therefore assert the effective
-%% bottom-fill state of each of the four classes, so a class that later takes
-%% `twoside' or `twocolumn' fails a baseline rather than changing the page
-%% silently.
-%%
-%% #351 asked for the rule that would dominate both outcomes -- fill the
-%% page unless doing so strands a line. It was specified, built, measured, and
-%% declined. What it needs is not a token: LaTeX's \raggedbottom leaves \topskip
-%% rigid and puts its fil in \@textbottom, which the output routine inserts at
-%% shipout, so the page builder never sees it. Plain TeX's \raggedbottom is
-%% `\topskip 10pt plus 60pt' -- the same ragged bottom, with the tolerance where
-%% the builder does see it. One line therefore reopens all of the above, which is
-%% why the state is now guarded rather than assumed: the `tokens-*-defaults'
-%% baselines record \topskip and \@secpenalty beside the bottom-fill state, so a
-%% package that supplies either cannot switch this calibration on in silence.
-%%
-%% Declined because the tolerance does not keep the guarantee, it prices it. The
-%% fill it recovers is still bought one-for-one with a stranded line, and the
-%% same tolerance makes LaTeX's -300 \@secpenalty live, which moves breaks
-%% *earlier* and costs two shipped examples 11.8 points of page-one fill.
-%% #342 and #351 hold the measurements; ARCHITECTURE.md
-%% ("Page-break penalties") states the rule and the deterrent for each route.
+%% That \raggedbottom is inherited: `article.cls' issues it only for a one-side,
+%% one-column document. Under \flushbottom these penalties would stretch short
+%% pages instead of leaving white space. The `tokens-*-defaults' regressions
+%% assert each class's bottom-fill state, \topskip, and \@secpenalty, because a
+%% stretchable \topskip would let the page builder trade a stranded line for
+%% page fill. See ARCHITECTURE.md, "Page-break penalties".
 \int_new:N \CDossierBrokenPenalty
 \int_set:Nn \CDossierBrokenPenalty { 10000 }
 \int_new:N \CDossierClubPenalty
@@ -329,47 +173,22 @@
 \int_new:N \CDossierWidowPenalty
 \int_set:Nn \CDossierWidowPenalty { 10000 }
 
-%% Every vertical boundary is owned by exactly one token, and every
-%% token declared here reaches the page at some boundary in the class that uses
-%% it (#204). Two rules make that possible and both are load-bearing.
+%% Vertical rhythm. Every boundary is owned by exactly one token, and every
+%% token reaches the page at some boundary. Two rules make that possible; see
+%% ARCHITECTURE.md, "Boundary ownership".
 %%
 %% Block boundaries compose with `\addvspace', which takes the *maximum* of the
-%% adjacent claims and never their sum (#168). Where two tokens met at one
-%% boundary the smaller was therefore unreachable: changing it moved nothing and
-%% produced no diagnostic. `\CDossierRecordEntryBelowSkip' and
-%% `\CDossierLetterheadBelowSkip' were exactly that and are retired; see
-%% doc/careerdossier.tex, "Three vertical-spacing tokens retired, two added".
+%% adjacent claims, never their sum, so a second token at a boundary would be
+%% unreachable whenever it is the smaller.
 %%
-%% A paragraph boundary additionally contributes `\parskip', which `\addvspace'
-%% cannot absorb -- `\parskip' is inserted at the *next* paragraph's start, after
-%% `\addvspace' has already read `\lastskip', so the two always add. A token at
-%% such a boundary is therefore emitted as `\addvspace{token - \parskip}', so
-%% the token still names the rendered gap. `careerdossier-statement.cls' uses
-%% that pattern for its headings and the shared header stack uses it for every
-%% header line.
+%% A paragraph boundary also contributes `\parskip', which `\addvspace' cannot
+%% absorb: it is inserted at the next paragraph's start, after `\addvspace' has
+%% read `\lastskip'. A token at such a boundary is emitted as
+%% `\addvspace{token - \parskip}', so that the token names the rendered gap.
 %%
-%% A token that cannot change output at any value is not a tunable,
-%% whatever its value (#220). `\CDossierSharedHeaderAboveSkip' was glue above the first
-%% header line, which is always the first material on page 1 and therefore
-%% always discarded; `\CDossierSharedHeaderParSkip' was subtracted from every
-%% header gap and then re-contributed by the following header line, so it
-%% cancelled itself for every value. Both are retired (#220); the second was
-%% never in a release, so no migration note names it.
-%% The header group still needs its own paragraph gap -- see
-%% `careerdossier-components.sty' -- but it is now a fixed zero rather than a
-%% public knob.
-%%
-%% The two gaps *inside* the header stack are genuinely shared --
-%% every class stacks the same lines in the same order, and the stack zeroes
-%% `\parskip' for its own group, so the same ratio renders the same gap
-%% everywhere (#223). The gap *below* the stack is not shared in the same sense: it is
-%% a boundary against whatever the class puts next, and that neighbour differs
-%% per family (a ruled section in the record classes, a prose section in the
-%% statement, the date line in the letter). One token therefore had to clear
-%% the most demanding neighbour in any class, and a heading retune in one
-%% family silently spent vertical space in the other two. It is split into one
-%% token per family below; see doc/careerdossier.tex,
-%% "\CDossierHeaderBelowSkip split into one token per family".
+%% The two gaps inside the header stack are shared by every class. The gap
+%% below the stack is a boundary against a different neighbor in each family,
+%% so each family has its own token for it.
 \skip_new:N \CDossierSharedHeaderNameGapSkip
 \skip_new:N \CDossierSharedHeaderMetaGapSkip
 \skip_new:N \CDossierRecordHeaderBelowSkip
@@ -492,7 +311,7 @@
         \fp_to_dim:n
           { 0.04 * \dim_to_fp:n { \CDossierBodySize } }
       }
-    %% enumitem must receive a literal `leftmargin = *`; it does not expand a
+    %% enumitem must receive a literal `leftmargin = *'; it does not expand a
     %% macro before testing for the star. LaTeX Lab's tagged-list emulation
     %% instead requires an explicit dimension, which the rendering class
     %% derives from the bullet width plus this shared label separation.
@@ -501,71 +320,28 @@
         \fp_to_dim:n
           { 0.5 * \dim_to_fp:n { \CDossierBodySize } }
       }
-    %% The space on each side of each mark of the `entrymeta=leader' fill
-    %% (#678), which careerdossier-components draws. The default is a
-    %% measured choice, not a free one: 0.25 of the body size is 0.25em of the
-    %% body face, LaTeX's own table-of-contents dot spacing (\@dotsep, 4.5mu).
-    %% On #678 Poppler kept every heading line whole from 0.1em to 0.4em on
-    %% each side. At 0.45em and above it split the line again between the
-    %% title and the first mark, because the marks are aligned to the page and
-    %% so leave up to one mark's pitch empty after the title; and at 0.05em and
-    %% below the marks begin to run into the words on either side in extracted
-    %% text. The manual states the range; the length is not validated, and a
-    %% document may \setlength it.
+    %% The space on each side of each mark of the `entrymeta=leader' fill,
+    %% which careerdossier-components draws. The default, 0.25em of the body
+    %% face, is LaTeX's own table-of-contents dot spacing (\@dotsep, 4.5mu).
+    %% Poppler keeps every heading line whole from 0.1em to 0.4em on each side.
+    %% At 0.45em and above it splits the line between the title and the first
+    %% mark, because the marks are aligned to the page and leave up to one
+    %% mark's pitch empty after the title; at 0.05em and below the marks run
+    %% into the words beside them in extracted text. The length is not
+    %% validated, and a document may \setlength it.
     \dim_set:Nn \CDossierEntryMetaLeaderSep
       {
         \fp_to_dim:n
           { 0.25 * \dim_to_fp:n { \CDossierBodySize } }
       }
-    %% One \emergencystretch policy for all four families (#272). Three
-    %% classes each wrote `2em' -- the letter and the statement unconditionally,
-    %% the CV only at `a4paper' -- and the resume wrote nothing, so four classes
-    %% held three policies and none of them could say why they differed.
-    %%
-    %% The value is a multiple of \CDossierBodySize rather than of
-    %% \CDossierBodyLeading, because emergency stretch is distributed among the
-    %% interword glue of a line: it is a horizontal quantity, and the horizontal
-    %% unit of the type scale is the body size. 2.00 reproduces the value the
-    %% three classes already rendered exactly -- \fontdimen6 equals the design
-    %% size for both supported body fonts, so `2em' measured 20/22/24pt at
-    %% 10/11/12pt, which is what this ratio gives. The change is therefore
-    %% mechanism-only for the letter and the statement, and the token no longer
-    %% depends on a font whose quad happens to equal its design size, nor on
-    %% which font is current at the point the length is set.
-    %%
-    %% #310 asked whether the token should instead scale with the measure,
-    %% since a pool is spent on a line and a line has a length. It was measured
-    %% and it should not, because the quantity it has to cover tracks neither.
-    %% Holding one fixture, its text, and its body size fixed and varying only
-    %% the measure in 8pt steps from 400pt to 560pt, the smallest pool that
-    %% clears every overfull box is a sawtooth with no trend: the resume Summary
-    %% prose needs 1.00pt at a 440pt measure and 11.25pt at 520pt, then nothing
-    %% at 528pt, and the bullet path needs 33.75pt at 416pt and 0.75pt at 512pt.
-    %% Across the two paths the correlation between measure and required pool
-    %% comes out at +0.417 and -0.568 -- opposite signs, so the requirement is
-    %% not a function of the measure. It is set by where one paragraph's break
-    %% points happen to fall, which no derivation can predict.
-    %%
-    %% What follows is that the *form* cannot be chosen on rescue efficacy, only
-    %% the magnitude can. Sweeping every layout fixture over three body sizes and
-    %% both margins, the two forms match wherever the pools match: 1.50 x body
-    %% size and 0.040 x measure both leave the same five overfull boxes in the
-    %% same five cells, and 2.50 x body size and 0.050 x measure both leave the
-    %% same two. So the tie is broken on the one criterion that does separate
-    %% them -- a measure-derived token would be the only metric here not on the
-    %% type scale, where \CDossierRuleThickness and \CDossierListLabelSep already
-    %% sit -- and the ratio stays at the value #272 preserved. Raising it is not
-    %% free: 39 paragraphs in that sweep reach the third pass and set within it,
-    %% and a larger pool re-breaks them, so a rescue bought for an off-design
-    %% stress fixture is paid for by reflowing documents that already set.
-    %%
-    %% It is applied unconditionally, including by the resume, which is fully
-    %% justified and carries the longest unbreakable strings in the toolkit --
-    %% technical terms and URLs in bullet text. Extending it there and to the
-    %% letter-paper CV cannot loosen a paragraph that already sets: TeX consults
-    %% \emergencystretch only in a third pass, reached only when the second pass
-    %% finds no feasible set of breakpoints within \tolerance. It buys back the
-    %% paragraphs that would otherwise be set overfull, and nothing else.
+    %% One \emergencystretch policy for all four families, applied
+    %% unconditionally. TeX consults it only in a third pass, when no set of
+    %% breakpoints fits within \tolerance, so it cannot loosen a paragraph that
+    %% already sets. The value is a multiple of \CDossierBodySize, not of
+    %% \CDossierBodyLeading, because the stretch goes to a line's interword
+    %% glue: a horizontal quantity takes the horizontal unit of the type scale.
+    %% Raising the ratio reflows paragraphs that already set in the third pass.
+    %% See ARCHITECTURE.md, "Dimensions outside the vertical rhythm".
     \dim_set:Nn \CDossierEmergencyStretch
       {
         \fp_to_dim:n
@@ -574,221 +350,102 @@
 
     \__cdossier_tokens_set_skip:Nn \CDossierSharedHeaderNameGapSkip { 0.25 }
     \__cdossier_tokens_set_skip:Nn \CDossierSharedHeaderMetaGapSkip { 0.1875 }
-    %% One gap below the header stack per document family, each
-    %% answering only for the boundary it actually meets -- the record classes'
-    %% ruled section heading, the statement's prose section heading, and the
-    %% letter's date line (\CDossierLetterBlockSkip, 0.50) (#223). The retired
-    %% \CDossierSharedHeaderBelowSkip had to clear whichever of those was
-    %% largest in *any* class, so raising a section gap in one family spent
-    %% vertical space in the other two, and the letter carried a floor set by a
-    %% boundary it does not have. The split shipped mechanism-only, with all
-    %% three at the single value the shared token carried; #206 then
-    %% retuned them together. They remain equal because each still clears its
-    %% own neighbour with room to spare, not because one value is imposed on
-    %% all three -- the point of #223 is that they may now diverge freely.
+    %% The gap below the header stack, one token per document family, each
+    %% answering only for the boundary it meets: the record classes' ruled
+    %% section heading, the statement's prose section heading, and the letter's
+    %% date line. They are equal by choice and may diverge.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordHeaderBelowSkip { 0.9375 }
     \__cdossier_tokens_set_skip:Nn \CDossierProseHeaderBelowSkip { 0.9375 }
     \__cdossier_tokens_set_skip:Nn \CDossierLetterHeaderBelowSkip { 0.9375 }
     \__cdossier_tokens_set_skip:Nn \CDossierRecordSectionAboveSkip { 0.875 }
-    %% Measured from the section heading's baseline, not from the
-    %% bottom of its line box (#169). The value has a hard lower bound -- the heading's
-    %% depth, about 0.20 line at every supported size -- because a smaller
-    %% offset would draw the rule through descender ink. 0.3125 leaves 1.63 pt
-    %% of clearance at 11 pt and sits between the two distances it replaces
-    %% (2.28 pt under a heading without descenders, 4.80 pt under one with).
-    %%
-    %% This comment used to claim 0.3125 was the smallest sixteenth
-    %% that clears the descender (#206). It is not -- 0.25 also passes
-    %% `tests/smoke/section-rule-baseline.inc' at all three body sizes. The
-    %% value is kept for the clearance it leaves, not because a smaller grid
-    %% step is unavailable.
+    %% Measured from the section heading's baseline, not from the bottom of its
+    %% line box. The value has a hard lower bound, the heading's depth, about
+    %% 0.20 line at every supported size: a smaller offset would draw the rule
+    %% through descender ink. `tests/smoke/section-rule-baseline.inc' asserts
+    %% it. 0.3125 leaves 1.63 pt of clearance at 11 pt.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordSectionRuleGapSkip { 0.3125 }
-    %% Calibrated so a record section heading renders like a prose one (#420).
-    %% The rule is part of the heading, so the heading ends at the rule, and
-    %% the gap matched against the prose heading-to-body white is
-    %% rule-to-body. That white is this token alone: the rule takes no
-    %% interline glue, so nothing is added to it. The prose white below a
-    %% heading does include interline glue, which depends on the heading's
-    %% descenders, so it spans a band rather than a single value, and no single
-    %% token can match both ends of it. This one sits inside the band at
-    %% every size, within one grid step of its midpoint. The measured band
-    %% and tolerance are in ARCHITECTURE.md ("Vertical rhythm").
+    %% Calibrated so a record section heading renders like a prose one. The rule
+    %% is part of the heading, so the white below it is this token alone, with
+    %% no interline glue. The prose white includes interline glue, which depends
+    %% on the heading's descenders, so it spans a band; this value sits inside
+    %% that band at every size. See ARCHITECTURE.md, "Record and prose section
+    %% headings render alike".
     %%
-    %% Raising it from 0.4375 kept the order ARCHITECTURE.md requires:
-    %% the rule gap stays under half of this token, and both list edges and
-    %% \CDossierRecordSubsectionBelowSkip stay under it. The section pair no
-    %% longer meets the `above >= 2 x below' floor the other heading pairs
-    %% meet, and it is not meant to. That floor compares two gaps that both
-    %% receive interline glue, and the gap below this heading receives none.
+    %% The rule gap must stay under half of this token, and both list edges and
+    %% \CDossierRecordSubsectionBelowSkip must stay under it. The section pair
+    %% is exempt from the `above >= 2 x below' floor of the other heading pairs:
+    %% that floor compares two gaps that both receive interline glue.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordSectionBelowSkip { 0.6875 }
-    %% The record classes' second heading level (#337). The pair is not the
-    %% prose subsection pair under another name, and only the above-ratio could
-    %% have been ported.
+    %% The record classes' second heading level. The below-ratio is bounded on
+    %% both sides. Record boundaries take the maximum of their claims, so it
+    %% must exceed both claims a subsection can meet below it,
+    %% \CDossierRecordEntryAboveSkip and \CDossierRecordListEdgeAboveSkip, or it
+    %% would never reach the page; and it must stay under
+    %% \CDossierRecordSectionBelowSkip to read as tighter than its section. On
+    %% the sixteenth grid that leaves exactly 0.375.
     %%
-    %% The below-ratio is pinned from both sides. Record boundaries compose with
-    %% `\addvspace', which takes the maximum, so a below-token that only ties the
-    %% opening claim of what follows never reaches the page: it would be the dead
-    %% token #204 retired \CDossierRecordEntryBelowSkip for. It must
-    %% therefore exceed both claims a record subsection can meet below it --
-    %% \CDossierRecordEntryAboveSkip (an entry run) and
-    %% \CDossierRecordListEdgeAboveSkip (the CV's CDossierPublications list) --
-    %% and must stay under \CDossierRecordSectionBelowSkip to read as tighter
-    %% than the section it sits inside. On the sixteenth grid that leaves
-    %% exactly the 0.375 set below. Those three neighbours' ratios are
-    %% tabulated in ARCHITECTURE.md ("Vertical rhythm"); they are not
-    %% repeated here, because nothing updates a copy of them when they move.
-    %%
-    %% One pair therefore serves both cases, which is the product question #337
-    %% asked. 0.375 wins the maximum against an entry run and against the
-    %% publication list alike, so the gap below a subsection is the same gap in
-    %% both -- the two neighbours differ, but neither of them owns the boundary.
-    %%
-    %% The above-ratio is 0.75, not the prose pair's 0.625. Every heading pair
-    %% whose below-gap takes interline glue satisfies `above >= 2 x below',
-    %% which `tests/regression/tokens-invariants.lvt' asserts at 10/11/12pt;
-    %% with the below-ratio pinned at 0.375, 0.625 would render 1.67:1 and be
-    %% the first such pair to violate it. 0.75 meets the floor exactly and
-    %% stays under 0.875, so the subsection is still a child of its section on
-    %% both edges. The ruled section pair is outside that floor (#420); see
-    %% \CDossierRecordSectionBelowSkip above.
-    %%
-    %% The above-token is *not* what a section opening directly with a subsection
-    %% renders. There \__cdossier_components_subsection:n suppresses it and
-    %% \CDossierRecordSectionBelowSkip owns the boundary alone, so that
-    %% gap is the same whether the section opens with a subsection or with an
-    %% entry. This is the record equivalent of `\@startsection''s `\if@nobreak'
-    %% guard, which gives the statement class the same result -- see the note on
-    %% \CDossierProseSubsectionAboveSkip below and the mechanism in
-    %% careerdossier-components.
+    %% The above-ratio is at least twice the below-ratio, as
+    %% `tests/regression/tokens-invariants.lvt' asserts, and stays under
+    %% \CDossierRecordSectionAboveSkip. A section that opens with a subsection
+    %% does not render it: \__cdossier_components_subsection:n suppresses it,
+    %% and \CDossierRecordSectionBelowSkip owns that boundary alone.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordSubsectionAboveSkip { 0.75 }
     \__cdossier_tokens_set_skip:Nn \CDossierRecordSubsectionBelowSkip { 0.375 }
-    %% The heading rhythm of a continuous-prose document -- today
-    %% the statement class, the only one with headings and prose paragraph
-    %% spacing at once (#177). It cannot reuse the four tokens above, which are
-    %% calibrated for a ruled heading in a document whose paragraphs are
-    %% separated by nothing (\CDossierRecordParSkip is 0). A prose statement
-    %% separates its paragraphs by \CDossierProseParSkip (0.25), so a heading
-    %% gap must first exceed that before it separates anything at all.
+    %% The heading rhythm of a continuous-prose document, the statement class.
+    %% Its paragraphs are separated by \CDossierProseParSkip, so a heading gap
+    %% must exceed that before it separates anything. Each of these four owns
+    %% the complete gap, including the \parskip the adjacent paragraph
+    %% contributes; see the section headings in careerdossier-statement.cls for
+    %% how, and for why the two below-tokens must stay strictly greater than
+    %% \CDossierProseParSkip.
     %%
-    %% The pair is therefore stated against the paragraph gap: 0.875 above is
-    %% three and a half times it, 0.375 below is one and a half times it, and
-    %% the ratio between them binds a heading to the text it introduces rather
-    %% than leaving it floating between two blocks. The subsection pair keeps
-    %% that shape one step down (0.625 / 0.3125): still clear of the paragraph
-    %% gap, but unambiguously tighter than the section it sits inside.
+    %% Above is at least twice below in both pairs, which
+    %% `tests/regression/tokens-invariants.lvt' asserts at every size, so that
+    %% a heading binds to the text it introduces. The rendered white is closer
+    %% to even than the tokens are, because TeX adds interline glue, more of it
+    %% below a heading than above: `make review-spacing' reports it, ink to
+    %% ink. `pdftotext -bbox' measures em-boxes, not ink; do not tune by it.
     %%
-    %% #206 retuned all four. The pair relation is a floor -- above is at
-    %% least twice below -- rather than an equality, because the ratio of the
-    %% tokens is not the ratio a reader perceives: the token owns only the
-    %% explicit glue, and TeX adds interline glue on top that no token can
-    %% reach. A heading box is tall and shallow, so it starves the interline
-    %% glue above itself and hands it back below, and the two gaps therefore
-    %% diverge asymmetrically.
-    %%
-    %% Two measures of that white exist and they do not agree on the ratio, so
-    %% a figure is meaningless unless it names one. Measured on the built
-    %% statement at 12 pt (#417):
-    %%
-    %%                          pdftotext -bbox     ink to ink
-    %%   above a section              9.65 pt         15.39 pt
-    %%   below a section              3.27 pt         11.62 pt
-    %%   above : below                2.95 : 1         1.32 : 1
-    %%
-    %% `pdftotext -bbox' reports a word's full font em-box rather than its ink
-    %% -- 15.97 pt against 14.5 pt of leading at 12 pt -- so consecutive lines
-    %% overlap and it reports -1.53 pt between two lines of one paragraph. Use
-    %% it for extraction work, where it is the extractor's own view, and the
-    %% node measure for typography. `make review-spacing' reports both.
-    %%
-    %% So the floor buys less separation than "2:1" suggests: in ink this pair
-    %% renders 1.31-1.37:1 across 10/11/12 pt and the subsection pair 1.14:1.
-    %% `tests/regression/tokens-invariants.lvt' asserts the floor at all three.
-    %%
-    %% One consequence is easy to mis-state: a section that opens directly with
-    %% a subsection does *not* take the subsection's above-gap. `\@startsection'
-    %% guards its before-skip with `\if@nobreak', which is true immediately
-    %% after a heading, so the before-skip is never added there and
-    %% \CDossierProseSectionBelowSkip owns that boundary.
-    %%
-    %% Each of these four owns the complete gap, including the \parskip the
-    %% adjacent paragraph contributes; see the sectioning block in
-    %% careerdossier-statement.cls for how that is arranged and why the two
-    %% below-tokens must stay strictly greater than \CDossierProseParSkip.
+    %% A section that opens with a subsection does not take the subsection's
+    %% above-gap: `\@startsection' guards its before-skip with `\if@nobreak',
+    %% so \CDossierProseSectionBelowSkip owns that boundary.
     \__cdossier_tokens_set_skip:Nn \CDossierProseSectionAboveSkip { 0.875 }
     \__cdossier_tokens_set_skip:Nn \CDossierProseSectionBelowSkip { 0.375 }
     \__cdossier_tokens_set_skip:Nn \CDossierProseSubsectionAboveSkip { 0.625 }
     \__cdossier_tokens_set_skip:Nn \CDossierProseSubsectionBelowSkip { 0.3125 }
-    %% \CDossierRecordEntryAboveSkip is the sole inter-entry token (#204).
-    %% The retired \CDossierRecordEntryBelowSkip claimed the same boundary from
-    %% the other side and lost every max it entered -- to this token between two
-    %% entries, and to \CDossierRecordSectionAboveSkip at a section end.
+    %% The sole inter-entry token.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordEntryAboveSkip { 0.3125 }
-    %% The floor for the entry heading -> body boundary, emitted with
-    %% `\addvspace' rather than `\vspace' (#204). As a `\vspace' it was extra space that
-    %% *added* to whatever the body opened with, so a bullet list sat at
-    %% EntryGap + ListEdgeAbove above its own entry and at max(...) below it --
-    %% further from the entry that owns it than from the next one. Both ends of a
-    %% list are now maxes, so the "a list belongs to the entry above it" relation
-    %% is expressible by the ratios alone.
+    %% The floor for the entry heading -> body boundary. It must be emitted
+    %% with `\addvspace', not `\vspace': a list that opens the body then
+    %% overrides it with its own edge instead of adding to it.
     \__cdossier_tokens_set_skip:Nn \CDossierRecordEntryGapSkip { 0.0625 }
-    %% These tokens own the complete list edge (#176). Until #176 the
-    %% lists also inherited LaTeX's `\partopsep' -- 3 pt plus stretch that no
-    %% token owned and that did not rescale -- so the rendered edge was 4.5 pt at
-    %% 10pt, 4.7 pt at 11pt, and 4.81 pt at 12pt: an effective ratio drifting
-    %% from 0.375 down to 0.332 of a line as the body size grew. The lists now
-    %% set `partopsep = 0pt' and this ratio absorbs the 3 pt, so the same edge
-    %% is reproduced and rescales properly.
+    %% These tokens own the complete list edge; the lists set
+    %% `partopsep = 0pt' so that LaTeX adds nothing to it. The two edges are
+    %% separate because a bullet list belongs to the entry above it, so it sits
+    %% closer to that entry than to the next one.
     %%
-    %% The edge above a list and the edge below it are separate
-    %% tokens, because LaTeX's `\list' offers only one `topsep' for both and so
-    %% could not express a different value at the two ends (#191). The split shipped
-    %% as a mechanism change alone, both ratios at the single value #176
-    %% calibrated.
-    %%
-    %% #206 gave them the asymmetry the split exists for: a bullet list
-    %% belongs to the entry above it, so it sits closer to that entry than to
-    %% the next one. Measured on the resume at 11 pt, 2.30 pt above the list
-    %% against 4.99 pt below -- 2.17:1.
-    %%
-    %% The opening edge is not a free choice. 0.25 is a hard floor imposed by
-    %% Poppler's reading order, not by this design: below it the entry head's
-    %% date column extracts after the bullets. The column extracts with its
-    %% entry at 0.25 and reorders at 0.1875, identically for the resume and CV
-    %% at 10pt, 11pt, and 12pt, so all of the asymmetry has to come from the
-    %% closing edge. See the block comment in careerdossier-components.sty,
-    %% `tokens-invariants', the `*-entry-dates-*' extraction fixtures, and
-    %% ARCHITECTURE.md, "Dates and right alignment".
+    %% The opening edge has a hard floor of 0.25, imposed by Poppler's reading
+    %% order and not by this design: below it an entry's dates extract after
+    %% its bullets under `entrymeta=column'. `tokens-invariants' and the
+    %% `*-entry-dates-*' extraction fixtures guard it. See ARCHITECTURE.md,
+    %% "Dates and right alignment".
     \__cdossier_tokens_set_skip:Nn \CDossierRecordListEdgeAboveSkip { 0.25 }
     \__cdossier_tokens_set_skip:Nn \CDossierRecordListEdgeBelowSkip { 0.50 }
     \__cdossier_tokens_set_skip:Nn \CDossierRecordItemSepSkip { 0.00 }
     \__cdossier_tokens_set_skip:Nn \CDossierRecordParSkip { 0.00 }
     \__cdossier_tokens_set_skip:Nn \CDossierProseParSkip { 0.25 }
-    %% \CDossierProseParSkip set \parskip for both the letter and
-    %% the statement, but the statement's heading below-tokens must stay
-    %% strictly greater than it (see the comment above), while the letter has
-    %% no heading scale to bound it and would prefer a more generous gap
-    %% between its unindented block paragraphs (#222). Splitting the token per family
-    %% lets either retune independently; both shipped at the same value, so the
-    %% split itself was mechanism-only. #206 then tightened both together
-    %% -- still equal, but now by measurement rather than by the split's
-    %% starting condition, and either may move alone from here. The set line
-    %% above is the value; ARCHITECTURE.md ("Vertical rhythm") tabulates
-    %% the pair.
+    %% The letter's own \parskip, separate from \CDossierProseParSkip because
+    %% the statement's heading below-tokens bound that one and nothing in a
+    %% letter bounds this one. They are equal by choice and may diverge.
     \__cdossier_tokens_set_skip:Nn \CDossierLetterParSkip { 0.25 }
-    %% The recipient block prints one field per line and separated
-    %% them with a bare `\\', so the only vertical distance in the letter that no
-    %% token expressed was the one inside its most structured block (#204). 0.00
-    %% reproduces the plain `\baselineskip' the bare `\\' gave.
+    %% The gap between two lines of the recipient block; 0.00 is plain
+    %% `\baselineskip'.
     \__cdossier_tokens_set_skip:Nn \CDossierLetterRecipientLineGapSkip { 0.00 }
     \__cdossier_tokens_set_skip:Nn \CDossierLetterBlockSkip { 0.50 }
-    %% The letter body's two edges are a pair, and naming only the
-    %% opening one left the closing one borrowing \CDossierLetterBlockSkip -- a
-    %% token for the boundaries *between* letterhead blocks, not for the body (#204).
-    %% The pair shipped at that borrowed value, which made it invisible: the
-    %% salutation -> body gap was identical to the gap between two body
-    %% paragraphs. #206 lifted it clear of both, so the body now reads as
-    %% a framed block. The two must stay equal -- the frame is symmetric
-    %% because the body is bounded by peers, not opened by a heading.
+    %% The letter body's two edges. They must stay equal, because the body is
+    %% bounded by peers rather than opened by a heading, and larger than both
+    %% \CDossierLetterBlockSkip and \CDossierLetterParSkip, so that the body
+    %% reads as a framed block.
     \__cdossier_tokens_set_skip:Nn \CDossierLetterBodyAboveSkip { 0.625 }
     \__cdossier_tokens_set_skip:Nn \CDossierLetterBodyBelowSkip { 0.625 }
     \__cdossier_tokens_set_skip:Nn \CDossierLetterSignatureGapSkip { 2.00 }
@@ -796,24 +453,16 @@
 
 \__cdossier_tokens_resolve:
 
-%% url/nolinkurl uses LaTeX's math machinery internally. The 12pt document
-%% classes therefore need an explicit math-size mapping when the identity
-%% contact line selects the calibrated 11pt small size; without one, LaTeX
-%% derives a 5.5pt scriptscript size that the standard math fonts do not
-%% provide and emits font-substitution warnings. Keep this type-scale detail
-%% here with the other literal size decisions.
+%% url/nolinkurl uses LaTeX's math machinery internally. When a 12pt document
+%% selects the 11pt small size for the contact line, LaTeX would derive a 5.5pt
+%% scriptscript size that the standard math fonts do not provide, and warn of
+%% font substitution; hence an explicit mapping.
 \DeclareMathSizes { 11 } { 11 } { 8 } { 6 }
 
 %% Reuse article's own \normalsize setup so its display skips remain tied to
 %% the selected class option, then pin the font itself to the resolved whole
-%% point size and calibrated leading. No catcode changes occur at call time.
-%%
-%% This is class-to-package plumbing, not an author command (#242). It
-%% transports a resolved load-time option -- \l__cdossier_tokens_fontsize_tl,
-%% which is package-private -- into \normalsize, so a document body cannot
-%% call it usefully and re-calling it changes nothing. It was named
-%% \CDossierApplyBodySize; see doc/careerdossier.tex, "Three class-to-package
-%% primitives made private".
+%% point size and calibrated leading. Class-to-package plumbing, not an author
+%% command: calling it again changes nothing.
 \cs_new_protected:Npn \__cdossier_tokens_apply_body_size:
   {
     \str_if_eq:VnTF \l__cdossier_tokens_fontsize_tl { 11pt }
@@ -828,69 +477,28 @@
     \normalsize
   }
 
-%% The paper name remains a class concern. The shared primitive is the only
-%% place that translates the public normal/narrow preset into geometry options.
+%% Page geometry, and the placement of the running header and the folio, which
+%% is a function of the resolved margin. #1 is the paper name, which only the
+%% class knows.
 %%
-%% The name was \CDossierApplyGeometry:n, the one name in the
-%% codebase that mixed the public CDossier prefix with an expl3 argument
-%% signature (#242). It is plumbing either way -- its argument is the paper name only
-%% the calling class knows, and geometry is applied once at load -- so it takes
-%% the private form the signature already implied. See doc/careerdossier.tex,
-%% "Three class-to-package primitives made private".
+%% `margin' measures paper edge to text block. Neither `includehead' nor
+%% `includefoot' is set, so header and folio live inside the margin M and the
+%% three furniture dimensions cannot move or resize the text block.
 %%
-%% The running header and the folio are placed by this module too,
-%% because their position is a function of the resolved margin (#183). Until #183 the
-%% three furniture dimensions kept `geometry''s untouched defaults --
-%% \headheight 12pt, \headsep 25pt, \footskip 30pt -- identical at every
-%% fontsize x margin combination. At margin=narrow (0.5in = 36pt) that put the
-%% header 1pt *above* the paper edge and the folio 6pt below the text block's
-%% bottom margin edge, inside most printers' unprintable region.
-%%
-%% `margin' measures paper edge to text block, and the head and foot are not
-%% included in the text block (no `includehead'/`includefoot'), so both live
-%% inside the margin M and \textheight/\textwidth are unaffected by the three
-%% values set here.
-%%
-%% Both distances resolve to a *baseline* position, not to a box edge, so both
-%% have to account for the asymmetry of a line box. The kernel's own strut
-%% divides a line into 0.7 height and 0.3 depth; for a furniture line of height
-%% H (\CDossierFurnitureLeading), centring the line in a margin M puts its
-%% baseline 0.7H past the top of the centred line box, that is
-%% (M - H) / 2 + 0.7 H = M / 2 + 0.2 H from the margin's outer edge.
-%%
-%% Foot. \footskip is measured from the bottom of the text block to the foot
-%% baseline, and the text block's bottom edge is the margin's inner edge:
+%% Both furniture distances must resolve to a *baseline*, not to a box edge.
+%% The kernel's strut divides a line into 0.7 height and 0.3 depth, so
+%% centering a furniture line of height H (\CDossierFurnitureLeading) in M puts
+%% its baseline at (M - H) / 2 + 0.7 H from the margin's outer edge. \footskip
+%% runs from the text block to the foot baseline. The kernel sets the head with
+%% its depth forced to zero (\@outputpage), so \headsep runs from the head
+%% baseline to the text block and mirrors \footskip about the margin's middle:
 %%
 %%     \footskip = M / 2 + 0.2 * H
+%%     \headsep  = M / 2 - 0.2 * H
 %%
-%% Header. \headsep is likewise measured from the head box to the text block,
-%% so it too runs from the margin's *inner* edge -- but the kernel builds the
-%% head as \vbox to \headheight {\vfil <head>} with the depth then forced to
-%% zero (see \@outputpage in latex.ltx), which pins the head *baseline* to the
-%% bottom edge of the \headheight box. \headsep is therefore the distance from
-%% the head baseline to the text block, and mirrors \footskip about the
-%% margin's midpoint:
-%%
-%%     \headsep = M / 2 - 0.2 * H
-%%
-%% Deriving \headsep from the box edge instead -- (M - \headheight) / 2, which
-%% centres the head *box* rather than the line inside it -- measures 2.05 pt
-%% low at 11pt and 2.77 pt low at 10pt against the rendered ink, and breaks the
-%% top-to-bottom mirror symmetry with the folio.
-%%
-%% \headheight does not affect where the header renders -- the baseline is
-%% \headsep above the text block whatever the box height -- but it must be tall
-%% enough to contain the furniture line, or `geometry' warns that the head box
-%% is too small and the ink can overrun the box it is nominally inside. The
-%% furniture leading is that height by construction; `geometry''s fixed 12pt is
-%% short of the 12pt line at fontsize=12pt once the line's depth is counted.
-%%
-%% Placement derives from the nominal line box rather than the ink of a
-%% particular string, so furniture does not move when a name carries a
-%% descender; the residual against rendered ink is under 1.5pt. Neither
-%% includehead nor includefoot is set, so \textheight/\textwidth do not depend
-%% on these three values. tokens-furniture-geometry.tlg pins the placement and
-%% asserts the text block did not move.
+%% \headheight does not affect where the header renders, but it must be tall
+%% enough to contain the furniture line, or `geometry' warns.
+%% tokens-furniture-geometry.tlg pins the placement and the text block.
 \cs_new_protected:Npn \__cdossier_tokens_apply_geometry:n #1
   {
     \geometry
@@ -913,11 +521,11 @@
       }
   }
 
-%% Apply the typographic page-break penalties. Each class calls this after
-%% setting up the document. All four document families share the same
-%% forbidding club and widow values; the block comment on those tokens above
-%% records the measurement that rejected a discounted value for the
-%% continuous-prose classes.
+%% Copy the three typographic page-break tokens into TeX's own penalties. The
+%% tokens are read only here. Each class calls this once while it loads, and a
+%% document that sets a token after \documentclass calls it again, in the
+%% preamble: LaTeX records \clubpenalty at \begin{document}, and lists and
+%% headings restore the recorded value, so a call in the body does not last.
 \NewDocumentCommand \CDossierApplyPageBreakPenalties { }
   {
     \brokenpenalty = \CDossierBrokenPenalty

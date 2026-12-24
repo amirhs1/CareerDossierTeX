@@ -1,0 +1,81 @@
+% components-entrymeta-separator.lvt — a document that redefines
+% \CDossierEntryMetaSeparator gets its own mark between an entry's cells (#886).
+%
+% The claims, from the manual's paragraph on \CDossierEntryMetaSeparator:
+%
+%   1. under `entrymeta=inline' the redefined mark is the one typeset between
+%      two present cells, on both heading lines;
+%   2. it is emitted only between two present cells, so a redefinition cannot
+%      leave a stray separator;
+%   3. `entrymeta=column' does not use it.
+%
+% The class, the redefinition, and the entry are what a document would write.
+% Each heading line is read back from the typeset box, glyph by glyph, so the
+% expected text is the entry's own fields joined by the new mark. The fields
+% avoid letter pairs that the font sets as a ligature.
+\input{regression-test}
+\documentclass[entrymeta=inline]{careerdossier-resume}
+\CDossierSetup{ name = {Ada Lovelace} }
+\RenewDocumentCommand \CDossierEntryMetaSeparator { } {\space/\space}
+
+\directlua{
+  local glyph, glue = node.id("glyph"), node.id("glue")
+  local hlist, vlist = node.id("hlist"), node.id("vlist")
+  local function text(head)
+    local out = ""
+    for n in node.traverse(head) do
+      if n.id == glyph then
+        out = out .. utf8.char(n.char)
+      elseif n.id == glue and n.width > 0 then
+        out = out .. " "
+      elseif n.id == hlist or n.id == vlist then
+        out = out .. text(n.head)
+      end
+    end
+    return out
+  end
+  local function lines(head)
+    for n in node.traverse(head) do
+      if n.id == vlist then
+        lines(n.head)
+      elseif n.id == hlist then
+        texio.write_nl("log", "line: [" .. text(n.head) .. "]")
+      end
+    end
+  end
+  function cdossiertest_lines(box)
+    lines(tex.box[box].head)
+    texio.write_nl("log", "")
+  end
+}
+
+\newcommand\cdossiertestEntry[1]{%
+  \setbox0\vbox{\begin{CDossierEntry}[#1]\end{CDossierEntry}}%
+  \directlua{cdossiertest_lines(0)}%
+}
+
+\begin{document}
+\START
+
+\TEST{both-lines-take-the-redefined-mark}{
+  \cdossiertestEntry{title = {Research Engineer}, dates = {2020},
+    organization = {Example Lab}, location = {Berlin}}
+}
+
+\TEST{a-title-alone-takes-no-mark}{
+  \cdossiertestEntry{title = {Research Engineer}}
+}
+
+\TEST{a-location-without-an-organization-takes-no-mark}{
+  \cdossiertestEntry{title = {Research Engineer}, dates = {2020},
+    location = {Berlin}}
+}
+
+\TEST{column-does-not-use-the-mark}{
+  \CDossierSection[entrymeta=column]{Experience}
+  \cdossiertestEntry{title = {Research Engineer}, dates = {2020},
+    organization = {Example Lab}, location = {Berlin}}
+}
+
+\END
+\end{document}

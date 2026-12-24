@@ -1,0 +1,6 @@
+docs(agents): reword the commit format section
+
+- Say which trailer block a commit ends with.
+
+Why: git reads only the final paragraph of a message as trailers.
+Assisted-by: Claude Code, claude-opus-5-5 (full implementation)
