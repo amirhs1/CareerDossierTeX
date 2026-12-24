@@ -1,19 +1,10 @@
-% ats-user-template-doc.tex — the minimal user template, kept
-% compilable (#450). This file is the template: it was published as prose in
-% the ATS design notes until those were reduced to design rules, and a
-% copy in a document nobody compiles is what #185 and #450 exist to prevent.
-% The manual's "Complete examples" chapter and examples/ carry the same shape at
-% greater length, and smoke_doc_drift guards the manual's copy separately.
+% ats-user-template-doc.tex — the minimal user template, kept compilable. This
+% file is its only copy. The manual's "Complete examples" chapter and examples/
+% carry the same shape at greater length.
 %
 % Keep the names fictional but plausible. Obvious placeholders such as `First
 % Last' or `Company 1' can themselves be skipped by parsers, as Greenhouse's
-% documentation notes. tests/smoke/run.sh compares the two texts before compiling
-% this one, so they cannot drift apart.
-%
-% #185 is why: an uncompiled example in a document nobody re-reads goes stale
-% silently, and a reader cannot tell which of several published templates is
-% current. The template compiled at the time this fixture was written, so this
-% is a guard against a future rename rather than a repair of a present break.
+% documentation notes.
 %
 % What it exercises that no other fixture does: the documented \hypersetup
 % override of the derived PDF metadata sitting in a preamble beside
@@ -55,5 +46,5 @@
 \end{CDossierEntry}
 
 \CDossierSection{Skills}
-C++, Python, SQL, data modelling, technical writing
+C++, Python, SQL, data modeling, technical writing
 \end{document}

@@ -5,7 +5,7 @@
 %   The same two sections as resume-section-inline-first.tex in the other
 %   order: a `column' Experience section first, then an Education section that
 %   sets `entrymeta=inline' on \CDossierSection. This fixture pins the one
-%   behaviour the manual documents for mixed documents rather than a clean
+%   behavior the manual documents for mixed documents rather than a clean
 %   reading order, so that a change in it is noticed.
 %
 %   Measured 2026-11-06 (recorded in #569): under Poppler's default mode the
@@ -27,9 +27,6 @@
 %   The list edge stays at its committed 0.25 floor. No value of it reaches
 %   this displacement (#219), which is why the manual gives the section-order
 %   rule instead.
-%
-% Compile: lualatex -halt-on-error -interaction=nonstopmode resume-section-column-first.tex
-% (run from the repository root, or with the root on TEXINPUTS as run.sh does)
 \documentclass{careerdossier-resume}
 \input{profile-accessibility-engineer.inc}
 \begin{document}

@@ -30,7 +30,7 @@
 # Screen-reader review (VoiceOver, NVDA) stays manual and is NOT run here; see
 # tests/README.md "Screen-reader reading-order checks".
 #
-# Scope: these fixtures validate four named artifacts. Passing them is not a
+# Scope: these fixtures validate named artifacts only. Passing them is not a
 # PDF/UA, WCAG, accessibility, or ATS conformance claim for arbitrary user
 # documents.
 #
@@ -39,7 +39,8 @@
 # notice when unavailable, and the closing summary lists exactly which gates
 # did not run.
 #
-# Regenerate extraction baselines intentionally with:  ./run.sh --update
+# Regenerate the extraction and structure-text baselines intentionally with:
+#   ./run.sh --update
 #
 # Usage:
 #   ./run.sh                    every fixture group — the full suite (CI adds --jobs N)
@@ -57,8 +58,8 @@
 # veraPDF verdict describes the same output the structural checks assert on.
 # check_untagged and check_visual_equivalence are claims about the *pair*, so a
 # selection that could separate the members would let a run assert less than it
-# appears to. Twelve groups are backed by 37 .tex files for that reason, which
-# is also why tests/lint/run-fixture-filter.sh cannot hold this suite to the
+# appears to. `--list' prints the groups. Several files back one group, which
+# is why tests/lint/run-fixture-filter.sh cannot hold this suite to the
 # name-per-file universe check it applies to the other four.
 set -uo pipefail
 
@@ -81,16 +82,6 @@ root="$(cd "$here/../.." && pwd)"
 assertions_load "$here/assertions.txt" "$here" section-roles lists sections \
   heading-title identity-title title-line running-title running-label \
   inline-join separator || exit 2
-
-work="${TMPDIR:-/tmp}/careerdossier-tagging-$$"
-trap 'rm -rf "$work"' EXIT
-mkdir -p "$work"
-
-# veraPDF reports are evidence and are retained as CI artifacts, never
-# committed. Default inside the repository so `make tagging` leaves them where
-# the workflow can upload them; .gitignore excludes the directory.
-reports="${CDOSSIER_TAGGING_REPORTS:-$here/reports}"
-mkdir -p "$reports"
 
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 # The BibLaTeX feasibility fixture reuses the committed bibliography fixture's
@@ -161,6 +152,7 @@ groups=(
   cv-subsection
   cv-publication-numbering
   resume-displaydoctitle-off
+  cv-skipped-level
   statement-context-only
   statement-application-id-only
   biblatex-ua2
@@ -190,6 +182,16 @@ if [ "$list_only" -eq 1 ] || [ "$list_units_only" -eq 1 ]; then
   printf '%s\n' "${selected[@]}"
   exit 0
 fi
+
+work="${TMPDIR:-/tmp}/careerdossier-tagging-$$"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work"
+
+# veraPDF reports are evidence and are retained as CI artifacts, never
+# committed. Default inside the repository so `make tagging` leaves them where
+# the workflow can upload them; .gitignore excludes the directory.
+reports="${CDOSSIER_TAGGING_REPORTS:-$here/reports}"
+mkdir -p "$reports"
 
 group_selected() {
   local group
@@ -236,17 +238,13 @@ fi
 # veraPDF is the one gate here that runs on a JVM, and the JVM does not read
 # $TMPDIR: on Darwin it asks confstr(_CS_DARWIN_USER_TEMP_DIR) for the per-user
 # temp directory directly. Under a restricted sandbox that directory is denied,
-# and veraPDF dies in its own static initialiser before validating anything:
+# and veraPDF dies in its own static initializer before validating anything:
 #
 #   Caused by: java.nio.file.FileSystemException:
 #     /var/folders/…/T/7478532095515290837: Operation not permitted
 #
-# Every `verapdf` call below then fails, and the runner reports each fixture as
-# `failed veraPDF UA-2 validation` — eleven validation verdicts from a validator
-# that never started, which is this repository's characteristic failure wearing
-# its other face: not a hollow pass but a hollow failure. Point the JVM at the
-# temp directory the rest of this suite already uses ($work is under it), so the
-# verdicts come from a validator that ran.
+# Every UA-2 check below then fails with no verdict. Point the JVM at the temp
+# directory the rest of this suite already uses ($work is under it).
 #
 # Appended rather than assigned, so a caller's own _JAVA_OPTIONS survives; the
 # JVM applies the last occurrence of a repeated -D. It splits the variable on
@@ -272,7 +270,7 @@ have_mutool=0
 if command -v mutool >/dev/null 2>&1; then
   have_mutool=1
 else
-  skipped+=("MuPDF extraction (mutool not installed)")
+  skipped+=("MuPDF extraction, the page-two artifact count, and the bare-artifact guards on contact labels and link decoration (mutool not installed)")
 fi
 
 # PDFKit is the consumer path behind Preview, Quick Look, Spotlight, Safari, and
@@ -482,9 +480,6 @@ check_structure() {
     grep -qa '/S /itembody' "$pdf" || record_failure "$base has no semantic list-item body"
   fi
 
-  grep -qa '/Artifact BMC' "$pdf" \
-    || record_failure "$base running header/folio are not artifacts"
-
   check_heading_hierarchy "$base" "$pdf"
   check_section_divisions "$base" "$pdf"
   check_identity_title "$base" "$pdf"
@@ -684,6 +679,25 @@ check_two_page_no_furniture() { # <base> <running-header line>
   forbid_text "$page_two" "$header" "$base page two carries a running header"
 }
 
+# count_text_artifacts <pdf> <page>
+#
+# Prints the number of bare `/Artifact BMC' blocks on the page that contain a
+# text object. A tagged page also holds empty ones, which are not counted.
+# Prints nothing and returns 2 when mutool could not read the page: 0 is a
+# passing count for some callers, so it must never stand for a failed read.
+count_text_artifacts() {
+  local stream
+  stream="$work/$(basename "$1" .pdf)-page$2.stream"
+  mutool show "$1" "pages/$2/Contents" >"$stream" 2>/dev/null || return 2
+  [ -s "$stream" ] || return 2
+  awk '
+    /^\/Artifact BMC$/ { in_artifact = 1; next }
+    in_artifact && /^BT$/ { count++; in_artifact = 0; next }
+    in_artifact && /^EMC$/ { in_artifact = 0 }
+    END { print count + 0 }
+  ' "$stream" || return 2
+}
+
 check_page_two_artifact_stream() { # <base> [<expected text artifacts>]
   local base="$1"
   local expected="${2:-2}"
@@ -691,20 +705,12 @@ check_page_two_artifact_stream() { # <base> [<expected text artifacts>]
 
   [ "$have_mutool" -eq 1 ] || return
 
-  # A tagged page contains empty artifact wrappers even when its page style has
-  # no visible furniture. Count only Artifact BMC blocks that contain a text
-  # object before their closing EMC. Under `medium=print' a page two must have
-  # exactly two such blocks, one running header and one folio, which is the
-  # default count; under `screen' it must have none (#327).
-  text_artifacts="$(
-    mutool show "$work/$base.pdf" pages/2/Contents \
-      | awk '
-          /^\/Artifact BMC$/ { in_artifact = 1; next }
-          in_artifact && /^BT$/ { count++; in_artifact = 0; next }
-          in_artifact && /^EMC$/ { in_artifact = 0 }
-          END { print count + 0 }
-        '
-  )"
+  # `medium=print' puts two on page two, the running header and the folio;
+  # `screen' puts none.
+  if ! text_artifacts="$(count_text_artifacts "$work/$base.pdf" 2)"; then
+    record_failure "$base page two's content stream could not be read"
+    return
+  fi
 
   if [ "$expected" -eq 2 ]; then
     [ "$text_artifacts" -eq 2 ] \
@@ -717,7 +723,7 @@ check_page_two_artifact_stream() { # <base> [<expected text artifacts>]
   fi
 }
 
-# Tagged + labelled contact line (#125).
+# Tagged + labeled contact line (#125).
 #
 # The contract in careerdossier-components.sty is that a contact label and an
 # unlinked contact value are meaningful content that must reach the structure
@@ -761,18 +767,12 @@ check_contact_label_tagging() {
     "$base has a stray separator at a contact-line edge"
 
   if [ "$have_mutool" -eq 1 ]; then
-    text_artifacts="$(
-      mutool show "$pdf" pages/1/Contents \
-        | awk '
-            /^\/Artifact BMC$/ { in_artifact = 1; next }
-            in_artifact && /^BT$/ { count++; in_artifact = 0; next }
-            in_artifact && /^EMC$/ { in_artifact = 0 }
-            END { print count + 0 }
-          '
-    )"
-    [ "$text_artifacts" -eq 0 ] \
-      || record_failure \
+    if ! text_artifacts="$(count_text_artifacts "$pdf" 1)"; then
+      record_failure "$base page one's content stream could not be read"
+    elif [ "$text_artifacts" -ne 0 ]; then
+      record_failure \
         "$base marks $text_artifacts text run(s) as bare artifacts; contact labels and unlinked values must be content"
+    fi
   fi
 
   # Record the roles this fixture actually produced, so the claim above is
@@ -826,16 +826,9 @@ check_link_decoration_tagging() {
   fi
 
   if [ "$have_mutool" -eq 1 ]; then
-    text_artifacts="$(
-      mutool show "$pdf" pages/1/Contents \
-        | awk '
-            /^\/Artifact BMC$/ { in_artifact = 1; next }
-            in_artifact && /^BT$/ { count++; in_artifact = 0; next }
-            in_artifact && /^EMC$/ { in_artifact = 0 }
-            END { print count + 0 }
-          '
-    )"
-    if [ "$text_artifacts" -eq 0 ]; then
+    if ! text_artifacts="$(count_text_artifacts "$pdf" 1)"; then
+      record_failure "$base page one's content stream could not be read"
+    elif [ "$text_artifacts" -eq 0 ]; then
       echo "  VERIFIED: no text run is a bare artifact (issue #161 hazard)"
     else
       record_failure \
@@ -968,27 +961,17 @@ check_structure_text_inline_joins() {
 
 # No layout artifact inside one structure element's content (#759).
 #
-# In the #274 VoiceOver pass, the statement's application line was the one
-# place a ` | ' marked /Artifact<</Type /Layout>> was announced, as "vertical
-# line". It was also the one place a single `text' element owned the content on
-# both sides of it; on the contact line every separator falls between two
-# elements and none was announced. veraPDF, the extraction matrix, and
-# check_structure_text above all passed both lines alike:
-# each reads marked content, and none asks which element owns the content
-# around an artifact. artifact-straddle.pl asks exactly that and prints one
-# line per text-bearing layout artifact whose neighbouring runs on both sides
-# belong to one element.
+# A screen reader can announce a layout artifact that sits inside one element's
+# content. veraPDF, the extraction matrix, and check_structure_text do not see
+# it: each reads marked content, and none asks which element owns the content
+# around an artifact. artifact-straddle.pl prints one line per text-bearing
+# layout artifact whose nearest runs on both sides belong to one element; its
+# header says what is known about when one is announced.
 #
 # A property check with no reference value: the expected output is empty.
 #
-# It runs for the five profiles and for the three entrymeta groups. In those
-# groups it flagged every entry heading with a join, because one `text'
-# element held the whole heading line. On 2026-11-20 the maintainer listened
-# to those PDFs with VoiceOver (#767): it announced "vertical line" at every
-# `inline' separator, and said nothing at any `leader' fill, though both sat
-# inside one element alike. So the structure this check rejects is not always
-# heard; it is what made the separator heard. Each heading cell is now its own
-# element under every `entrymeta' value, and the check holds for all three.
+# It runs for the five profiles, the three entrymeta groups, and the two
+# statement-*-only groups.
 check_artifact_straddle() {
   local base="$1"
   local pdf="$work/$base.pdf"
@@ -1056,8 +1039,17 @@ check_extraction() {
   fi
 }
 
+# An absence read out of the catalog holds only when the catalog is in plain
+# text: in a compressed object stream every such grep finds nothing.
+require_catalog() { # <pdf>
+  grep -Eqa '/Type */Catalog' "$1" && return 0
+  record_failure "$(basename "$1") has no readable catalog, so what is absent from it cannot be checked"
+  return 1
+}
+
 check_untagged() {
   local base="$1"
+  require_catalog "$work/$base-untagged.pdf" || return
   if grep -qa StructTreeRoot "$work/$base-untagged.pdf"; then
     record_failure "$base-untagged unexpectedly contains a structure tree"
   fi
@@ -1090,21 +1082,23 @@ check_display_doc_title() {
 # the document itself writes, and an ordinary \hypersetup in the preamble
 # overrides it. Nothing else in the suite would notice if that ordering were
 # lost.
-#
-# The /Title assertion is not decoration. This fixture asserts an absence, and an
-# absence is also what a compressed catalog would produce; requiring the derived
-# title in the same file keeps the check from passing vacuously.
 check_display_doc_title_override() {
   local base="$1"
   local pdf="$work/$base.pdf"
 
+  require_catalog "$pdf" || return
   if grep -Fqa '/DisplayDocTitle' "$pdf"; then
     record_failure "$base kept /DisplayDocTitle despite pdfdisplaydoctitle=false"
   fi
-  if [ -z "$(pdfinfo "$pdf" | awk -F': +' '/^Title:/ { print $2 }')" ]; then
-    record_failure \
-      "$base has no derived /Title, so its /DisplayDocTitle check is vacuous"
-  fi
+}
+
+# extract_word_boxes <pdf> <output>
+#
+# Writes one line per rendered word. Returns 1 when the extraction failed or
+# found no word: two empty lists would compare equal.
+extract_word_boxes() {
+  pdftotext -bbox "$1" "$2.html" 2>/dev/null || return 1
+  grep '<word ' "$2.html" >"$2"
 }
 
 check_visual_equivalence() {
@@ -1124,8 +1118,11 @@ check_visual_equivalence() {
   # tolerance. Numeric comparison is required: rounding or truncating decimal
   # strings can turn sub-tenth-point noise across a boundary into a false
   # one-tenth-point failure.
-  pdftotext -bbox "$work/$base.pdf" - | grep '<word ' >"$tagged"
-  pdftotext -bbox "$work/$base-untagged.pdf" - | grep '<word ' >"$plain"
+  if ! extract_word_boxes "$work/$base.pdf" "$tagged" \
+      || ! extract_word_boxes "$work/$base-untagged.pdf" "$plain"; then
+    record_failure "$base word geometry could not be extracted, so it was not compared"
+    return
+  fi
   if ! perl - "$plain" "$tagged" >"$work/$base-layout.diff" <<'PERL'
 use strict;
 use warnings;
@@ -1183,10 +1180,29 @@ PERL
   fi
 }
 
+# ua2_verdict <pdf> <report>
+#
+# Returns 0 when veraPDF calls the PDF compliant, 1 when it calls it
+# non-compliant, and 2 when it gave no verdict. The exit status and the
+# report's isCompliant must agree: veraPDF documents 0 as "conforms", 1 as "at
+# least one file failed", and a higher status as an error, and asks a script
+# to read the report too (docs.verapdf.org/cli/validation, "Exit codes").
+# `-f ua2' pins the profile, so a PDF that does not declare UA-2 fails.
+ua2_verdict() {
+  local rc
+  verapdf -f ua2 --format xml "$1" >"$2" 2>"$2.stderr"
+  rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '<validationReport .*isCompliant="true"' "$2" \
+      && ! grep -q '<validationReport .*isCompliant="false"' "$2"; then
+    return 0
+  fi
+  [ "$rc" -eq 1 ] && grep -q '<validationReport .*isCompliant="false"' "$2" \
+    && return 1
+  return 2
+}
+
 # veraPDF against the UA-2 variant. The XML report is retained as evidence; the
-# console line states the verdict. `-f ua2` pins the flavour rather than letting
-# veraPDF infer one from metadata, so a fixture that silently stopped declaring
-# ua-2 fails here instead of being validated against something weaker.
+# console line states the verdict.
 validate_ua2() {
   # Declared separately: `local` expands every argument before any of its
   # assignments take effect, so `job="$base-ua2" report="...$job..."` would
@@ -1195,12 +1211,19 @@ validate_ua2() {
   local job="$base-ua2"
   local report="$reports/$job.xml"
 
-  if ! verapdf -f ua2 --format xml "$work/$job.pdf" >"$report" 2>"$report.stderr"; then
-    record_failure "$base-ua2 failed veraPDF UA-2 validation (report: $report)"
-    verapdf -f ua2 --format text -v "$work/$job.pdf" 2>/dev/null | sed 's/^/    /'
-    return 1
-  fi
-  echo "  veraPDF UA-2 PASS (report: $(basename "$report"))"
+  ua2_verdict "$work/$job.pdf" "$report"
+  case "$?" in
+    0) echo "  veraPDF UA-2 PASS (report: $(basename "$report"))" ;;
+    1)
+      record_failure "$base-ua2 failed veraPDF UA-2 validation (report: $report)"
+      verapdf -f ua2 --format text -v "$work/$job.pdf" 2>/dev/null | sed 's/^/    /'
+      return 1
+      ;;
+    *)
+      record_failure "$base-ua2 got no verdict from veraPDF (see $report.stderr)"
+      return 1
+      ;;
+  esac
 }
 
 # Tagged BibLaTeX, recorded separately and deliberately non-blocking.
@@ -1208,7 +1231,7 @@ validate_ua2() {
 # Tagging support inside BibLaTeX and Biber is upstream work. #77 scopes
 # this fixture to recording current behavior: a failure here is reported and
 # retained, but only fails the suite if CareerDossierTeX's own code caused it,
-# which is a judgement the maintainer makes from the retained report.
+# which is a judgment the maintainer makes from the retained report.
 check_biblatex_feasibility() {
   local job=biblatex-ua2
 
@@ -1221,14 +1244,16 @@ check_biblatex_feasibility() {
   fi
 
   if [ "$have_verapdf" -eq 1 ]; then
-    if verapdf -f ua2 --format xml "$work/$job.pdf" \
-        >"$reports/$job.xml" 2>"$reports/$job.xml.stderr"; then
-      echo "  RECORDED: veraPDF UA-2 PASS (report: $job.xml)"
-    else
-      echo "  RECORDED: veraPDF UA-2 FAIL (report: $job.xml)"
-      echo "  Not a release blocker unless the cause is CareerDossierTeX's own"
-      echo "  code. Review the report before claiming tagged BibLaTeX support."
-    fi
+    ua2_verdict "$work/$job.pdf" "$reports/$job.xml"
+    case "$?" in
+      0) echo "  RECORDED: veraPDF UA-2 PASS (report: $job.xml)" ;;
+      1)
+        echo "  RECORDED: veraPDF UA-2 FAIL (report: $job.xml)"
+        echo "  Not a release blocker unless the cause is CareerDossierTeX's own"
+        echo "  code. Review the report before claiming tagged BibLaTeX support."
+        ;;
+      *) echo "  RECORDED: veraPDF gave no UA-2 verdict (see $job.xml.stderr)" ;;
+    esac
   else
     echo "  RECORDED: built successfully; veraPDF unavailable to validate it."
   fi
@@ -1241,19 +1266,16 @@ check_biblatex_feasibility() {
 }
 
 # --------------------------------------------------------------------------
-# The twelve units (#390).
+# The units (#390), one per group that `--list' prints.
 #
 # Each is a function that prints everything the serial runner printed for its
 # group and reports its verdict through its return status alone, because a
 # worker is a subshell and an assignment inside one dies with it.
 #
 # `local fail` shadows the global in every one of them, and that is what makes
-# this tractable rather than a rewrite: `record_failure` is called from 40 sites
-# across sixteen check_* helpers, and bash's dynamic scoping means its `fail=1`
-# lands on the nearest `fail` up the call stack — the unit's local. Measured on
-# bash 5.3 and on the macOS /bin/bash 3.2 this suite must run under. Not one of
-# those 40 sites changes, so not one of them can be missed; a missed site would
-# report a clean group, which is the failure this whole arrangement is against.
+# a `record_failure` in any check_* helper count: bash's dynamic scoping puts its
+# `fail=1` on the nearest `fail` up the call stack, the unit's local. A unit
+# without its own `local fail` would report a clean group under fan-out.
 
 tagging_profile() {
   local base="$1"
@@ -1291,7 +1313,7 @@ tagging_profile() {
   return "$fail"
 }
 
-# The labelled contact line is a one-page header fixture, so it deliberately
+# The labeled contact line is a one-page header fixture, so it deliberately
 # sits outside the five-document loop above: that loop asserts two-page
 # continuation furniture, which this fixture must not have. It still runs as
 # part of the ordinary suite rather than as a separate manual step.
@@ -1533,6 +1555,31 @@ fi
 return "$fail"
 }
 
+# The negative control for check_heading_hierarchy and ua2_verdict: both must
+# reject this fixture. The hierarchy check runs in a command substitution, so
+# the failure it records stays there and is read from its output.
+tagging_cv_skipped_level() {
+local fail=0
+local base=cv-skipped-level
+local reported
+echo "== $base =="
+if compile_fixture "$base.tex" "$base"; then
+  reported="$(check_heading_hierarchy "$base" "$work/$base.pdf")"
+  require_text "$reported" 'a skipped level' \
+    "$base has an /H3 and no /H2, and check_heading_hierarchy did not report it"
+
+  if [ "$have_verapdf" -eq 1 ]; then
+    ua2_verdict "$work/$base.pdf" "$reports/$base.xml"
+    case "$?" in
+      1) echo "  VERIFIED: an undeclared PDF is rejected as UA-2 (report: $base.xml)" ;;
+      0) record_failure "$base does not declare UA-2, and ua2_verdict accepted it" ;;
+      *) record_failure "$base got no verdict from veraPDF (see $reports/$base.xml.stderr)" ;;
+    esac
+  fi
+fi
+return "$fail"
+}
+
 # The statement's application line with one of its two parts (#759).
 #
 # The statement profile sets both the context and the application ID, so it
@@ -1545,7 +1592,7 @@ return "$fail"
 #
 #   * it compiles with no tagpdf diagnostic (compile_fixture), which is what
 #     caught the first draft of the fix nesting P inside P;
-#   * the part reaches the structure tree as one `text' run of exactly that
+#   * the part reaches the structure tree as one `text-block' run of exactly that
 #     text, and the absent part reaches it nowhere;
 #   * no `|' reaches the structure tree as content, and no `|' sits at a line
 #     edge of the extracted page, so a missing part leaves no stray separator
@@ -1646,6 +1693,7 @@ unit_for_group() {
     cv-subsection)              printf 'tagging_cv_subsection' ;;
     cv-publication-numbering)   printf 'tagging_cv_publication_numbering' ;;
     resume-displaydoctitle-off) printf 'tagging_resume_displaydoctitle_off' ;;
+    cv-skipped-level)           printf 'tagging_cv_skipped_level' ;;
     statement-context-only)     printf 'tagging_statement_application_part %s %s' "$1" context ;;
     statement-application-id-only)
                                 printf 'tagging_statement_application_part %s %s' "$1" application-id ;;
@@ -1731,7 +1779,7 @@ fi
 
 # Every group the filter selected was gated out, so not one assertion was made.
 # "All passed" would be true and useless -- it is the same sentence a run that
-# checked twelve groups prints. This is the pattern-matched-nothing failure in
+# checked every group prints. This is the pattern-matched-nothing failure in
 # another costume, so it fails the same way. Unreachable without a filter, so
 # `make check` and the CI job are unaffected.
 if [ "${#gated_out[@]}" -gt 0 ] && [ "${#gated_out[@]}" -eq "${#selected[@]}" ]; then

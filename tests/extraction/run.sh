@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# run.sh — CareerDossierTeX extraction fixture runner (Phase 1)
+# run.sh — CareerDossierTeX extraction fixture runner
 #
-# Compiles each *.tex fixture in this directory with LuaLaTeX and gates it on
-# three checks:
+# Compiles each *.tex fixture in this directory with LuaLaTeX and gates it on:
 #
 #   1. Poppler (pdftotext) extraction vs. the committed *.expected.txt baseline.
-#      Proves the visible text, its Unicode mapping, and its reading order agree.
-#   2. No /ActualText in the PDF (#72). Poppler recovers interword spaces
-#      from glyph geometry, so check 1 alone cannot see per-word /ActualText
-#      spans — but PDFKit-class consumers concatenate them and merge words. This
-#      check is the portable guard and runs everywhere, including Linux CI.
-#   3. Apple PDFKit extraction vs. the committed *.pdfkit.txt baseline. The real
-#      end-to-end consumer path behind Preview, Quick Look, Spotlight, Safari,
-#      and macOS copy/paste. macOS only; skipped with a notice elsewhere.
+#   2. No /ActualText in the PDF (#72). PDFKit-class consumers concatenate
+#      per-word /ActualText spans and merge words; Poppler recovers the spaces
+#      from glyph geometry, so check 1 cannot see it.
+#   3. Apple PDFKit extraction vs. the committed *.pdfkit.txt baseline: the path
+#      behind Preview, Quick Look, Spotlight, Safari, and macOS copy/paste.
+#      macOS only; elsewhere the baseline must still exist and pass check 4.
+#   4. No U+FFFD or Private Use Area code point in the extracted text or in a
+#      committed baseline.
+#   5. No log warning outside tests/lib/log-allow.sh.
+#   6. The assertions assertions.txt names for the fixture.
 #
-# Checks 2 and 3 overlap deliberately: 2 catches the known root cause anywhere,
-# 3 catches a merge arriving by some other route, on the platform that can see
-# it. PDFKit and Poppler impose different line structure on multi-column layout,
-# so each keeps its own baseline rather than sharing one.
+# and, after the fixtures, on
 #
-# It also scans the LuaLaTeX log for warnings, treating a small, explicit
-# allowlist of known-benign messages as acceptable and failing on anything else.
+#   7. The print and screen halves of the link-decoration pair extracting alike.
+#
+# PDFKit and Poppler impose different line structure on multi-column layout, so
+# each keeps its own baseline.
 #
 # Requirements: lualatex, pdftotext (poppler). PDFKit check additionally needs
 # macOS + osascript. Run from anywhere.
@@ -57,14 +57,16 @@ mkdir -p "$out" || exit 1
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/log-allow.sh
+. "$root/tests/lib/log-allow.sh"
 
 # Which fixture gets which assertion beyond its baselines: assertions.txt,
 # read once here (#781). A table that names a fixture no longer on disk stops
 # the run before any build, so a renamed fixture cannot quietly lose them.
 # shellcheck source=tests/lib/assertions.sh
 . "$root/tests/lib/assertions.sh"
-assertions_load "$here/assertions.txt" "$here" contact-wrap pdf-title \
-  pdf-title-note pdf-author || exit 2
+assertions_load "$here/assertions.txt" "$here" contact-wrap contact-item \
+  pdf-title pdf-title-note pdf-author || exit 2
 
 # Fixture selection (#359). The pattern is a shell glob matched anywhere
 # in the basename, so `resume` behaves as a substring search and `statement-*`
@@ -140,11 +142,6 @@ fi
 . "$root/tests/lib/fanout.sh"
 fanout_warm_fonts "$root/build/glyph-guard/extraction" || exit 1
 
-# Build uncompressed so /ActualText is greppable in the PDF without needing
-# qpdf, mutool, or a Python zlib helper that CI images may not carry. LuaHBTeX
-# exposes both compression controls directly; changing them does not affect
-# rendered or extracted text.
-
 # PDFKit is macOS-only. Probe once rather than per fixture.
 pdfkit=0
 if [ "$(uname -s)" = "Darwin" ] && command -v osascript > /dev/null 2>&1; then
@@ -163,33 +160,17 @@ compare_to_baseline() { # <baseline> <observed text> <slot>
   runner_compare "$1" "$3.got" "$3.diff"
 }
 
-# Well-formedness of the extracted text, independent of any baseline (issue
-# #514). `ARCHITECTURE.md`, "What ATS-friendly means", requires the
-# extracted text to carry the intended Unicode characters, and names the
-# replacement character and Private Use Area code points among the things it
-# must not contain instead.
+# Well-formedness of the extracted text. ARCHITECTURE.md, "What "ATS-friendly"
+# means, and the layout rules that follow", forbids the replacement character and
+# Private Use Area code points.
 #
-# This is deliberately not a baseline comparison, because a baseline cannot
-# make this claim. The comparisons above assert that the text equals a
-# committed file; regenerate that file over a defect and every later run goes
-# green on the defect. So the property is asserted twice below — once against
-# the text this run produced, and once against the committed baseline itself,
-# which is the half that catches a blessed regression.
-#
-# Nor is it covered by the log triage further down. That greps `Missing
-# character`, which is a *font coverage* warning, and coverage and mapping come
-# apart: a font that has the glyph but carries a wrong or absent ToUnicode
-# entry renders a correct page, warns about nothing, and still extracts as
-# U+FFFD or as a PUA code point. The Inter 4.1 regression cited in
-# "Current external references" is exactly that shape.
+# A baseline comparison cannot make this claim: regenerate the file over a
+# defect and every later run goes green on it. So the committed baselines are
+# scanned too. Nor does the log scan cover it: a font that has the glyph but a
+# wrong or absent ToUnicode entry for it warns about nothing.
 #
 # Returns 0 clean, 1 not clean — the caller's polarity, not the predicate's.
-#
-# Clean scans are counted rather than announced one by one, and the count is
-# reported per fixture below. Announcing nothing would be wrong here in a way
-# it is not for the other checks: a scan that silently never happened looks
-# exactly like four scans that passed, and this suite's characteristic failure
-# is a run that reports green without having done the work.
+# Scans are counted, because a scan that never ran looks like one that passed.
 wf_scans=0
 wf_bad=0
 check_wellformed() { # <what> <text>
@@ -205,8 +186,8 @@ check_wellformed() { # <what> <text>
       echo "    replacement (U+FFFD) or Private Use Area (U+E000-U+F8FF) code"
       echo "    points. A page that renders correctly can still extract this"
       echo "    way through a wrong or absent ToUnicode entry, which is why no"
-      echo "    log warning accompanies it. See ARCHITECTURE.md"
-      echo "    \"What ATS-friendly means\" and issue #514."
+      echo "    log warning accompanies it. See ARCHITECTURE.md, \"What"
+      echo "    \"ATS-friendly\" means, and the layout rules that follow\"."
       return 1
       ;;
     *)
@@ -218,11 +199,6 @@ check_wellformed() { # <what> <text>
   esac
 }
 
-# Log lines that are allowed to appear. Keep this list short and justified.
-#  - clig/hlig "not available": TeX Gyre Heros has no contextual/historic
-#    ligature tables to disable; the common-ligature suppression still applies.
-allow='not available for font|Ligatures=CommonOff|ContextualOff, DiscretionaryOff|rerun|Reading font info|geometry|hyperref'
-
 for tex in "${fixtures[@]}"; do
   base="${tex%.tex}"; exp="$base.expected.txt"; kexp="$base.pdfkit.txt"
   echo "== $tex =="
@@ -231,6 +207,7 @@ for tex in "${fixtures[@]}"; do
     echo "  MISSING baseline $exp (run with --update to create)"; fail=1; continue
   fi
 
+  # Uncompressed, so /ActualText is greppable without qpdf or mutool.
   lua_input="\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 \\input{$tex}"
   # The second pass resolves end-of-document labels such as the
   # academic-letter total-page footer.
@@ -253,6 +230,14 @@ for tex in "${fixtures[@]}"; do
   # A regeneration that would bless malformed text says so on the run that
   # performs it, rather than on some later run against the blessed file.
   check_wellformed "poppler, this run" "$got" || fail=1
+  if [ "$pdfkit" -eq 1 ]; then
+    if ! kgot="$(osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
+                 | runner_normalize)"; then
+      echo "  PDFKIT FAILED on $out/$base.pdf: nothing was compared or written"
+      fail=1; continue
+    fi
+    check_wellformed "pdfkit, this run" "$kgot" || fail=1
+  fi
 
   if assertions_has "$base" contact-wrap; then
     contact_text="$(text_extract "$out/$base.pdf" -layout | runner_normalize)"
@@ -265,6 +250,10 @@ for tex in "${fixtures[@]}"; do
       echo "  wrapped contact lines have no orphan separators"
     fi
     contact_item_fail=0
+    contact_items="$(assertions_get "$base" contact-item)" || {
+      echo "  NO contact-item ENTRY for $base in assertions.txt"
+      fail=1; contact_item_fail=1
+    }
     while IFS= read -r item; do
       text_contains "$contact_text" "$item"; state=$?
       if [ "$state" -eq 1 ]; then
@@ -272,15 +261,8 @@ for tex in "${fixtures[@]}"; do
       elif [ "$state" -ne 0 ]; then
         echo "  UNCHECKABLE CONTACT ITEM: $item"; fail=1; contact_item_fail=1
       fi
-    done <<'EOF'
-alexandria.montgomery.fitzgerald@a-very-long-department.example.org
-+1 416 555 0142
-Greater Toronto Regional Office, Ontario, Canada
-example.org/alexandria-montgomery-fitzgerald/portfolio
-linkedin.com/in/alexandria-montgomery-fitzgerald
-github.com/alexandria-montgomery-fitzgerald
-scholar.google.com/citations?user=AlexandriaMontgomery
-ORCID: 0000-0002-1825-0097
+    done <<EOF
+$contact_items
 EOF
     if [ "$contact_item_fail" -eq 0 ]; then
       echo "  every contact item remains on one visual line"
@@ -309,8 +291,7 @@ EOF
   if [ "$update" -eq 1 ]; then
     printf '%s\n' "$got" > "$exp"; echo "  baseline updated: $exp"
     if [ "$pdfkit" -eq 1 ]; then
-      osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-        | runner_normalize > "$kexp"
+      printf '%s\n' "$kgot" > "$kexp"
       echo "  baseline updated: $kexp"
     fi
     continue
@@ -323,6 +304,8 @@ EOF
   check_wellformed "baseline $exp" "$(cat "$exp")" || fail=1
   if [ -f "$kexp" ]; then
     check_wellformed "baseline $kexp" "$(cat "$kexp")" || fail=1
+  else
+    echo "  MISSING baseline $kexp (run with --update on macOS to create)"; fail=1
   fi
 
   compare_to_baseline "$exp" "$got" "$out/$base"
@@ -348,29 +331,22 @@ EOF
     echo "  no /ActualText spans"
   fi
 
-  if [ "$pdfkit" -eq 1 ]; then
-    if [ ! -f "$kexp" ]; then
-      echo "  MISSING baseline $kexp (run with --update on macOS to create)"; fail=1
-    else
-      kgot="$(osascript -l JavaScript "$here/pdfkit-extract.js" "$out/$base.pdf" \
-              | runner_normalize)"
-      check_wellformed "pdfkit, this run" "$kgot" || fail=1
-      compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"
-      case "$?" in
-        0) echo "  extraction OK (pdfkit)" ;;
-        1)
-          echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
-          fail=1
-          ;;
-        *) echo "  UNCOMPARABLE: $kexp is empty, so nothing was compared"; fail=1 ;;
-      esac
-    fi
+  if [ "$pdfkit" -eq 1 ] && [ -f "$kexp" ]; then
+    compare_to_baseline "$kexp" "$kgot" "$out/$base.pdfkit"
+    case "$?" in
+      0) echo "  extraction OK (pdfkit)" ;;
+      1)
+        echo "  PDFKIT EXTRACTION MISMATCH:"; sed 's/^/    /' "$out/$base.pdfkit.diff"
+        fail=1
+        ;;
+      *) echo "  UNCOMPARABLE: $kexp is empty, so nothing was compared"; fail=1 ;;
+    esac
   fi
 
   # Warning triage: any Warning, Missing character, substitution, or Overfull
   # box not on the allowlist fails, as in tests/smoke/run.sh and
   # tests/bibliography/run.sh.
-  unexpected="$(runner_log_scan "$out/$base.log" "$allow")"
+  unexpected="$(runner_log_scan "$out/$base.log" "$LOG_ALLOW")"
   case "$?" in
     1) echo "  log clean (allowlisted warnings only)" ;;
     0)
@@ -432,11 +408,7 @@ for extractor in expected pdfkit; do
   a="$here/resume-link-decoration-print.$extractor.txt"
   b="$here/resume-link-decoration-screen.$extractor.txt"
   if [ ! -f "$a" ] || [ ! -f "$b" ]; then
-    if [ "$extractor" = "pdfkit" ] && [ "$pdfkit" -eq 0 ]; then
-      echo "  skipped ($extractor baselines are macOS-only)"
-    else
-      echo "  MISSING one of the $extractor baselines for the medium pair"; fail=1
-    fi
+    echo "  MISSING one of the $extractor baselines for the medium pair"; fail=1
     continue
   fi
   runner_compare "$a" "$b" "$out/medium-pair.$extractor.diff"

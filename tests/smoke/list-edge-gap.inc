@@ -2,8 +2,7 @@
 % list, and the two ends are independently controlled.
 %
 % The tokens are documented as the sole owners of the vertical
-% distance between a list and the content around it, and the vertical-rhythm
-% table in ARCHITECTURE.md reports their values as those distances (#176).
+% distance between a list and the content around it (#176).
 % LaTeX's `\list' adds `\partopsep' on top of `topsep' whenever the list opens
 % a new paragraph, and the `article' default is a fixed 3 pt that no CDossier
 % token owns and that does not rescale with `fontsize'. Without an explicit
@@ -83,7 +82,7 @@
   % opening edge and the second is the closing edge.
   %
   % Comments here must use TeX's comment character, not Lua's: this argument is
-  % tokenised by TeX first, which folds every newline into a space, so a Lua
+  % tokenized by TeX first, which folds every newline into a space, so a Lua
   % comment would swallow the rest.
   local function list_edge_skips(boxnumber)
     local lines = 0

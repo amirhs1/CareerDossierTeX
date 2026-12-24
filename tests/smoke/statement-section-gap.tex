@@ -7,7 +7,7 @@
 %
 % The tokens are documented as the complete gap, so this fixture measures the
 % complete gap: every explicit skip between the heading's line box and its
-% neighbours, which is the `\parskip' glue plus whatever the sectioning command
+% neighbors, which is the `\parskip' glue plus whatever the sectioning command
 % asked for. TeX's interline glue is excluded because it is not a structural
 % gap: two consecutive body lines receive it too.
 %
@@ -69,7 +69,7 @@
   % Sum the explicit vertical space in each segment between line boxes, and
   % report whether a rule node was seen anywhere in the list. Interline glue is
   % skipped: it is TeX's line spacing, not a structural gap. Comments here must
-  % use TeX's comment character, not Lua's: this argument is tokenised by TeX
+  % use TeX's comment character, not Lua's: this argument is tokenized by TeX
   % first, which folds every newline into a space, so a Lua comment would
   % swallow the remainder of the program. The segment count is tracked in a
   % variable because Lua's length operator is a TeX parameter character.

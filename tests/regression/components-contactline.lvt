@@ -109,7 +109,7 @@
   \cdossiertestContactLine
 }
 
-% Self-identifying fields stay unlabelled even with labels on: profile URLs
+% Self-identifying fields stay unlabeled even with labels on: profile URLs
 % begin with their service's domain, orcid carries its own permanent label, and
 % a location value is a place name.
 \TEST{labels-skip-self-identifying-fields}{
@@ -122,7 +122,7 @@
   \cdossiertestContactLine
 }
 
-% An absent labelled field must leave no orphan label and no stray separator:
+% An absent labeled field must leave no orphan label and no stray separator:
 % phone and website are missing, so no [Phone:] or [Website:] marker may appear
 % anywhere, and the two present fields join with a single separator.
 \TEST{absent-field-leaves-no-orphan-label}{
@@ -131,7 +131,7 @@
   \cdossiertestContactLine
 }
 
-% The key accepts false and restores the unlabelled rendering, leaving the
+% The key accepts false and restores the unlabeled rendering, leaving the
 % global state clean for anything that follows.
 \TEST{labels-can-be-disabled-again}{
   \cdossiertestClearContacts

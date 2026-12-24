@@ -1,6 +1,6 @@
-% resume-entry-edges.lvt — #204 entry and list boundary composition.
+% resume-entry-edges.lvt — entry and list boundary composition.
 %
-% Two contracts, both invisible in the token values alone.
+% Three contracts, all invisible in the token values alone.
 %
 % 1. The entry heading -> body gap is contributed with \addvspace, not \vspace.
 %    A \vspace appends a zero glue after its own skip, so \lastskip is 0 when
@@ -11,27 +11,24 @@
 %
 % 2. The entry contributes nothing when it closes. Its closing boundary is
 %    owned by whatever opens next — \CDossierRecordEntryAboveSkip between two
-%    entries, \CDossierRecordSectionAboveSkip at a section end. The retired
-%    \CDossierRecordEntryBelowSkip claimed the boundary from the other side and
-%    lost every maximum it entered.
+%    entries, \CDossierRecordSectionAboveSkip at a section end.
 %
 % 3. \CDossierRecordEntryAboveSkip is only reachable between two entries that
-%    carry no bullet list. Where an entry ends with a list, that boundary is
-%    max(\CDossierRecordListEdgeBelowSkip, \CDossierRecordEntryAboveSkip) and
-%    the list edge governs it; where an entry opens a section, it is
-%    max(\CDossierRecordSectionBelowSkip, \CDossierRecordEntryAboveSkip) and
-%    the section gap governs it. TEST 1 alone therefore reports the token's
-%    value without ever rendering it, which is exactly the unreachable-token
-%    condition #204 exists to prevent. TEST 3 supplies the missing shape
-%    -- two bodiless entries, as the resume's Education and Certificates
-%    sections are written -- so a change to the ratio moves a recorded number.
+%    carry no bullet list: where an entry ends with a list the list edge wins
+%    the maximum, and where it opens a section the section gap does. TEST 3
+%    therefore sets two bodiless entries, so a change to the ratio moves a
+%    recorded number.
 %
 % \pagetotal is the assertion: it is the height of the page so far, so the
 % difference across a boundary is the rendered gap, after the maxima have
 % resolved. Tracing the skips instead would report the claims, not the result.
+%
+% Source of the values: the ratios in #206, #420, and #167 (the entry gap),
+% times \CDossierBodyLeading (#138). The marks add TeX's own line heights.
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_mark:n #1
@@ -48,45 +45,12 @@
 \NewDocumentCommand \cdossiertestMark { m } { \cdossiertest_mark:n {#1} }
 \NewDocumentCommand \cdossiertestTokens { } { \cdossiertest_tokens: }
 
-%% The keep penalty itself, asserted rather than observed (#332).
-%%
-%% \pagetotal cannot see a penalty -- it contributes 0pt -- so every assertion
-%% above this point holds equally whether the penalty is emitted, misplaced, or
-%% absent. That is precisely how a change that altered page-break legality
-%% passed the whole regression suite.
-%%
-%% The probe reads the built vertical list itself rather than \lastpenalty. On
-%% the main vertical list the page builder may already have migrated material
-%% beyond \unpenalty's reach, and even inside a \vbox the penalty is not the
-%% item \unskip uncovers: four glue items separate it from the body's first box,
-%% so a \lastpenalty probe reports 0 whether the penalty is there or not.
-%%
-%% Consecutive glue collapses to a single `g' in the signature. The assertion is
-%% where the penalty sits relative to the heading box and the body's first box;
-%% freezing the glue count as well would make every spacing retune rewrite this
-%% baseline for no gain, and the surrounding \pagetotal tests already own the
-%% spacing.
+%% \pagetotal cannot see a penalty -- it contributes 0pt -- so the keep-penalty
+%% tests below read the built vertical list (support/vertical-list.inc). A
+%% \lastpenalty probe would report 0 either way: glue separates the penalty
+%% from the body's first box.
 \ExplSyntaxOff
 \makeatletter
-\newcommand\cdossiertestNodes[1]{%
-  \TYPE{#1 nodes = \directlua{
-    local t = {}
-    local lastglue = false
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("penalty") then
-        table.insert(t, "P" .. n.penalty) lastglue = false
-      elseif n.id == node.id("glue") then
-        if not lastglue then table.insert(t, "g") end
-        lastglue = true
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "H") lastglue = false
-      else
-        table.insert(t, node.type(n.id)) lastglue = false
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
 
 %% The consequence, counted (#332). The signature above says where the
 %% penalty sits; this says what that does to the page builder, which is the
@@ -97,26 +61,6 @@
 %% but its `% t=' lines carry exact dimensions that every spacing retune would
 %% rewrite; counting the breakpoints in a \vbox asserts the same property
 %% without freezing a single measurement.
-\newcommand\cdossiertestBreaks[1]{%
-  \TYPE{#1 legal-breakpoints = \directlua{
-    local legal = 0
-    local prev = nil
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        if prev ~= nil
-           and prev.id ~= node.id("glue")
-           and prev.id ~= node.id("penalty")
-           and prev.id ~= node.id("kern") then
-          legal = legal + 1
-        end
-      elseif n.id == node.id("penalty") then
-        if n.penalty < 10000 then legal = legal + 1 end
-      end
-      prev = n
-    end
-    tex.sprint(legal)
-  }}%
-}
 \makeatother
 
 \begin{document}

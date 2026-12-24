@@ -11,11 +11,11 @@
 % careerdossier-base.sty sets the value a class forwards; the resume is the
 % vehicle, and the layout suite's *-default-two-page fixtures render the same
 % default through all four classes. The expected values are the documented
-% behaviour of `screen', which links-decoration.lvt and components-medium.lvt
+% behavior of `screen', which links-decoration.lvt and components-medium.lvt
 % already pin for the explicit option.
 \input{regression-test}
 \documentclass{careerdossier-resume}
-\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\input{profile-name-email.inc}
 \usepackage{hyperref}
 
 \ExplSyntaxOn
@@ -68,4 +68,3 @@
 }
 
 \END
-\end{document}

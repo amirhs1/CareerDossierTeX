@@ -1,34 +1,27 @@
 #!/usr/bin/env bash
-# run.sh -- PDF metadata on the DEFAULT (untagged) build path.
+# run.sh -- the PDF metadata careerdossier-metadata derives: the catalog /Lang,
+# and /Title and /Author in the Info dictionary.
 #
-# Every other suite that sees a /Lang sees one the kernel put there:
-# all thirteen fixtures that produce one pass \DocumentMetadata{lang=en}, and
-# \DocumentMetadata is what writes the catalog entry in that case (#276). The package's
-# own contribution -- the derived `pdflang' in careerdossier-metadata -- is
-# therefore invisible to the existing suites, and so is anything that breaks it.
-# This suite exists to look at the path a user actually takes when they do not
-# opt into tagging.
+# \DocumentMetadata writes the catalog's /Lang itself, so a fixture that uses it
+# cannot show what the package contributes. The /Lang checks therefore run on
+# the default, untagged path, except where \DocumentMetadata is the subject.
 #
 # What it asserts:
 #
 #   * every class emits a catalog /Lang on the default path;
-#   * a document's own \hypersetup{pdflang=...} reaches the PDF unchanged --
-#     including the en-GB form the manual advertises;
-#   * so does a \DocumentMetadata{lang=...}, which is the other route in and the
-#     one the module cannot see through hyperref;
+#   * a document's own \hypersetup{pdflang=...} or \DocumentMetadata{lang=...}
+#     reaches the PDF unchanged;
 #   * the profile's `language' key reaches /Lang in every class, a document's
 #     own pdflang still beats it, and under \DocumentMetadata the kernel's tag
-#     stays and a disagreeing key is reported once (#288);
+#     stays and a disagreeing key is reported once;
 #   * /Lang survives careerdossier-components being loaded AFTER hyperref;
-#   * the derived /Title is the same string on the default and tagged paths;
-#   * a document's own \title and \author, passed through hyperref's
-#     pdfusetitle, win over the derived /Title and /Author on both paths (#740).
-#
-# The last one is the exception to the "default path" framing, and is here
-# because it has nowhere better to be: it is a question about the Info
-# dictionary, which is this suite's subject, and it cannot be asked from one
-# path alone. #428, where the tagged path shipped `Cover Letter -- Name'
-# against the default path's `Cover Letter – Name' from identical source.
+#   * the derived /Title is the same on the default and tagged paths, and so is
+#     a `--' the user typed in the name, in /Title and /Author;
+#   * a document's own /Title and /Author win over the derived ones on both
+#     paths, set with \hypersetup or through pdfusetitle;
+#   * a `--' in a document's own metadata is passed through, and the two paths
+#     spell it differently;
+#   * markup in a stored title or name reaches /Title and /Author as its text.
 #
 # The load-order check is the one with teeth. Without \DocumentMetadata the
 # kernel's PDF management is inactive, so hyperref writes the catalog from its
@@ -39,26 +32,25 @@
 # get that for free. careerdossier-metadata declares a \DeclareHookRule to
 # state the requirement, and this is the fixture that fails without it. /Title
 # and /Author cannot fail this way -- they go to the Info dictionary at
-# \end{document} -- which is why this suite is about /Lang specifically.
+# \end{document}.
 #
 # READING THE CATALOG. Do not reach for `strings | grep' here. On the default
 # path nothing sets compresslevel, so the catalog is inside a compressed object
 # stream and a text search of the file finds nothing whether or not /Lang is
-# present -- a false negative that reads exactly like the bug. (That is how
-# #276 came to be reported against behaviour that was in fact working: the
-# tagging fixtures set compresslevel=0 and were visible, the default-path builds
-# were not.) These fixtures therefore turn compression off explicitly, and every
-# assertion is paired with a positive control so a build that produced nothing
-# cannot pass by silence.
+# present -- a false negative that reads exactly like the bug. These fixtures
+# therefore turn compression off explicitly, and every assertion is paired with
+# a positive control so a build that produced nothing cannot pass by silence.
 #
 # Requirements: lualatex. Run from anywhere.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-work="${TMPDIR:-/tmp}/careerdossier-metadata-$$"
-trap 'rm -rf "$work"' EXIT
-mkdir -p "$work"
+work="$root/build/metadata"
+# Emptied first: a check that reads a file this run did not write would judge
+# an earlier run.
+rm -rf "$work"
+mkdir -p "$work" || exit 1
 
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 fail=0
@@ -76,24 +68,9 @@ fi
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/fixture.sh
+. "$root/tests/lib/fixture.sh"
 fanout_warm_fonts "$root/build/glyph-guard/metadata" || exit 1
-
-record_failure() {
-  echo "  FAIL: $1"
-  fail=1
-}
-
-compile_fixture() {
-  local source="$1" job="$2"
-  if ! runner_lualatex 1 "$work/$job.stdout" -output-directory="$work" \
-      -jobname="$job" "$here/$source"; then
-    # The work directory is temporary and is gone by the time anyone reads a CI
-    # log, so the transcript has to be in the log itself.
-    record_failure "$source did not compile"
-    tail -20 "$work/$job.stdout" | sed 's/^/    /'
-    return 1
-  fi
-}
 
 # Assert the catalog's /Lang, and prove the reading method works on this file.
 #
@@ -198,24 +175,34 @@ echo "== the derived /Title is the same on both build paths =="
 # package contributes (#428). /Title is the one field where the comparison is the
 # subject: both paths carry it, they disagreed, and no suite could see it.
 #
-# The two writers serialise the same string differently -- hyperref's
+# The two writers serialize the same string differently -- hyperref's
 # \pdfstringdef emits a literal PDF string with octal escapes, the kernel's PDF
 # management emits a hex string -- so a byte comparison of the two files would
-# report a difference that is only syntax. title_hex normalises both to the
+# report a difference that is only syntax. info_hex normalizes both to the
 # UTF-16BE code units they encode, which is the level at which "the same title"
 # is a meaningful claim.
+
+# The UTF-16BE code units an ASCII string encodes, as uppercase hex.
 #
-# The expected value is written out as hex rather than as text because that is
-# what the assertion compares; in readable form it is
-#
-#   Cover Letter <U+2013 EN DASH> Metadata Fixture
-#
-# and it is built here from the string, not copied out of a build, so a fixture
-# cannot pass by agreeing with whatever the package currently emits.
+# Expected values are built from the string here rather than copied out of a
+# build, so a fixture cannot pass by agreeing with whatever the package
+# currently emits. Only awk is used: iconv and xxd are not guaranteed on the
+# CI image, and every string this is applied to is ASCII by fixture design.
+ascii_utf16be_hex() {
+  printf '%s' "$1" | awk '
+    BEGIN { for (n = 32; n < 127; n++) ord[sprintf("%c", n)] = n }
+    {
+      out = ""
+      for (i = 1; i <= length($0); i++) { out = out sprintf("00%02X", ord[substr($0, i, 1)]) }
+      print out
+    }'
+}
+
+# EN DASH, the one non-ASCII character in the expected values.
+en_dash_hex=2013
+# Built from the string "Cover Letter <EN DASH> Metadata Fixture".
 expected_title_hex="\
-0043006F0076006500720020004C0065007400740065007200202013\
-0020004D00650074006100640061007400610020004600690078007400750072\
-0065"
+$(ascii_utf16be_hex 'Cover Letter ')$en_dash_hex$(ascii_utf16be_hex ' Metadata Fixture')"
 
 # Read an Info dictionary string -- /Title or /Author -- as uppercase UTF-16BE
 # hex, BOM removed.
@@ -290,22 +277,6 @@ read_info() {
   printf '%s\n' "$found" >"$work/$job.$key"
 }
 
-# The UTF-16BE code units an ASCII string encodes, as uppercase hex.
-#
-# Expected values are built from the string here rather than copied out of a
-# build, so a fixture cannot pass by agreeing with whatever the package
-# currently emits. Only awk is used: iconv and xxd are not guaranteed on the
-# CI image, and every string this is applied to is ASCII by fixture design.
-ascii_utf16be_hex() {
-  printf '%s' "$1" | awk '
-    BEGIN { for (n = 32; n < 127; n++) ord[sprintf("%c", n)] = n }
-    {
-      out = ""
-      for (i = 1; i <= length($0); i++) { out = out sprintf("00%02X", ord[substr($0, i, 1)]) }
-      print out
-    }'
-}
-
 title_default=""
 title_tagged=""
 if compile_fixture letter-title-default.tex letter-title-default; then
@@ -346,7 +317,6 @@ echo "== a user's own '--' is spelled the same on both paths =="
 # emits. `2013' is EN DASH, the spelling the manual documents and the one the
 # default path has always shipped; ascii_utf16be_hex is ASCII-only, hence the
 # splice.
-en_dash_hex=2013
 expected_ligature_title_hex="\
 $(ascii_utf16be_hex 'Cover Letter ')$en_dash_hex\
 $(ascii_utf16be_hex ' Metadata Fixture')$en_dash_hex\
@@ -356,7 +326,7 @@ $(ascii_utf16be_hex 'Metadata Fixture')$en_dash_hex$(ascii_utf16be_hex 'Twin')"
 
 # The four below are written and read only through `eval` -- in the loop that
 # follows and in the comparison after it -- so shellcheck sees neither end and
-# reports each as unused. The initialisation is load-bearing rather than
+# reports each as unused. The initialization is load-bearing rather than
 # defensive: it is what makes the `[ -n "$d" ]` test report "produced no /$key"
 # for a fixture that failed to compile, instead of tripping `set -u`.
 # shellcheck disable=SC2034
@@ -404,7 +374,7 @@ echo "== a document's own /Title and /Author survive on both paths =="
 # supplied nothing" and the derived values overwrote the user's. Nothing was
 # logged and the document compiled cleanly.
 #
-# The default half is not ceremony either. The manual promises this behaviour
+# The default half is not ceremony either. The manual promises this behavior
 # without qualifying the path, and the fix adds a second reading to a detector
 # the default path also runs through; a regression that traded one path for the
 # other would otherwise pass. It is the "unchanged, shown rather than asserted"
@@ -455,7 +425,7 @@ echo "== a document's own '--' is upstream's to spell, and the paths differ =="
 # #442 weighed accepting this, reporting it upstream, and working around it
 # here, and settled on accept-and-document. Working around it would mean
 # rewriting values the package deliberately does not touch, and would still
-# reach only the two fields it knows about. So the behaviour is documented in
+# reach only the two fields it knows about. So the behavior is documented in
 # the manual ("Overriding the derived metadata") and pinned here, which is
 # what stops "accepted" from decaying into "unnoticed".
 #
@@ -470,7 +440,7 @@ echo "== a document's own '--' is upstream's to spell, and the paths differ =="
 #
 # THIS CHECK IS SELF-RETIRING. It fails if hyperref or the LaTeX kernel ever
 # makes the two paths agree, and that failure is the notification, not a
-# regression: the manual then documents behaviour that no longer happens. The
+# regression: the manual then documents behavior that no longer happens. The
 # repair in that case is to delete this section and its two fixtures and
 # correct the manual -- never to make the package converge the values itself,
 # which is the option #442 declined.

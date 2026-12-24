@@ -5,7 +5,7 @@
 % the message is part of what makes the error actionable.
 \input{regression-test}
 \documentclass{careerdossier-cv}
-\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \NewDocumentCommand \cdossiertestSetOption { m }
@@ -44,4 +44,3 @@
 }
 
 \END
-\end{document}

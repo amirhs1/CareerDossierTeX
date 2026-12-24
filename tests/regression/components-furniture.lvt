@@ -105,7 +105,7 @@
 %% glyphs are read back in order. Interword glue and an explicit \kern,
 %% such as the \enspace around the running-head separator, each read as one
 %% space, so the separator shows with its spacing and a missing field cannot
-%% hide a stray one. Font kerns and colour whatsits are not text and are
+%% hide a stray one. Font kerns and color whatsits are not text and are
 %% dropped. Defined outside expl3 syntax, where spaces in the Lua code count.
 \newbox\cdossiertestfurniturebox
 \newcommand\cdossiertestReportFurnitureText[2]{%
@@ -195,4 +195,3 @@
 \ExplSyntaxOff
 
 \END
-\end{document}

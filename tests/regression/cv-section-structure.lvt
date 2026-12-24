@@ -1,14 +1,11 @@
-% cv-section-structure.lvt — #268 the CV section's tagged shape.
+% cv-section-structure.lvt — the CV section's tagged shape.
 %
-% The CV's \CDossierSection is a separate definition from the resume's, in a
-% separate class, so it gets its own fixture rather than being assumed to
-% follow. See resume-section-structure.lvt for what the three assertions are
-% and why both stubs are installed before \START rather than inside a \TEST.
+% See resume-section-structure.lvt for what the assertions are and why both
+% stubs are installed before \START rather than inside a \TEST.
 %
-% The publication list has no section of its own: it is placed under an
-% ordinary \CDossierSection, so the division opened here is what encloses it.
-% That is asserted by the third test, which opens a section and then a
-% publication list and shows no second division between them.
+% The publication list exists only on this class and has no section of its own:
+% the \CDossierSection it sits under opens the division that encloses it. TEST
+% 4 asserts that, by showing no second division between the two.
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{profile-name-email.inc}

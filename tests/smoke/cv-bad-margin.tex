@@ -1,0 +1,7 @@
+% cv-bad-margin.tex — smoke fixture: the CV must reject margin=wide with a
+% message naming its own class, and report it once.
+\documentclass[margin=wide]{careerdossier-cv}
+\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\begin{document}
+\MakeCDossierHeader
+\end{document}

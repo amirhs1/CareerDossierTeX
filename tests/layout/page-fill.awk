@@ -50,13 +50,14 @@
 #   overflow  the page filled until the next atom did not fit. `atom` is the
 #             size of that atom and is meaningful only here.
 #   keep      a policy rule ended the page early. In this toolkit that is
-#             `\__cdossier_components_section_need:`, the bounded section keep
-#             from #333, which emits a bare forced `\penalty -10000` (#726)
-#             — deliberately not `\newpage`, precisely so it contributes no fil.
+#             `\__cdossier_components_heading_need:N`, the subsection heading's
+#             bound, which emits a bare `\penalty -10000` and so contributes no
+#             fil. A section heading's keep forces no break: a page it ends
+#             reads as `overflow`.
 #   eject     the source ended the page: `\newpage`, `\vfill`, or the
 #             `\end{document}` flush, each of which contributes fil first. How
 #             full such a page is says nothing about page-break policy, so a
-#             fill assertion must skip it. Five committed fixtures eject, and a
+#             fill assertion must skip it. Several fixtures eject, and a
 #             naive threshold would flag every one of them for doing exactly
 #             what their source says.
 #
