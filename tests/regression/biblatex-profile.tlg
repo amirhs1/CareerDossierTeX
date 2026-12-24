@@ -71,3 +71,12 @@ TEST 12: citation-name-is-not-emphasized
 ============================================================
 citation-formatting-complete
 ============================================================
+============================================================
+TEST 13: unknown-highlight-key-is-rejected
+============================================================
+! Package careerdossier-biblatex Error: Unknown \CDossierHighlightAuthor key 'suffix'.
+For immediate help type H <return>.
+ ...                                              
+l. ...}
+The supported keys are: family, given.
+============================================================

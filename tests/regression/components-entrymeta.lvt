@@ -249,4 +249,13 @@
     {}{Berlin, DE}{}
 }
 
+% The negative case for the test above: a lone location wider than the line
+% does log an `Overfull \hbox'. \showboxdepth keeps the box's contents out of
+% the baseline.
+\TEST{leader-lone-location-wider-than-the-line-is-overfull}{
+  \showboxdepth=-1
+  \cdossiertestSetOption{entrymeta=leader}
+  \cdossiertestEntryHead{Research Engineer}{}{\hbox to 2\textwidth{}}{}
+}
+
 \END

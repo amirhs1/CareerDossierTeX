@@ -217,4 +217,9 @@
     {ORCID:\nobreakspace https://orcid.org/\textasciitilde a\_b\&c\textasciicircum d}
 }
 
+%% The negative case: the comparison reports two texts of different widths.
+\TEST{inert-width-comparison-reports-a-difference}{
+  \cdossiertestInertWidth{\kern1pt}{\kern2pt}
+}
+
 \END

@@ -82,3 +82,8 @@ LetterBodyAboveSkip=LetterBodyBelowSkip => holds
 LetterBodyAboveSkip>LetterBlockSkip => holds
 LetterBlockSkip>LetterParSkip => holds
 ============================================================
+============================================================
+TEST 2: false-relation-is-violated
+============================================================
+2pt<1pt => violated
+============================================================
