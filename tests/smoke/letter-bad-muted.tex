@@ -1,0 +1,8 @@
+% letter-bad-muted.tex — smoke fixture: the letter must reject muted=grey with a
+% message naming its own class. resume-bad-muted.tex says why the value is
+% `grey'.
+\documentclass[muted=grey]{careerdossier-letter}
+\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\begin{document}
+\MakeCDossierLetterhead
+\end{document}

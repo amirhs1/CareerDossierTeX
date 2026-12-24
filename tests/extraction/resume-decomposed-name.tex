@@ -13,17 +13,17 @@
 %   precomposed extract byte-identically, because the shaper composes the pair
 %   into a single glyph whose ToUnicode entry is the precomposed code point.
 %
-%   That is why the runner performs no Unicode normalisation and needs none.
+%   That is why the runner performs no Unicode normalization and needs none.
 %   #509 was filed expecting to add NFC comparison; the probe refuted it. If a
 %   future engine or font change breaks the composition, this baseline fails
 %   with combining marks appearing in the extracted text, which is the signal
-%   the normalisation would have hidden.
+%   the normalization would have hidden.
 %
 % What this fixture does NOT cover, deliberately
 %   A base-plus-mark pair with no precomposed form — `Z' + U+0327, say — is a
 %   different case: TeX Gyre Termes has no combining cedilla, so the mark is
 %   dropped from the page and the text layer receives U+FFFD. That is caught
-%   already: `Missing character' in the log is fatal to every runner here, so
+%   already: `Missing character' in the log fails this suite's log scan, so
 %   such a document cannot pass. It is not exercised here because a fixture may
 %   not carry a fatal log warning.
 %

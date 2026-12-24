@@ -1,21 +1,11 @@
 % theme-tokens.lvt — careerdossier-theme monochrome palette and color tokens.
 %
-% Phase 1 is monochrome. This pins the defined colors: text, rule, and link are
-% pure black, and muted is the single de-emphasis grey. The muted value (0.30)
+% This pins the defined colors: text, rule, and link are pure black, and muted
+% is the single de-emphasis gray. The muted value (0.30)
 % is chosen to keep at least 4.5:1 contrast on white, so a change to it is a
 % deliberate, reviewable event, not an accident. It also checks that the public
-% semantic color tokens exist, and -- #270 -- that each one is actually
-% *used* by a consumer, not only declared.
-%
-% `\CDossierPrimaryColor' is not tested here: it was retired in #270 for
-% reaching no consumer. The link-colour switch was retired in #727 for the same
-% reason: links take their colour from the name `cdossier-link', which the
-% `link-color-reaches-the-hyperref-hook' test below still asserts. See
-% the manual's section "Upgrading from an earlier release".
-%
-% Existence alone does not catch a token that nothing calls: #255 found the
-% same shape in the spacing fixtures, where 17 of 25 tokens were reported
-% rather than rendered. Two techniques close that gap, one per token:
+% semantic color tokens exist, and that each one is *used* by a consumer, which
+% existence alone does not show. One technique per token:
 %
 %   - `\CDossierMutedColor' already has a use assertion in
 %     components-muted.lvt (#271), which compares a captured `\current@color'
@@ -31,9 +21,8 @@
 %   - The link color has no switch: the `package/hyperref/after' hook hands
 %     `hypersetup' the raw color name, because `allcolors' takes a color name,
 %     not a switch. What "used" means for `cdossier-link' is that hyperref's
-%     own link-color macro, `\@linkcolor', resolves to that same name --
-%     proving the hook actually fired, which is exactly the class of bug #276
-%     and #277 found in nearby hooks.
+%     own link-color macro, `\@linkcolor', resolves to that same name,
+%     which proves the hook fired.
 %
 % \extractcolorspec reports a color's model and specification as {model}{spec};
 % comparing that string is stable across xcolor versions.

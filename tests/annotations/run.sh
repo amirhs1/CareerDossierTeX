@@ -30,7 +30,10 @@
 # much a defect as a missing one, and a GoToR left behind by a half-fix would
 # otherwise pass unnoticed by a subset check.
 #
-# It additionally fails any fixture whose PDF carries a GoToR action at all.
+# A fixture that declares `% GOTOREXPECT' is the negative control: it must
+# carry a GoToR action, and the check must find it.
+#
+# It additionally fails any other fixture whose PDF carries a GoToR action at all.
 # That is the redundant half of the assertion and it is deliberate: it names
 # the actual #328 symptom in the failure output, so a future regression reads
 # as "a GoToR came back" rather than as an opaque multiset difference.
@@ -48,9 +51,11 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-work="${TMPDIR:-/tmp}/careerdossier-annotations-$$"
-trap 'rm -rf "$work"' EXIT
-mkdir -p "$work"
+work="$root/build/annotations"
+# Emptied first: a check that reads a file this run did not write would judge
+# an earlier run.
+rm -rf "$work"
+mkdir -p "$work" || exit 1
 
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 fail=0
@@ -67,24 +72,9 @@ fi
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/fixture.sh
+. "$root/tests/lib/fixture.sh"
 fanout_warm_fonts "$root/build/glyph-guard/annotations" || exit 1
-
-record_failure() {
-  echo "  FAIL: $1"
-  fail=1
-}
-
-compile_fixture() {
-  local source="$1" job="$2"
-  if ! runner_lualatex 1 "$work/$job.stdout" -output-directory="$work" \
-      -jobname="$job" "$here/$source"; then
-    # The work directory is temporary and is gone by the time anyone reads a CI
-    # log, so the transcript has to be in the log itself.
-    record_failure "$source did not compile"
-    tail -20 "$work/$job.stdout" | sed 's/^/    /'
-    return 1
-  fi
-}
 
 # Pull the URI targets out of the emitted annotations.
 #
@@ -103,7 +93,7 @@ uri_targets() {
 check_actions() {
   local job="$1" source="$2"
   local pdf="$work/$job.pdf"
-  local expected="$work/$job.expected" found="$work/$job.found"
+  local expected="$work/$job.expected" found="$work/$job.found" gotor
 
   # Positive control: the fixture must have rendered links at all. Without it a
   # document that silently stopped emitting annotations — a broken \href, a
@@ -114,9 +104,16 @@ check_actions() {
     return
   fi
 
-  if grep -qa '/S */GoToR' "$pdf"; then
+  gotor="$(tr '\n\r' '  ' < "$pdf" | grep -oa '/F *([^)]*) */S */GoToR')"
+  if grep -q '^% GOTOREXPECT$' "$here/$source"; then
+    if grep -qa '/S */GoToR' "$pdf"; then
+      echo "  $job: negative control fired, $gotor"
+    else
+      record_failure "$job: NEGATIVE CONTROL DID NOT FIRE, so this check can no longer see a GoToR action"
+    fi
+  elif grep -qa '/S */GoToR' "$pdf"; then
     record_failure "$job: a link is emitted as a GoToR (remote-PDF) action, not a URI action"
-    tr '\n\r' '  ' < "$pdf" | grep -oa '/F *([^)]*) */S */GoToR' | sed 's/^/    /'
+    printf '%s\n' "$gotor" | sed 's/^/    /'
   fi
 
   sed -n 's/^% URIEXPECT:[[:space:]]*//p' "$here/$source" | LC_ALL=C sort > "$expected"

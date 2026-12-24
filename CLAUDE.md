@@ -3,8 +3,11 @@
 ## Sandbox and permissions
 
 `.claude/settings.json` denies reading and editing private paths, asks before
-the commands only the maintainer may run, and runs Bash in a sandbox with `gh`
-excluded. These settings bind Claude Code only.
+the usual form of each command only the maintainer may run, and runs Bash in a
+sandbox with `gh` excluded. An `ask` rule matches the text of a command, so
+none covers a bare `git push` while on `main` or a `gh api graphql` mutation:
+`AGENTS.md`, "Git", binds those without a prompt. These settings bind Claude
+Code only.
 
 - `gh` must be the whole command. Inside a loop, a subshell, `$(…)`, `xargs`,
   a pipe, or a redirect it runs sandboxed and fails with

@@ -2,26 +2,19 @@
 % Standalone LuaLaTeX extraction fixture for CareerDossierTeX.
 %
 % Purpose
-%   Prove that the package's default typography policy produces a PDF whose
-%   text layer is clean, Unicode-correct, and in reading order. It isolates the
-%   policy owned by careerdossier-typography.sty from any class layout code, so
-%   it can run before the classes exist.
+%   Prove that the ligature, figure, and word-spacing policy of
+%   careerdossier-typography.sty gives a text layer that is clean,
+%   Unicode-correct, and in reading order, apart from any class layout code.
 %
-% Policy under test (mirror of careerdossier-typography.sty):
-%   - LuaLaTeX engine (fixture errors out under other engines)
+% Policy under test:
 %   - no per-word /ActualText generation (#72: those spans carry no
 %     interword space, so PDFKit-class consumers merge adjacent
 %     words; the "interword spacing" block below is the explicit regression)
 %   - common / contextual / discretionary / historic ligatures OFF
 %   - lining numbers
-%   - TeX Gyre Heros, all four faces declared explicitly
 %
-% Font loading note
-%   The fixture mirrors the package's family-name lookup with explicit face
-%   files. LuaLaTeX resolves those names through luaotfload.
-%
-% Compile: lualatex -halt-on-error -interaction=nonstopmode extraction-torture.tex
-% Extract: pdftotext -enc UTF-8 extraction-torture.pdf -
+% The font is TeX Gyre Heros, not the package's default body font, TeX Gyre
+% Termes. The policy does not depend on the font.
 \documentclass[11pt]{article}
 
 \usepackage{iftex}
@@ -34,9 +27,6 @@
   Ligatures = {CommonOff, ContextualOff, DiscretionaryOff, HistoricOff},
   Numbers   = Lining
 }
-% Some fonts (e.g. TeX Gyre Heros) lack clig/hlig tables; fontspec then warns
-% that those ...Off features are "not available". That warning is benign and is
-% allowlisted by run.sh. The common-ligature suppression that matters is applied.
 \setmainfont{TeX Gyre Heros}[
   Extension      = .otf,
   UprightFont    = texgyreheros-regular,
@@ -66,29 +56,15 @@ email@example.org +1 416 555 0199
 
 \textit{January 2023 -- Present}
 
-% Interword spacing (#72). Every line below merged under
-% per-word /ActualText was enabled when read through Apple PDFKit. Keep them:
-% the assertion that per-word /ActualText spans have not returned.
-%
-% What was measured. XeTeX's \XeTeXgenerateactualtext wrapped every word in its
-% own marked-content sequence, with no space token between adjacent spans --
+% Interword spacing (#72). With per-word /ActualText enabled, Apple PDFKit
+% merged adjacent words in every line below, because it concatenates the spans
+% and no span holds the space:
 %
 %   /Span << /ActualText (Research) >> BDC ... EMC
 %   /Span << /ActualText (&) >>        BDC ... EMC
 %
-% -- so the interword space existed only as glyph geometry, and a consumer's
-% answer depended on which layer it trusted:
-%
-%   Poppler (pdftotext), MuPDF   fall back to glyph positions   `Research & Development'
-%   Apple PDFKit (PDFDocument)   concatenates /ActualText       `Research& Development'
-%
-% Measured on this fixture, removing the setting changed Poppler output by ZERO
-% bytes while fixing every PDFKit merge, so nothing was traded away for the fix.
-% That is why a Poppler-only regression could not see the defect, and why it
-% shipped in v0.2.0. The v0.4.0 move to LuaLaTeX removed the primitive with the
-% rest of the XeTeX path, making this class of defect structurally impossible
-% rather than merely disabled -- the lines below remain the guard against it
-% returning by some other route.
+% Poppler and MuPDF fall back to glyph positions and read the space, so only the
+% PDFKit baseline and the /ActualText check can see the defect.
 Built a reproducible analytical workflow used across teams.
 
 I moved analyses into a shared reporting pipeline.

@@ -1,3 +1,0 @@
-# A run-name-coverage.sh control backlog (#694). Lint input.
-# FROZEN AT 0 entries
-CDossierFixtureUntested  no test names it (control)

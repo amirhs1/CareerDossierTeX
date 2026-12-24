@@ -18,21 +18,23 @@
 #   % LINKTOKEN: <the exact visible text that must not split>
 #   % LINKEXPECT: split          (optional; default `intact')
 #
+#   % LINKWRAP: <a LINKTOKEN that must wrap across a line break>
+#
+# A fixture built to judge a wrapped address declares LINKWRAP, so an edit that
+# makes the address fit on one line fails instead of passing on an easier case.
+#
 # `LINKEXPECT: split` marks a negative control — a fixture built to break the
 # property on purpose, which must be reported as split. It is what keeps the
 # rest of the suite from passing vacuously. It manufactures the over-threshold
 # gap with a rigid muskip rather than by provoking justification into producing
 # one, because the latter lands within a point or two of the threshold and fell
-# on opposite sides of it on the two supported toolchains; see the fixture's own
-# header for the measurements (#312).
+# on opposite sides of it on the two supported toolchains.
 #
 # The decision is made from `pdftotext -bbox` coordinates by link-token-check.awk,
 # which is where the wrap-versus-split distinction lives; see its header for why
 # extracted text cannot make that call.
 #
-# Coverage, one fixture per site that renders a link: the resume contact line,
-# the CV contact line and its manual publication list, both letter families, and
-# the BibLaTeX bibliography.
+# Each fixture's header names the site or the kind of address it covers.
 #
 # Requirements: lualatex and pdftotext (Poppler) for every fixture; latexmk and
 # Biber additionally for the two `*-bibliography-*` fixtures, which are the ones
@@ -61,6 +63,8 @@ skipped=""
 . "$root/tests/lib/fanout.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/text.sh
+. "$root/tests/lib/text.sh"
 # Which fixture is built which way: assertions.txt (#781). A table that names
 # a fixture no longer on disk stops the run, so a renamed bibliography fixture
 # cannot quietly lose its Biber build.
@@ -138,17 +142,42 @@ for tex in *.tex; do
     echo "  NO % LINKTOKEN: DIRECTIVES — the fixture asserts nothing"; fail=1; continue
   fi
 
-  findings="$(pdftotext -bbox "$out/$base.pdf" - \
-    | awk -v tokfile="$out/$base.tokens" -f "$here/link-token-check.awk")"
+  # Reading the PDF and judging its words are separate steps, so a failed
+  # extraction is reported as one and never reaches the checker.
+  words="$(text_extract "$out/$base.pdf" -bbox)"
+  if text_is_unavailable "$words"; then
+    echo "  UNREADABLE PDF: pdftotext could not read $out/$base.pdf"; fail=1; continue
+  fi
+  if ! findings="$(awk -v tokfile="$out/$base.tokens" \
+        -f "$here/link-token-check.awk" <<< "$words")" || [ -z "$findings" ]; then
+    echo "  CHECKER ERROR: ${findings:-no findings reported}"; fail=1; continue
+  fi
   printf '%s\n' "$findings" | sed 's/^/    /'
 
-  # Here-strings, not `printf | grep -q`: under `pipefail` an early-exiting
-  # grep leaves the producer killed by SIGPIPE, and the pipeline then reports
-  # failure precisely when the pattern *did* match.
+  text_matches "$findings" '^MISSING'; missing_rc="$?"
+  text_matches "$findings" '^SPLIT'; split_rc="$?"
+  if [ "$missing_rc" -gt 1 ] || [ "$split_rc" -gt 1 ]; then
+    echo "  FINDINGS NOT READABLE: no verdict on $base"; fail=1; continue
+  fi
   missing=0; split_found=0
-  grep -q '^MISSING' <<< "$findings" && missing=1
-  grep -q '^SPLIT'   <<< "$findings" && split_found=1
-  if grep -q '^ERROR' <<< "$findings"; then echo "  CHECKER ERROR"; fail=1; fi
+  [ "$missing_rc" -eq 0 ] && missing=1
+  [ "$split_rc" -eq 0 ] && split_found=1
+
+  sed -n 's/^% LINKWRAP:[[:space:]]*//p' "$tex" > "$out/$base.wraps"
+  if [ -s "$out/$base.wraps" ]; then
+    printf '%s\n' "$findings" > "$out/$base.findings"
+    if ! unwrapped="$(awk -F'\t' '
+          NR == FNR { want[$0] = 1; next }
+          $1 == "VERIFIED" && $3 !~ /, 0 wrapped/ { delete want[$2] }
+          END { for (t in want) print t }' \
+          "$out/$base.wraps" "$out/$base.findings")"; then
+      echo "  WRAP CHECK FAILED TO RUN"; fail=1
+    elif [ -n "$unwrapped" ]; then
+      echo "  DECLARED TO WRAP, BUT NOT REPORTED AS WRAPPED:"
+      printf '%s\n' "$unwrapped" | sed 's/^/    /'
+      fail=1
+    fi
+  fi
 
   if [ "$missing" -eq 1 ]; then
     # Not a copy-paste defect but a broken assertion: the fixture stopped

@@ -12,5 +12,5 @@
 1	11	text-block	The first statement paragraph contains a meaningful 
 1	12	Link	statement link
 1	13	text-block	.
-2	0	subsection-heading	Future Programme
+2	0	subsection-heading	Future Program
 2	1	text-block	The second statement paragraph appears on page two.

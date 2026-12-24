@@ -1,0 +1,6 @@
+Merge pull request #573 from example/branch
+
+reword the commit format section
+
+Assisted-by: Claude Code, claude-opus-5-5 (full
+implementation)

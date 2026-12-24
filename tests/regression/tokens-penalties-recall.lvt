@@ -1,0 +1,62 @@
+% tokens-penalties-recall.lvt — a penalty token set in the preamble takes
+% effect when the document calls \CDossierApplyPageBreakPenalties again (#886).
+%
+% The claims, from the manual, "Typographic page-break penalties":
+%
+%   1. a class reads the three tokens once, while it loads, so setting a token
+%      after \documentclass changes nothing by itself;
+%   2. calling the command again copies all three tokens;
+%   3. a call in the preamble lasts: LaTeX records \clubpenalty at
+%      \begin{document}, and a list restores the recorded value afterwards.
+%
+% The three values differ, so a token copied into the wrong penalty shows.
+% Each expected value is the one this file sets, or the documented 10000.
+\input{regression-test}
+\documentclass{careerdossier-letter}
+\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+
+\ExplSyntaxOn
+\cs_new:Npn \cdossiertestPenalties
+  {
+    broken = \int_use:N \tex_brokenpenalty:D , ~
+    club   = \int_use:N \tex_clubpenalty:D , ~
+    widow  = \int_use:N \tex_widowpenalty:D
+  }
+
+\int_set:Nn \CDossierBrokenPenalty { 101 }
+\int_set:Nn \CDossierClubPenalty   { 202 }
+\int_set:Nn \CDossierWidowPenalty  { 303 }
+\tl_const:Nx \c_cdossiertest_before_tl { \cdossiertestPenalties }
+\ExplSyntaxOff
+\CDossierApplyPageBreakPenalties
+
+\ExplSyntaxOn
+\cs_new_protected:Npn \cdossiertestReportBefore
+  { \TYPE { \c_cdossiertest_before_tl } }
+\cs_new_protected:Npn \cdossiertestReportNow
+  { \TYPE { \cdossiertestPenalties } }
+\ExplSyntaxOff
+
+\begin{document}
+\START
+
+\TEST{setting-the-tokens-alone-changes-nothing}{
+  \cdossiertestReportBefore
+}
+
+\TEST{the-second-call-applies-all-three-tokens}{
+  \cdossiertestReportNow
+}
+
+\TEST{the-club-penalty-survives-a-list}{
+  \setbox0\vbox{
+    \begin{itemize}
+      \item One item.
+    \end{itemize}
+    The paragraph after the list.\par
+    \cdossiertestReportNow
+  }
+}
+
+\END
+\end{document}

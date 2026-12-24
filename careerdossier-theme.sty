@@ -15,18 +15,18 @@
 %%
 %% This work consists of the files listed in manifest.txt.
 %%
-%% careerdossier-theme owns the monochrome semantic colour, rule, and
-%% link tokens. Colour never carries meaning by itself; these tokens exist so
-%% components and classes do not hard-code colours.
+%% careerdossier-theme owns the monochrome semantic color, rule, and link
+%% tokens, so that components and classes do not hard-code colors. Color never
+%% carries meaning by itself.
 %%
 %% Responsibilities: \CDossierTextColor, \CDossierMutedColor, and
-%% \CDossierRuleColor; the link colour hyperref reads; and print-safe contrast.
+%% \CDossierRuleColor; the link color hyperref reads; and print-safe contrast.
 %%
 %% Not this file: any dimension. Page geometry, the type scale, and vertical
 %% rhythm belong to careerdossier-tokens; resume margins and letter paragraph
 %% spacing are never decided here.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: none
 %% Reads: none
 
@@ -37,17 +37,15 @@
 \RequirePackage { xcolor }
 
 %% ---------------------------------------------------------------------------
-%% Monochrome palette. Body text is black; the muted gray is dark enough to
-%% keep well above the 4.5:1 normal-text floor on white. Measured against the
-%% WCAG 2.1 relative-luminance formula, DeviceGray 0.30 on white is 8.52:1
-%% (#271); "about 8.5:1" here was an estimate until then.
+%% Monochrome palette. Body text is black; the muted gray must keep at least
+%% the 4.5:1 normal-text contrast floor on white. By the WCAG 2.1
+%% relative-luminance formula, DeviceGray 0.30 on white is 8.52:1.
 %%
 %% `cdossier-muted' is consumed by the components module's de-emphasis role,
-%% \CDossierMutedStyle, under `muted=gray' and `muted=both'. It is never the
-%% only carrier of meaning: the runs it de-emphasises -- an entry's dates and
-%% location, and the statement context line -- are identified by their position
-%% and their content, and `muted=italic' (the default) reaches the same reader
-%% with no colour at all. See careerdossier-components.sty.
+%% \CDossierMutedStyle, under `muted=gray' and `muted=both'. It must never be
+%% the only carrier of meaning: the runs it de-emphasizes are identified by
+%% their position and their content, and `muted=plain' (the default) prints
+%% them with no de-emphasis at all.
 %% ---------------------------------------------------------------------------
 \definecolor { cdossier-text }    { gray } { 0 }
 \definecolor { cdossier-muted }   { gray } { 0.30 }
@@ -55,29 +53,23 @@
 \definecolor { cdossier-link }    { gray } { 0 }
 
 %% ---------------------------------------------------------------------------
-%% Public semantic colour tokens, usable as grouped switches:
+%% Public semantic color tokens, usable as grouped switches:
 %%   {\CDossierMutedColor secondary text}
 %%
-%% `\CDossierPrimaryColor' was retired in #270: it reached no component,
-%% class, or example, and its colour, `cdossier-primary', was `gray 0' -- the
-%% same value as `cdossier-text' under a different name.
-%%
-%% The link-colour switch was retired in #727 on the same grounds: hyperref
-%% colours links by the colour name, `cdossier-link', in the hook below, so the
-%% switch recoloured no link, and `cdossier-link' is `gray 0' too. See
-%% doc/careerdossier.tex, "\CDossierLinkColor removed".
+%% There is no link-color switch: hyperref colors links by the color name,
+%% `cdossier-link', in the hook below.
 %% ---------------------------------------------------------------------------
 \NewDocumentCommand \CDossierTextColor    { } { \color { cdossier-text }    }
 \NewDocumentCommand \CDossierMutedColor   { } { \color { cdossier-muted }   }
 \NewDocumentCommand \CDossierRuleColor    { } { \color { cdossier-rule }    }
 
 %% ---------------------------------------------------------------------------
-%% Print-safe links. When hyperref is present, links are coloured black and
+%% Print-safe links. When hyperref is present, links are colored black and
 %% drawn without borders, so they read as ordinary text on paper and in
 %% grayscale while the visible URL or identifier still stands on its own.
 %% \urlstyle{same} keeps \url/\nolinkurl text in the surrounding font instead of
-%% typewriter, so breakable contact URLs do not switch to a monospace face.
-%% The hook applies whenever hyperref loads, regardless of load order.
+%% typewriter. The hook applies whether hyperref loads before or after this
+%% package.
 %% ---------------------------------------------------------------------------
 \AddToHook { package/hyperref/after }
   {

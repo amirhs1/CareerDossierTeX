@@ -1,14 +1,15 @@
 % links-bodylink.lvt — \CDossierLink, the body-text link (#308).
 %
-% Three properties, none of which a rendered page reveals:
+% Four properties, none of which a rendered page reveals:
 %
 %   - the displayed text is the argument exactly as given, while the link
 %     target gains an https:// scheme only when the argument carries none —
 %     the same normalization the website/linkedin/github/scholar fields use,
-%     which \CDossierLink now shares with them rather than repeating;
+%     which \CDossierLink shares with them;
 %   - the extra break points are installed for the duration of one link and
 %     are gone afterwards, so the contact line and the bibliography keep the
 %     punctuation-only \UrlBreaks they were measured with;
+%   - a space in the argument never reaches the link target;
 %   - without hyperref the command still emits the visible address, and says
 %     so once (#329) — the only test here that reaches the real link
 %     wrapper rather than the tracing stub, so the only one that warns.

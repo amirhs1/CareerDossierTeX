@@ -5,10 +5,10 @@
 #
 # `entrymeta' and `muted' are the two options that both land on the same piece
 # of the page: the entry heading's dates and location. `entrymeta' decides where
-# that metadata sits and `muted' decides how it is de-emphasised, so the pair has
+# that metadata sits and `muted' decides how it is de-emphasized, so the pair has
 # to be reviewed as a grid rather than one option at a time. The combination
 # worth looking hardest at is `entrymeta=inline' with an italic-bearing `muted',
-# because that is the only place a de-emphasised run sits immediately beside the
+# because that is the only place a de-emphasized run sits immediately beside the
 # separator instead of at the far margin — the separator itself is deliberately
 # never italic (see \CDossierEntryMetaSeparator), and this matrix is where a
 # reviewer confirms that reads correctly rather than merely holds in a .tlg.
@@ -19,7 +19,7 @@
 # `muted=plain' (#324) is the one column where the metadata carries no
 # de-emphasis at all, so it is where a reviewer judges whether position and
 # content still separate the cells from the title — under `inline', where they
-# share the line, that judgement rests on the separator alone. It is also the
+# share the line, that judgment rests on the separator alone. It is also the
 # class default, so `*-column-plain' is the appearance a document that sets
 # neither option gets, and it carries the most review weight of the twenty-four.
 #
@@ -50,7 +50,7 @@
 # Every combination must actually compile; a genuine compile failure aborts the
 # run. Overfull boxes, missing glyphs, font substitutions, and unresolved
 # references are instead collected as warnings, so one bad combination does not
-# stop the other fifteen from being produced for review.
+# stop the others from being produced for review.
 #
 # Whether the rendered result reads well — whether `|' is the right mark at the
 # default size, whether gray metadata beside an upright separator is legible,
@@ -78,6 +78,9 @@ fi
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f \( -name '*.pdf' -o -name '*.log' -o -name '*.txt' \) -delete
 
+# shellcheck source=tests/layout/render-common.sh
+. "$here/render-common.sh"
+
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 
 # `entrymeta' is the outer loop, so both the build order and a directory listing
@@ -86,7 +89,6 @@ export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 # de-emphasis is the variation within it.
 placements=(column inline leader)
 emphases=(italic gray both plain)
-diagnostic_jobs=()
 
 # Injected after `\begin{document}' so the four class-resolved values a
 # reviewer needs (fontsize, margin, paper, bodyfont) land in the .log without
@@ -158,35 +160,6 @@ declared_option() {
   printf '%s' "${match#*=}"
 }
 
-compile_and_check() {
-  local job="$1" source="$2" pass
-  for pass in 1 2; do
-    if ! (cd "$root" && lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$source") \
-        >"$work/$job.stdout" 2>&1; then
-      echo "FAILED: $job did not compile on pass $pass (see $work/$job.stdout)"
-      exit 1
-    fi
-  done
-
-  local unexpected pages
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
-  pages="$(grep -oE 'Output written on .*\(([0-9]+) page' "$work/$job.log" \
-           | grep -oE '\(([0-9]+) page' | grep -oE '[0-9]+' | tail -1)"
-  cp "$work/$job.pdf" "$output/$job.pdf"
-  cp "$work/$job.log" "$output/$job.log"
-
-  if [ -n "$unexpected" ]; then
-    diagnostic_jobs+=("$job")
-    echo "  built: $job.pdf (${pages:-?} pages) — WARNING: see $job.log"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
-  else
-    echo "  built: $job.pdf (${pages:-?} pages)"
-  fi
-}
-
 # Rewrite the fixture's \documentclass line with the entrymeta/muted combination
 # under test, and with nothing else: the fixtures name fontsize and margin
 # explicitly, and dropping those is what makes this a default-everything-else
@@ -217,8 +190,8 @@ render_class_matrix() {
   done
 
   # Every combination in this class strips the same four options, so the
-  # probe resolves identically across all eight; reading it from the first
-  # job's .log avoids compiling a ninth job just to record it.
+  # probe resolves identically across all of them; reading it from the first
+  # job's .log avoids compiling another job just to record it.
   local probe_log="$work/${prefix}-${placements[0]}-${emphases[0]}.log"
   local raw_fontsize raw_margin raw_paper raw_bodyfont
   local resolved_fontsize resolved_margin resolved_paper resolved_bodyfont
@@ -322,7 +295,7 @@ fi
   echo "  down a column  - the four muted values at one placement"
   echo "  across a row   - column vs inline vs leader at one muted value"
   echo "  hardest case   - *-inline-italic and *-inline-both: the only place a"
-  echo "                   de-emphasised run sits directly beside the separator,"
+  echo "                   de-emphasized run sits directly beside the separator,"
   echo "                   which must stay upright while the cell after it slants"
   echo "  leader row     - *-leader-*: the dots between title and metadata, which"
   echo "                   stay upright and in the body role under every muted value"

@@ -5,9 +5,9 @@
 # Why: <reason supplied by a person; omit for a trivial change>
 #
 # TYPES AND SCOPES
-# Types and scopes are in CONTRIBUTING.md, "Names"; a scope is an area there.
+# Types and scopes are in `CONTRIBUTING.md`, "Names"; a scope is an area there.
 #   Types: feat, fix, docs, test, refactor, ci, chore, release
-# Pick one dominant scope or omit it.
+# Pick the one dominant area as the scope.
 # For a breaking change, add ! after the type or scope and explain it in the body.
 #
 # AI PROVENANCE

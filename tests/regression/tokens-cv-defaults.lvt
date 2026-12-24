@@ -1,4 +1,6 @@
 % tokens-cv-defaults.lvt — CV class layout-input defaults; see support/tokens-defaults.inc.
+%
+% Source of the values: #138 (sizes, margins) and #310 (emergency stretch).
 \input{regression-test}
 \documentclass{careerdossier-cv}
 \input{tokens-defaults.inc}

@@ -1,23 +1,17 @@
 This is a generated file for the l3build validation system.
 Don't change this file in any respect.
 ============================================================
-TEST 1: section-rule-emits-no-penalty
+TEST 1: setting-the-tokens-alone-changes-nothing
 ============================================================
-empty-section nodes = g H P10000 g H g
-section-with-entry nodes = g H P10000 g H g H g
-============================================================
-============================================================
-TEST 2: empty-section-breakpoints
-============================================================
-three-empty-sections legal-breakpoints = 3
+broken=10000, club=10000, widow=10000
 ============================================================
 ============================================================
-TEST 3: section-interior-breakpoints
+TEST 2: the-second-call-applies-all-three-tokens
 ============================================================
-three-sections-with-entries legal-breakpoints = 6
+broken=101, club=202, widow=303
 ============================================================
 ============================================================
-TEST 4: section-need-token
+TEST 3: the-club-penalty-survives-a-list
 ============================================================
-section-need-lines = 9
+broken=101, club=202, widow=303
 ============================================================

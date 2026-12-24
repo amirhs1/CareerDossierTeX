@@ -106,7 +106,7 @@ function cdossier_probe.report(boxnumber, context, labels)
 
         texio.write_nl(string.format(
           "CDPROBE\t%s\t%d\t%s\t%.3f\t%.3f\t%.3f\t%s\t%.3f\t%s\t%.3f\t%s",
-          context, index, labels[index] or "(unlabelled)",
+          context, index, labels[index] or "(unlabeled)",
           pt(structural), pt(interline), pt(baseline_to_baseline),
           optical and string.format("%.3f", pt(optical)) or "NA",
           pt(prev_depth), prev_ink_lo and string.format("%.3f", pt(prev_ink_lo)) or "NA",
@@ -126,86 +126,8 @@ function cdossier_probe.report(boxnumber, context, labels)
   end
 end
 
--- First glyphs of a box, so a page-level row can be identified by what it says.
--- Page compositions nest boxes several levels deep and carry no labels of their
--- own, so without this the header stack's boundaries are unattributable.
-local function text_of(n, budget)
-  if node.type(n.id) == "rule" then return "<rule>" end
-  local out = {}
-  local function walk(head)
-    for m in node.traverse(head) do
-      if #out >= budget then return end
-      local kind = node.type(m.id)
-      if kind == "glyph" then
-        out[#out + 1] = (m.char < 128) and string.char(m.char) or "?"
-      elseif kind == "glue" and #out > 0 then
-        out[#out + 1] = " "
-      elseif is_box(kind) then
-        walk(m.list)
-      end
-    end
-  end
-  walk(n.list)
-  return (table.concat(out):gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
--- Walk a shipped page and report every boundary at every nesting level. The
--- header stack, letterhead, and recipient block are page compositions rather
--- than free-standing blocks, so they are unreachable from a \vbox fixture and
--- only this path measures them.
-function cdossier_probe.report_page(boxnumber, context)
-  local function walk(list, path)
-    local prev, structural, interline, index = nil, 0, 0, 0
-    for n in node.traverse(list) do
-      local kind = node.type(n.id)
-      if is_box(kind) or kind == "rule" then
-        if prev then
-          index = index + 1
-          local _, prev_ink_lo = node_ink(prev)
-          local next_ink_hi = node_ink(n)
-          local prev_depth, next_height = node_depth(prev), node_height(n)
-          local optical
-          if prev_ink_lo and next_ink_hi then
-            optical = structural + interline
-                      + (prev_depth - prev_ink_lo) + (next_height - next_ink_hi)
-          end
-          -- Only boundaries between two boxes that actually carry ink are
-          -- reported; the page is full of structural scaffolding whose gaps
-          -- name nothing a reader sees.
-          if optical and text_of(prev, 24) ~= "" and text_of(n, 24) ~= "" then
-            texio.write_nl(string.format(
-              "CDPAGE\t%s\t%s\t%d\t%.3f\t%.3f\t%.3f\t%s\t=>\t%s",
-              context, path, index,
-              pt(structural), pt(interline), pt(prev_depth + structural + interline + next_height),
-              string.format("%.3f", pt(optical)),
-              text_of(prev, 24) .. " || " .. text_of(n, 24)))
-          end
-        end
-        prev, structural, interline = n, 0, 0
-      elseif kind == "glue" then
-        local sub = glue_subtypes[n.subtype]
-        if sub == "baselineskip" or sub == "lineskip" then
-          interline = interline + n.width
-        else
-          structural = structural + n.width
-        end
-      elseif kind == "kern" then
-        structural = structural + n.kern
-      end
-    end
-    local child = 0
-    for n in node.traverse(list) do
-      if is_box(node.type(n.id)) and n.list then
-        child = child + 1
-        walk(n.list, path .. "/" .. child)
-      end
-    end
-  end
-  walk(tex.box[boxnumber].list, "")
-end
-
 -- The first few characters set in a box, used to name a boundary that no
--- fixture labelled. Page-level compositions -- the identity stack, the
+-- fixture labeled. Page-level compositions -- the identity stack, the
 -- letterhead, the recipient block -- are assembled by \MakeCDossierHeader and
 -- \MakeCDossierLetterhead rather than written by the document, so a \vbox
 -- fixture cannot reach them and there is nothing to label them with in

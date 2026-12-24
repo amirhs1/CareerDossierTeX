@@ -23,7 +23,7 @@
 % condition as well as the penalties.
 %
 % The two `whatsit' nodes before each closing `P-51' are the auxiliary-file
-% writes; cv-entry-keep-penalty.lvt explains why they are visible here.
+% writes; see support/vertical-list.inc.
 %
 % At the default values the first P10000 is the list's `beginpenalty', which is
 % \CDossierHeadingKeepPenalty; a later P10000 is a list-edge guard,
@@ -35,27 +35,9 @@
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 
 \makeatletter
-\newcommand\cdossiertestNodes[1]{%
-  \TYPE{#1 nodes = \directlua{
-    local t = {}
-    local lastglue = false
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("penalty") then
-        table.insert(t, "P" .. n.penalty) lastglue = false
-      elseif n.id == node.id("glue") then
-        if not lastglue then table.insert(t, "g") end
-        lastglue = true
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "H") lastglue = false
-      else
-        table.insert(t, node.type(n.id)) lastglue = false
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
 
 % List 1: three items, both edge items recorded as one line. Both guards apply,
 % which for a three-item list is every interior boundary — the pre-#562 state,

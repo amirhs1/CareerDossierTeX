@@ -52,11 +52,12 @@
 % definition that couples them, which is exactly what this role removes.
 
 % \CDossierMutedStyle is not asserted here. #271 made de-emphasis
-% configurable, and `muted=gray' resolves to a colour, which this package does
+% configurable, and `muted=gray' resolves to a color, which this package does
 % not own; the complete role moved to careerdossier-components and is asserted
 % in components-muted.lvt.
 
-% The regression harness and typography package must use LuaTeX (#75).
+% The harness and the package must use LuaTeX. `engine = other' is the failing
+% answer: build.lua runs LuaTeX only, so no passing run prints it.
 \TEST{lualatex-engine-contract}{
   \cdossiertestEngine
 }

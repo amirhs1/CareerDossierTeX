@@ -9,10 +9,9 @@
 %
 %   1. \pdffakespace exists on the untagged path. It is tagpdf's command and
 %      exists only when the document asked for tagging; careerdossier-components
-%      declares a no-op fallback at \begin{document}. A .lvt is untagged, so
-%      this is the one place the fallback is exercised at all — without it every
-%      untagged letter would stop with an undefined control sequence, which no
-%      tagged fixture would ever notice.
+%      declares a no-op fallback at \begin{document}. Without it every untagged
+%      letter would stop with an undefined control sequence, which no tagged
+%      fixture would notice.
 %
 %   2. `\\' is restored when the block closes. The separator is attached to
 %      `\\' itself for the length of the block, rather than to the four call
@@ -134,4 +133,3 @@
 }
 
 \END
-\end{document}

@@ -15,22 +15,22 @@
 %%
 %% This work consists of the files listed in manifest.txt.
 %%
-%% careerdossier-base owns shared profile metadata, the profile keys, and
-%% required-field validation. It carries no layout, geometry, typography, or
-%% colour; those concerns belong to other modules.
+%% careerdossier-base owns shared profile metadata, the profile keys, the
+%% declarations of the options the classes share, and required-field
+%% validation. It carries no layout, geometry, typography, or color; those
+%% concerns belong to other modules.
 %%
 %% Responsibilities: \CDossierSetup; storing profile fields; supported-field
 %% access and presence tests; required-field validation; actionable errors and
 %% warnings; and the shared key-value infrastructure other modules build on.
-%% Stored keys are emitted in one canonical order whatever the input order, and
-%% an absent optional key leaves no separator behind -- the extraction suites
-%% depend on both.
+%% The order in which contact fields print, and the separators between them,
+%% belong to careerdossier-components.
 %%
 %% Not this file: margins, section spacing, page styles, or final typography
 %% values. It stores values and enforces rules; it never decides how a page
 %% looks.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: \__cdossier_base_declare_record_options:nn
 %% Offers: \__cdossier_base_declare_shared_options:nn
 %% Offers: \__cdossier_base_require_field:n \__cdossier_base_require_name:N
@@ -42,12 +42,8 @@
   {CareerDossierTeX shared profile metadata, keys, and validation}
 
 %% ---------------------------------------------------------------------------
-%% Known profile fields. `orcid` joined the shared profile in v0.2.0;
-%% `affiliation` joined in v0.5.0 so statements and other academic documents can
-%% consume the same reusable identity data. `language` joined in v0.11.0 (#288):
-%% it is never typeset, and careerdossier-metadata reads it for the PDF's /Lang.
-%% `note' joined in v1.0.0 (#857): one line of free text, such as availability,
-%% that \MakeCDossierHeader prints below the contact line.
+%% Known profile fields. `language' is never typeset: careerdossier-metadata
+%% reads it for the PDF's /Lang.
 %% ---------------------------------------------------------------------------
 \clist_const:Nn \c__cdossier_base_fields_clist
   {
@@ -56,10 +52,9 @@
   }
 
 %% The same names as keys of a property list, for the one check that must run
-%% by expansion (#707): \CDossierFieldValue is called inside `x'-type
-%% expansion, and \clist_if_in:NnTF cannot be expanded while \prop_if_in:NnTF
-%% can. The values are empty; only the keys are read. Built from the list
-%% above, so the two cannot disagree.
+%% by expansion: \CDossierFieldValue is called inside `x'-type expansion, and
+%% \clist_if_in:NnTF cannot be expanded while \prop_if_in:NnTF can. The values
+%% are empty; only the keys are read.
 \cs_new:Npn \__cdossier_base_known_entry:n #1 { #1 = { } , }
 \exp_args:NNe \prop_const_from_keyval:Nn \c__cdossier_base_known_prop
   {
@@ -74,12 +69,10 @@
 \tl_new:N   \l__cdossier_base_value_tl
 \tl_new:N   \l__cdossier_base_get_tl
 
-%% Contact-label preference (#95). Off by default so released documents
-%% render unchanged; when enabled, careerdossier-components prefixes a short
-%% text label to contact fields whose nature the value itself does not convey.
-%% The preference is stored here because base owns the \CDossierSetup key
-%% surface; all rendering stays in the components module. Global, like the
-%% profile fields it travels with.
+%% Contact-label preference. When true, careerdossier-components prefixes a
+%% short text label to contact fields whose nature the value itself does not
+%% convey. Stored here because base owns the \CDossierSetup key surface; the
+%% rendering is the components module's. Global, like the profile fields.
 \bool_new:N \g__cdossier_base_contactlabels_bool
 
 %% ---------------------------------------------------------------------------
@@ -104,13 +97,11 @@
   { Unknown~profile~field~'#1'. }
   { The~supported~fields~are:~\clist_use:Nn \c__cdossier_base_fields_clist { ,~ } . }
 
-%% The same error for \CDossierFieldValue, which raises it by expansion (#707).
-%% TeX shows an expandable error only inside a context line, which it crops at
+%% The same error for \CDossierFieldValue, which raises it by expansion. TeX
+%% shows an expandable error only inside a context line, which it crops at
 %% `error_line', 79 characters by default; after the `<argument> \??? '
 %% context and the `! Package careerdossier-base Error: ' prefix, 26 are left
-%% for the text. Hence a shorter message than `unknown-field', with the name
-%% near its start, where cropping cannot hide it, and no list of the supported
-%% fields, which an expandable error has no way to print.
+%% for the text. Keep the message short and the name near its start.
 \msg_new:nnn { careerdossier-base } { unknown-field-expandable }
   { Field~'#1'~is~unknown. }
 
@@ -125,9 +116,8 @@
 \msg_new:nnn { careerdossier-base } { overwrite }
   { Profile~field~'#1'~was~already~set;~overwriting~with~the~new~value. }
 
-%% A warning, not an error: see the shape check below for why. Warnings print
-%% only this text, so the expected form belongs here rather than in a fourth
-%% argument no reader would see.
+%% A warning, not an error: see the shape check below. A warning prints only
+%% this text, so the expected form belongs here, not in a fourth argument.
 \msg_new:nnn { careerdossier-base } { orcid-shape }
   {
     The~'orcid'~value~'#1'~does~not~look~like~an~ORCID~iD. \\
@@ -168,33 +158,24 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% ORCID shape check (#331).
+%% ORCID shape check.
 %%
-%% An ORCID iD has a documented shape: sixteen digits in four hyphen-separated
-%% groups, the last character a digit or `X'. Nothing else in this toolkit looks
-%% at the value -- careerdossier-links prefixes anything without a scheme
-%% with `https://orcid.org/' -- so a truncated iD, or a value pasted into the
-%% wrong key, becomes a confident and wrong link that renders like any other.
-%% The check belongs here rather than next to that rendering: it is a question
-%% about the recorded data, answered once when the value is recorded and
-%% independently of which class later prints it.
+%% The check runs once, when the value is recorded, whichever class later
+%% prints it. Nothing else looks at the value -- careerdossier-links prefixes
+%% anything without a scheme with `https://orcid.org/' -- so a truncated iD
+%% would become a wrong link that renders like any other.
 %%
-%% It warns and never errors. The author may hold an identifier this check does
-%% not anticipate, and refusing to typeset a document over one would be
-%% disproportionate. Nothing about the stored value, the emitted target, or the
-%% `ORCID:' label changes either way.
+%% It warns and never errors: the author may hold an identifier this check does
+%% not anticipate. The stored value, the link target, and the label are the
+%% same either way.
 %%
-%% One pattern covers every accepted form: the bare iD, optionally preceded by
-%% the `orcid.org/' host, which may itself carry an `http://' or `https://'
-%% scheme and a `www.'. The scheme and the `www.' sit inside the host's group
-%% on purpose (#740): as three independent optional groups they let
-%% `https://0000-...' and `www.0000-...' through, and neither is an address --
-%% careerdossier-links links the first as written and prefixes the second
-%% with `https://orcid.org/', and both links are broken. A lowercase `x'
-%% checksum character and a single trailing slash are tolerated -- both are
-%% what an address bar hands back, and warning about a value that does resolve
-%% is the false alarm that teaches authors to ignore the real one. Spaces
-%% would be significant in the pattern, so it carries none.
+%% The pattern accepts the bare iD, optionally preceded by the `orcid.org/'
+%% host, which may itself carry an `http://' or `https://' scheme and a `www.'.
+%% The scheme and the `www.' must stay inside the host's group: as independent
+%% optional groups they would accept `https://0000-...' and `www.0000-...',
+%% and careerdossier-links makes a broken link of each. A lowercase `x'
+%% checksum character and one trailing slash are accepted, because an address
+%% bar gives both. Spaces are significant in the pattern, so it carries none.
 %% ---------------------------------------------------------------------------
 \regex_const:Nn \c__cdossier_base_orcid_regex
   { \A(?:(?:https?://)?(?:www\.)?orcid\.org/)?\d{4}-\d{4}-\d{4}-\d{3}[0-9Xx]/?\Z }
@@ -211,23 +192,18 @@
 \cs_generate_variant:Nn \__cdossier_base_orcid_check:n { V }
 
 %% ---------------------------------------------------------------------------
-%% Language tag check (#288).
+%% Language tag check.
 %%
-%% `language` declares the document's natural language for the PDF's /Lang,
-%% which a screen reader uses to choose its voice. The accepted shape is the
-%% well-formedness of a BCP 47 tag, the form PDF /Lang takes: a two- or
-%% three-letter language code, then any number of hyphen-separated subtags of
-%% one to eight letters or digits. That admits en, en-GB, es-419, zh-Hant-TW,
-%% and de-CH-1996. It does not consult the IANA subtag registry, which would be
-%% a data file to ship and keep current; a well-formed tag naming no language is
-%% the author's to get right, as with any other profile value.
+%% `language' declares the document's natural language for the PDF's /Lang,
+%% which a screen reader uses to choose its voice. The accepted shape is that
+%% of a well-formed BCP 47 tag: a two- or three-letter language code, then any
+%% number of hyphen-separated subtags of one to eight letters or digits. The
+%% IANA subtag registry is not consulted.
 %%
 %% It errors, unlike the ORCID check above, and a rejected value is not
-%% recorded. A wrong /Lang cannot be seen on the page and misleads the reader
-%% it exists for, and every character the pattern refuses is one that could
-%% end or corrupt the catalog's /Lang string. The check runs here, once, when
-%% the value is recorded; careerdossier-metadata reads only checked values and
-%% never checks again, so a bad tag is reported exactly once.
+%% recorded: a wrong /Lang cannot be seen on the page, and every character the
+%% pattern refuses could end or corrupt the catalog's /Lang string. This is
+%% the only check; careerdossier-metadata relies on it.
 %%
 %% A blank value is not checked: it clears the field, as for every profile key,
 %% and /Lang falls back to `en'.
@@ -270,7 +246,7 @@
       { \prg_return_false: }
   }
 
-%% Internal: require `name` before identity content is rendered.
+%% Internal: require `name' before identity content is rendered.
 %% #1 is the calling command; it is stringified, never executed, in the
 %% error message.
 \cs_new_protected:Npn \__cdossier_base_require_name:N #1
@@ -280,8 +256,7 @@
   }
 
 %% Internal: require any known profile field. Statement types use this for
-%% email and their type-specific identity requirements; validation remains in
-%% the module that owns profile data rather than being duplicated by a class.
+%% email and their type-specific identity requirements.
 \cs_new_protected:Npn \__cdossier_base_require_field:n #1
   {
     \__cdossier_base_check_known:n {#1}
@@ -309,8 +284,7 @@
     note     .code:n = { \__cdossier_base_store:nn { note }     {#1} } ,
     language .code:n = { \__cdossier_base_store_language:n {#1} } ,
     %% Not a profile field: a rendering preference consumed by the components
-    %% module. `contact-labels` alone means true; the value is validated by
-    %% l3keys' boolean handling.
+    %% module. `contact-labels' alone means true.
     contact-labels .bool_gset:N = \g__cdossier_base_contactlabels_bool ,
     contact-labels .default:n   = true ,
     unknown  .code:n =
@@ -318,14 +292,12 @@
   }
 
 %% ---------------------------------------------------------------------------
-%% Shared class options (#266).
+%% Shared class options.
 %%
 %% Every public class takes the same six options -- fontsize, margin, paper,
 %% bodyfont, medium, and muted -- and the two record classes, resume and CV,
-%% also take entrymeta. Each class used to declare all of them by hand, so one
-%% accepted-value list was restated in four classes and again in the package
-%% that owns the behaviour. These generators declare them once. A class calls
-%% them before its own \keys_define:nn, with its own module name and key path:
+%% also take entrymeta. A class calls these generators before its own
+%% \keys_define:nn, with its own module name and key path:
 %%
 %%   \__cdossier_base_declare_shared_options:nn
 %%     { careerdossier-resume } { cdossier / resume }
@@ -335,26 +307,19 @@
 %% and l3keys adds the generated keys to the same path the class then extends
 %% with its own options and its `unknown' handler.
 %%
-%% For each option a generator emits the class's storage variable, the
-%% `unknown-<key>' message, and the three key properties. The module name is
-%% substituted into the message, so the error a user sees still names the
-%% class, word for word as before. Storage keeps the class's own private name,
-%% \l__cdossier_<class>_<key>_tl, so the rest of the class reads its values
-%% unchanged. The generator sets the default wherever every class agrees on
-%% it; fontsize and margin differ by class (the resume is 11pt and narrow), so
-%% each class sets those two itself, straight after the call.
+%% For each option a generator emits the class's storage variable,
+%% \l__cdossier_<class>_<key>_tl, the `unknown-<key>' message, which names the
+%% class, and the three key properties. It sets the default wherever every
+%% class agrees on it; fontsize and margin differ by class, so each class sets
+%% those two itself, straight after the call.
 %%
-%% Forwarding stays in the class. Each class passes a different subset of the
-%% values to a different set of packages, with \PassOptionsToPackage before
-%% \LoadClass, and the package that owns the behaviour validates what it
-%% receives. That package-level declaration is deliberate, not a leftover: it
-%% keeps each package usable without a class. So a value list lives in two
-%% places, here and in the owning package, and tests/lint/run.sh compares the
-%% two.
+%% Forwarding stays in the class, with \PassOptionsToPackage before \LoadClass.
+%% The package that owns the behavior keeps its own declaration, so that it
+%% works without a class. A value list therefore lives in two places, here and
+%% in the owning package, and tests/lint/run.sh compares the two.
 %%
 %% entrymeta has a generator of its own because only record classes have
-%% entries: it follows the same Record versus Prose line as the
-%% \CDossierRecord...Skip and \CDossierProse...Skip token families.
+%% entries.
 %% ---------------------------------------------------------------------------
 \tl_new:N \l__cdossier_base_option_class_tl
 
@@ -537,20 +502,17 @@
   }
 
 %% \CDossierFieldValue {field} -- expands to the stored value, or nothing if the
-%% field is absent, and errors on an unknown field name (#707). Intended for
-%% shared components that need the raw value (for example to build a link
-%% target). It does not typeset.
+%% field is absent, and errors on an unknown field name. Intended for shared
+%% components that need the raw value, for example to build a link target.
 %%
-%% It stays expandable: careerdossier-links and careerdossier-metadata call it
-%% inside `x'-type expansion, and a heading purifies the title it is given. So
-%% the name is checked against \c__cdossier_base_known_prop rather than by the
+%% It must stay expandable: careerdossier-links and careerdossier-metadata call
+%% it inside `x'-type expansion, and a heading purifies the title it is given.
+%% So the name is checked against \c__cdossier_base_known_prop, not by the
 %% protected \__cdossier_base_check_known:n, and the error is l3msg's
-%% expandable form, `unknown-field-expandable'. TeX reports it as the misuse
-%% of a control sequence named \??? and prints the message after it. Nothing is
-%% expanded after the error.
+%% expandable form.
 %%
-%% \prop_item:Nn returns \q_no_value when the key is absent; guard it so that a
-%% missing field always expands to empty rather than leaking the quark.
+%% \prop_item:Nn returns \q_no_value when the key is absent; the guard makes a
+%% missing field expand to nothing instead of leaking the quark.
 \NewExpandableDocumentCommand \CDossierFieldValue { m }
   {
     \prop_if_in:NnTF \c__cdossier_base_known_prop {#1}

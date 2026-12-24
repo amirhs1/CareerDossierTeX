@@ -22,8 +22,7 @@
   }
 % The declaration side of #541, which \cdossiertestBibName cannot reach:
 % that one drives the parsed name part, and this drives the declared one. The
-% declaration is stored globally and a group would not contain it, but it is
-% matched here, so it is not among the ones reported at \end{document}.
+% declaration is stored globally, so the group below does not contain it.
 \cs_new_protected:Npn \cdossiertestBibDeclaredDelimiter
   {
     \CDossierHighlightAuthor{family={Hopper}, given={Grace\bibnamedelima Brewster}}
@@ -84,14 +83,14 @@
   \cdossiertestBibName{Van den Berg}{Maria\bibnamedelimb Elena}
 }
 
-% The delimiter spelling was the documented workaround before the normalisation
+% The delimiter spelling was the documented workaround before the normalization
 % existed, so a document carrying it must keep matching rather than trade one
 % silent failure for another.
 \TEST{declaration-written-with-a-delimiter-still-matches}{
   \cdossiertestBibDeclaredDelimiter
 }
 
-% Normalising the delimiter must not make the comparison indiscriminate: a
+% Normalizing the delimiter must not make the comparison indiscriminate: a
 % different multi-word name still has to miss.
 \TEST{different-multi-word-given-does-not-match}{
   \cdossiertestBibName{Van den Berg}{Maria\bibnamedelima Teresa}
@@ -108,8 +107,8 @@
 %
 % \biburlbigskip must have no stretch component at all. A cap merely bounds the
 % stretch, and TeX exceeds a stated stretch to set an otherwise underfull line,
-% which is how a 262-character URL split under the earlier 0mu plus 1mu. Rigid
-% glue is the guarantee: there is nothing to stretch.
+% which can split a long URL. Rigid glue is the guarantee: there is nothing to
+% stretch.
 \TEST{url-glue-is-rigid}{
   \showthe\biburlbigskip
 }
@@ -129,4 +128,3 @@
 }
 
 \END
-\end{document}

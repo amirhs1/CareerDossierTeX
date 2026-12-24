@@ -1,15 +1,11 @@
 % statement-option-values.lvt — rejected careerdossier-statement option values
 % (#212).
 %
-% See resume-option-values.lvt for the contract these files assert. `type' has
-% named its seven accepted values since v0.5.0 -- it was the precedent this
-% issue generalised -- but it stated them from a hand-rolled \str_case:nnF
-% whose fallback no check could see, so only the smoke suite pinned its
-% message. It is now an ordinary choice list and is asserted here with
-% the other five.
+% See resume-option-values.lvt for the contract these files assert. `type' is
+% the option only this class has.
 \input{regression-test}
 \documentclass{careerdossier-statement}
-\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\input{profile-name-email.inc}
 
 \ExplSyntaxOn
 \NewDocumentCommand \cdossiertestSetOption { m }
@@ -67,4 +63,3 @@
 }
 
 \END
-\end{document}

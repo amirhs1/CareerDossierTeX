@@ -1,58 +1,36 @@
-% resume-subsection-edges.lvt — #337 record subsection boundaries.
+% resume-subsection-edges.lvt — record subsection boundaries.
 %
-% \CDossierSubsection is new on this class, and three of its four contracts are
-% invisible in the token values alone.
+% \CDossierSubsection's four contracts:
 %
 % 1. A section that opens *directly* with a subsection leaves the same gap as a
 %    section that opens with an entry: \CDossierRecordSectionBelowSkip, and not
-%    max(that, \CDossierRecordSubsectionAboveSkip). The record classes render
-%    their headings through the shared primitive rather than \@startsection, so
-%    they get no \if@nobreak guard for free and
-%    \__cdossier_components_section_is_empty:TF supplies the equivalent by
-%    reading \prevdepth. Anything at all typeset since the section rule turns
-%    the guard off again.
+%    max(that, \CDossierRecordSubsectionAboveSkip).
+%    \__cdossier_components_section_is_empty:TF decides it by reading
+%    \prevdepth; anything typeset since the section rule turns the guard off.
 %
 % 2. Where the guard is off, \CDossierRecordSubsectionAboveSkip owns the
-%    boundary. It must, or it would be the dead token #204 retired two
-%    others for.
+%    boundary.
 %
 % 3. \CDossierRecordSubsectionBelowSkip owns the boundary under the heading
 %    whether the next block is an entry run (opening at
 %    \CDossierRecordEntryAboveSkip, 0.3125) or a bullet list (opening at
-%    \CDossierRecordListEdgeAboveSkip, 0.25). That is the whole reason one token
-%    pair serves both, and it is why the ratio is 0.375 and could not be ported
-%    from \CDossierProseSubsectionBelowSkip, which ties the entry claim.
+%    \CDossierRecordListEdgeAboveSkip, 0.25), so its ratio (0.375) must exceed
+%    both.
 %
-% 4. #340, a second time. The shared heading primitive ends `\par\nobreak',
-%    and a break at glue is legal only when a non-discardable item precedes it,
-%    so glue placed straight after that penalty is not a breakpoint. A section
-%    escapes this because its rule puts a box between the two; a subsection has
-%    no rule, so it emits its own zero penalty instead. Without it a run of empty
-%    subsections has no legal breakpoint anywhere in it.
+% 4. A run of empty subsections stays breakable. The heading primitive ends
+%    `\par\nobreak', and glue right after a penalty is no breakpoint, so the
+%    subsection emits its own zero penalty; a section's rule does that job.
 %
-% The assertion for 1-3 is the vertical list itself, with every glue node's
-% width, rather than the \pagetotal differences resume-entry-edges.lvt uses.
-% \pagetotal cannot separate the two terms that differ here: a suppressed
-% above-gap leaves \prevdepth at the -1000pt sentinel, which also suppresses the
-% *interline* glue before the heading box, so a guarded and an unguarded opening
-% differ by the token difference plus a baselineskip correction. Reading the glue
-% directly reports each token where it lands and keeps the baselineskip glue
-% visible as its own node instead of folded into a total.
+% The assertion for 1-3 is the glue list, not \pagetotal differences: a
+% suppressed above-gap also suppresses the interline glue before the heading
+% box, and \pagetotal would fold the two into one number.
 %
-% The breakpoint counter for 4 is the one from resume-entry-edges.lvt.
-%
-% The two `whatsit' nodes at the list's closing edge are the
-% auxiliary-file writes that carry the list's item count and its edge line
-% counts (#562). They moved into the vertical list when the policy began ending the
-% final item's paragraph itself in order to read `\prevgraf'; before that the
-% writes were contributed while the last item's paragraph was still open, so they
-% sat in a horizontal list this dump cannot see. Every skip and penalty around
-% them is unchanged, and the breakpoints are too — the `P-51' beside them was
-% already one — which is the whole of why the baseline moved and the 55 layout
-% fixtures' PDFs did not.
+% Source of the values: the ratios in #206, #420, and #356, times
+% \CDossierBodyLeading (#138). The interline glue is TeX's own.
 \input{regression-test}
 \documentclass{careerdossier-resume}
 \input{profile-name-email.inc}
+\input{vertical-list.inc}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \cdossiertest_tokens:
@@ -69,11 +47,9 @@
       \int_use:N \CDossierSubsectionNeedLines }
     \TYPE { section-need-lines~=~ \int_use:N \CDossierSectionNeedLines }
   }
-%% The guard's own verdict, reported where the subsection would read it. The
-%% \pagetotal differences below are the consequence; this is the decision, and
-%% it is stated separately so a future change that breaks the coupling to the
-%% section rule's closing \nointerlineskip fails on the cause rather than only
-%% on a number four lines further down.
+%% The guard's own verdict, where the subsection would read it. The glue lists
+%% below are the consequence; this is the decision, so a change that breaks the
+%% coupling to the section rule's closing \nointerlineskip fails on its cause.
 \cs_new_protected:Npn \cdossiertest_guard:n #1
   {
     \par
@@ -95,53 +71,12 @@
 %% arithmetic rather than with string.format because a format string needs a
 %% percent sign, which TeX reads as a comment and would silently truncate the
 %% chunk.
-\newcommand\cdossiertestList[1]{%
-  \TYPE{#1 list = \directlua{
-    local t = {}
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        local pt = math.floor(n.width / 655.36 + 0.5) / 100
-        local kind = node.subtypes("glue")[n.subtype] or "userskip"
-        table.insert(t, kind .. ":" .. tostring(pt) .. "pt")
-      elseif n.id == node.id("penalty") then
-        table.insert(t, "penalty:" .. n.penalty)
-      elseif n.id == node.id("hlist") then
-        table.insert(t, "box")
-      elseif n.id == node.id("rule") then
-        table.insert(t, "rule")
-      else
-        table.insert(t, node.type(n.id))
-      end
-    end
-    tex.sprint(table.concat(t, " "))
-  }}%
-}
-\newcommand\cdossiertestBreaks[1]{%
-  \TYPE{#1 legal-breakpoints = \directlua{
-    local legal = 0
-    local prev = nil
-    for n in node.traverse(tex.box[9].list) do
-      if n.id == node.id("glue") then
-        if prev ~= nil
-           and prev.id ~= node.id("glue")
-           and prev.id ~= node.id("penalty")
-           and prev.id ~= node.id("kern") then
-          legal = legal + 1
-        end
-      elseif n.id == node.id("penalty") then
-        if n.penalty < 10000 then legal = legal + 1 end
-      end
-      prev = n
-    end
-    tex.sprint(legal)
-  }}%
-}
 \makeatother
 
 \begin{document}
 \START
 
-% The tokens the differences below resolve, for reading them against.
+% The tokens the glue lists below resolve, for reading them against.
 \TEST{subsection-tokens}{
   \cdossiertestTokens
 }
@@ -150,7 +85,7 @@
 % first is the section-opens-with-a-subsection case; an entry, a bullet list, and
 % a line of free prose each end it, and each is a separate mechanism reaching
 % \prevdepth, so each is stated rather than assumed to follow from the others.
-\TEST{guard-verdict-by-neighbour}{
+\TEST{guard-verdict-by-neighbor}{
   \CDossierSection{Experience}
   \cdossiertestGuard{after-section-rule}
   \begin{CDossierEntry}[title = {Staff Engineer}]
@@ -192,7 +127,7 @@
 % \CDossierRecordListEdgeAboveSkip. If it ever tied either of them, the token
 % would stop reaching the page and this pair of lists would stop differing when
 % it changed.
-\TEST{below-skip-owns-both-neighbours}{
+\TEST{below-skip-owns-both-neighbors}{
   \setbox9=\vbox{\CDossierSubsection{T}%
     \begin{CDossierEntry}[title = {First Entry}]\end{CDossierEntry}}
   \cdossiertestList{subsection-then-entry}
@@ -201,8 +136,8 @@
   \cdossiertestList{subsection-then-list}
 }
 
-% Contract 4. A run of empty subsections, the shape #340 filed against
-% empty sections. Every boundary in the run must stay a legal breakpoint; with
+% Contract 4. A run of empty subsections. Every boundary in the run must stay
+% a legal breakpoint; with
 % the subsection's own zero penalty removed the count collapses, because each
 % heading's \nobreak sits immediately before the glue that would otherwise carry
 % the break and the next subsection's \addvspace collapses into that same glue

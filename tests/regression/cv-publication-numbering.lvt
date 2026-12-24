@@ -9,7 +9,7 @@
 % self-contained list — and that continuing across groups is opt-in through
 % `numbering=continue'. So the first thing this fixture pins is the *default*,
 % which no other test asserted: cv-subsection-edges.lvt uses one list and the
-% tagged cv-subsection baseline uses two but had no way to say which behaviour
+% tagged cv-subsection baseline uses two but had no way to say which behavior
 % it was recording.
 %
 % What is typed is \value{enumi} immediately after each \CDossierPublication,
@@ -37,7 +37,7 @@
 \START
 
 % 1. The default. Two lists in one section both restart, which is the shipped
-% behaviour and the one a document that says nothing must keep.
+% behavior and the one a document that says nothing must keep.
 \TEST{default-restarts-per-list}{
   \CDossierSection{Selected Publications}
   \CDossierSubsection{Journal Articles}
@@ -132,4 +132,3 @@
 }
 
 \END
-\end{document}

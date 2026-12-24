@@ -4,7 +4,7 @@
 % the marker-tracing instrument and for tracing the roles rather than comparing
 % them to each other. Only the class option differs.
 %
-% This is a separate file rather than a fourth test there because `family' is a
+% This is a separate file rather than another test there because `family' is a
 % class option and a class takes one set of \documentclass options per document.
 % Setting the key afterwards would assert nothing: `family' has exactly one
 % consumer, the load-time branch choosing the PDF document type, so a post-load
