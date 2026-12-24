@@ -16,24 +16,19 @@
 %% This work consists of the files listed in manifest.txt.
 %%
 %% careerdossier-letter owns the English industry and academic cover-letter
-%% families: Letter/A4 geometry, class options, letter-specific metadata keys,
-%% and prose structure driven by the shared design tokens,
+%% families: Letter/A4 selection, class options, letter-specific metadata keys,
 %% the collapsing recipient block, and the letterhead and closing commands.
-%% Shared identity and contact logic (the centered sender block, contact line,
-%% link wrappers) and the required-`name' validation live in
-%% careerdossier-components and careerdossier-base; this class only arranges
-%% that material and adds the letter body around it.
+%% Shared identity and contact logic and the required-`name' validation live in
+%% careerdossier-components and careerdossier-base.
 %%
 %% Responsibilities: select Letter or A4 and delegate geometry to
-%% careerdossier-tokens; process fontsize=10pt|11pt|12pt and
-%% margin=normal|narrow, keeping 12pt,normal as the prose-oriented defaults;
-%% derive paragraph, letterhead-block, salutation, and signature rhythm from the
-%% shared tokens; define prose-friendly page breaking; render the date,
-%% recipient, optional subject, salutation, and closing; reuse the shared sender
-%% identity; and process family=industry|academic as a label- and metadata-only
-%% choice with industry as the default.
+%% careerdossier-tokens; process the class options, keeping 12pt,normal as the
+%% prose-oriented defaults; derive every vertical gap from the shared tokens;
+%% render the date, recipient, optional subject, salutation, and closing; and
+%% process family=industry|academic as a label- and metadata-only choice with
+%% industry as the default.
 
-%% Module graph, checked by tests/lint/run-module-graph.sh (#731):
+%% Module graph, checked by tests/lint/run-module-graph.sh:
 %% Offers: none
 %% Reads: none
 
@@ -50,13 +45,12 @@
 \tl_new:N \l__cdossier_letter_family_tl
 \tl_set:Nn \l__cdossier_letter_family_tl { industry }
 
-%% careerdossier-base declares the six options every class
-%% shares, each with its storage, its accepted values, and its class-named
-%% message; see `Shared class options' there (#266). The class adds its own `family'
-%% option, its unknown-option message, and its unknown-key handler to the same
-%% key path, and sets the two defaults that differ by class.
-%% careerdossier-components would load base later anyway; it is loaded here
-%% because the declarations must exist before \ProcessKeysOptions.
+%% careerdossier-base declares the options the classes share; see `Shared class
+%% options' there. This class adds its own `family' option, its unknown-option
+%% message, and its unknown-key handler to the same key path, and sets the two
+%% defaults that differ by class. The package is loaded here, before
+%% careerdossier-components would load it, because the declarations must exist
+%% before \ProcessKeysOptions.
 \RequirePackage { careerdossier-base }
 \__cdossier_base_declare_shared_options:nn
   { careerdossier-letter } { cdossier / letter }
@@ -74,11 +68,8 @@
     combinations~cannot~be~set~here.
   }
 
-%% l3keys' own choice error reports that the value is not one of a fixed set
-%% without saying what that set is, so the class's own choice-valued option
-%% below names its accepted values, as the shared ones do. Each message is
-%% reached through the matching `<key> / unknown' sub-key, which l3keys runs in
-%% place of its stock error.
+%% l3keys' own choice error does not say what the accepted values are, so they
+%% are named here, through the `<key> / unknown' sub-key.
 \msg_new:nnnn { careerdossier-letter } { unknown-family }
   { Unknown~'family'~value~'#1'~for~careerdossier-letter. }
   {
@@ -111,9 +102,8 @@
       }
       { careerdossier-tokens }
   }
-%% The class validates the public values;
-%% careerdossier-components owns the page furniture and the de-emphasis role,
-%% and therefore owns both resulting decisions (#184, #271).
+%% The class validates the public values; careerdossier-components owns the
+%% decisions they make.
 \use:x
   {
     \exp_not:N \PassOptionsToPackage
@@ -137,7 +127,8 @@
 %% Shared modules. careerdossier-components pulls in base (profile metadata and
 %% required-field validation), typography (the LuaLaTeX guard and fonts), and
 %% theme; geometry and hyperref complete the page and link machinery. hyperref
-%% loads last so the theme's print-safe link hook applies regardless of order.
+%% loads last; the theme and the other shared modules reach it through hooks
+%% that wait for it.
 %% ---------------------------------------------------------------------------
 \RequirePackage { careerdossier-components }
 \RequirePackage { careerdossier-tokens }
@@ -156,23 +147,17 @@
 \__cdossier_components_runninglabel:n { Cover~Letter }
 \__cdossier_components_apply_page_furniture:
 
-%% Block format: no paragraph indentation, paragraphs separated by the shared
-%% prose token. \emergencystretch keeps justified prose from producing overfull
-%% boxes when a paragraph has few break points; #272 made it the shared
-%% token every family applies, so the reasoning now lives with the value in
-%% careerdossier-tokens.
+%% Block format: no paragraph indentation, paragraphs separated by the letter's
+%% own token. For \emergencystretch, see careerdossier-tokens.
 \setlength { \parindent }       { 0pt }
 \setlength { \parskip }         { \CDossierLetterParSkip }
 \setlength { \emergencystretch }{ \CDossierEmergencyStretch }
 
-%% Typographic page-break penalties (#171): see careerdossier-tokens for
-%% the shared values and the reasoning for using one strength across families.
+%% Typographic page-break penalties; see careerdossier-tokens.
 \CDossierApplyPageBreakPenalties
 
-%% Nothing that follows a letter header is a section -- the next
-%% block is the date line, at \CDossierLetterBlockSkip (#223). The letter therefore
-%% names its own gap below the header stack instead of carrying a floor set by
-%% a section boundary the class does not have.
+%% The block below the header stack is the date line, not a section, so the
+%% letter names its own token for that boundary.
 \__cdossier_components_headerbelow:N \CDossierLetterHeaderBelowSkip
 
 %% ---------------------------------------------------------------------------
@@ -239,32 +224,21 @@
 %% The recipient name, title, organization, and address are printed in a fixed
 %% logical order, each on its own line, with a line break inserted only between
 %% present lines. A missing field therefore leaves no blank line, and when every
-%% field is absent the caller omits the block entirely (see the letterhead).
+%% field is absent the caller omits the block entirely.
 %%
-%% The break carries \CDossierLetterRecipientLineGapSkip (#204). Until then
-%% it was a bare `\\', which is plain `\baselineskip' -- the only vertical
-%% distance in the letter that the token system did not express. The token
-%% defaults to 0.00, which is that same plain `\baselineskip'.
+%% The whole block is one paragraph, so a bare `\\' would leave no character
+%% between two lines in the tagged text: `Casey ReaderExample Company'.
+%% `\pdffakespace' emits a real, zero-width U+0020; see
+%% careerdossier-components.sty for the mechanism and the untagged fallback.
 %%
-%% The whole block is one paragraph, so a bare `\\' leaves the
-%% consecutive lines with no character between them at all and a consumer that
-%% reads the structure element's logical text gets `Casey ReaderExample
-%% Company' (#302). `\pdffakespace' emits a real, zero-width U+0020 (see
-%% careerdossier-components.sty for the mechanism and the untagged fallback).
+%% The fake space hangs off `\\' itself, for the length of this block only,
+%% and not off the four call sites below: a recipient address takes its own
+%% `\\' inside the field value, which never passes through
+%% \__cdossier_letter_rcptline:N.
 %%
-%% The separator hangs off `\\' itself, for the length of this block only,
-%% rather than off the four call sites below. A recipient address is documented
-%% as taking its own `\\' -- every shipped example uses one, "123 Discovery
-%% Avenue\\Vancouver, BC" -- and that break is inside a *field value*, so it
-%% never passes through \__cdossier_letter_rcptline:N. Attaching the separator
-%% to the call sites would have left the address half of the block still glued
-%% together, which is the same partial fix the fixtures would not have caught:
-%% no tagging fixture sets recipient-address.
-%%
-%% The `\mbox' is load-bearing and not decoration. `\pdffakespace' expands to a
-%% zero-width *skip*, and glue on either side of a forced line break is
-%% discardable -- placed bare before or after the `\\' it is dropped again and
-%% no space is emitted at all. Boxing it makes it survive the break.
+%% The `\mbox' is load-bearing. `\pdffakespace' expands to a zero-width *skip*,
+%% and glue on either side of a forced line break is discarded; boxed, it
+%% survives the break.
 %% ---------------------------------------------------------------------------
 \cs_new_protected:Npn \__cdossier_letter_origcr: { }
 
@@ -283,8 +257,7 @@
     \group_begin:
       %% Captured here, not at load time: \\ is whatever the surrounding
       %% context has made it, and the redefinition must not outlive the block.
-      %% The saved command keeps the optional-argument scan, so `\\[<skip>]'
-      %% and a user's bare `\\' both still behave exactly as before.
+      %% The saved command keeps the optional-argument scan of `\\[<skip>]'.
       \cs_set_eq:NN \__cdossier_letter_origcr: \\
       \cs_set_protected:Npn \\
         { \mbox { \pdffakespace } \__cdossier_letter_origcr: }
@@ -315,21 +288,8 @@
 %% date, recipient block, optional subject, and salutation. Each optional block
 %% and the vertical space that follows it are emitted together, so a blank date,
 %% recipient, subject, or salutation leaves no gap; with a blank salutation the
-%% body takes its place (#689). \MakeCDossierHeader validates `name'.
-%%
-%% The header -> date boundary is owned by the header stack's own
-%% below-token, which \MakeCDossierHeader has already contributed (#204) -- for
-%% this class \CDossierLetterHeaderBelowSkip (#223). The retired
-%% \CDossierLetterheadBelowSkip claimed the same boundary immediately
-%% afterwards with a smaller value, and `\addvspace' takes the maximum, so it
-%% never reached the page. The measurement, both ratios included, is in #204's
-%% table of unreachable tokens; doc/careerdossier.tex ("Three vertical-spacing
-%% tokens retired, two added") records only the retirement.
-%%
-%% The subject line uses \CDossierSubjectStyle, the role that
-%% describes it (#299). It previously borrowed \CDossierEntryTitleStyle, which names a
-%% resume or CV entry heading -- a shape that happens to match, attached to a
-%% name that does not describe this line. Nothing on the page moved.
+%% body takes its place. \MakeCDossierHeader validates `name' and contributes
+%% the header -> date boundary, \CDossierLetterHeaderBelowSkip.
 %% ---------------------------------------------------------------------------
 \NewDocumentCommand \MakeCDossierLetterhead { }
   {
@@ -366,33 +326,18 @@
 %% space, and the profile name. Validates `name' because it prints it.
 %%
 %% A blank closing drops only the closing line and its paragraph space; the
-%% body's closing edge, the signature space, and the name stay (#689). The
-%% \nobreak below stays outside that guard: with no closing line it follows the
-%% \addvspace glue, which remains the one legal break between the body and the
-%% name, as it is when a closing line is present.
+%% body's closing edge, \CDossierLetterBodyBelowSkip, the signature space, and
+%% the name stay. The \nobreak below stays outside that guard: with no closing
+%% line it follows the \addvspace glue, which remains the one legal break
+%% between the body and the name.
 %%
-%% The body's closing edge is \CDossierLetterBodyBelowSkip, the pair
-%% of \CDossierLetterBodyAboveSkip that opens it (#204). It previously borrowed
-%% \CDossierLetterBlockSkip, which names the boundary *between letterhead
-%% blocks*; the two are separate boundaries and the default value is unchanged.
+%% The \nobreak before the signature gap keeps the closing text with the name.
+%% They are two one-line paragraphs, so \clubpenalty and \widowpenalty never see
+%% the boundary between them, and \vspace's glue there is a legal breakpoint.
 %%
-%% The \nobreak before the signature gap (#421). The closing text and the
-%% name are two separate one-line paragraphs, so \clubpenalty and \widowpenalty
-%% never see the boundary between them -- those parameters govern the first and
-%% last line *of one paragraph*, and here each paragraph is a single line that
-%% is both. The only material between the two is \vspace's glue, and a modern
-%% \@vspace in vertical mode contributes \vskip alone (the \hrule\nobreak pair
-%% belongs to \vspace*), so that glue follows a box and is a legal breakpoint:
-%% "Sincerely," could be left at the foot of one page with the signature name
-%% alone at the head of the next.
-%%
-%% This is not a token. Every vertical token here is rigid and the class is
-%% \raggedbottom, so page badness is constant and only p >= 10000 changes which
-%% candidate the page builder keeps (#342) -- a keep-together that is not
-%% infinite is not a keep, and a named integer would advertise a dial the page
-%% builder cannot read. The closing block is two lines: forbidding this one
-%% boundary cannot overflow a page, it moves the whole block to the next one,
-%% breaking instead at the \addvspace above -- which stays legal.
+%% It is not a token, because only an infinite penalty has an effect here; see
+%% ARCHITECTURE.md, "Page-break penalties". It cannot overflow a page: the
+%% two-line block breaks at the \addvspace above instead.
 %% ---------------------------------------------------------------------------
 \NewDocumentCommand \MakeCDossierClosing { }
   {
