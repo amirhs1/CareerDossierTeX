@@ -46,6 +46,12 @@
       { \TYPE{ pdffakespace ~ = ~ defined-on-the-untagged-path } }
       { \TYPE{ pdffakespace ~ = ~ MISSING } }
   }
+%% The same report with the fallback taken away, within the test's group.
+\cs_new_protected:Npn \cdossiertestReportNoFallback
+  {
+    \cs_set_eq:NN \pdffakespace \tex_undefined:D
+    \cdossiertestReportFallback
+  }
 
 %% Replace the separator and the three semantic roles with markers, so the
 %% baseline shows both which cells rendered and where a separator fell between
@@ -96,6 +102,11 @@
 \TEST{location-without-organization-emits-no-separator}{
   \cdossiertestTraceSeparator
   \cdossiertestEntryHead{Research Engineer}{}{Berlin, DE}{}
+}
+
+% The negative case: a missing fallback is reported.
+\TEST{missing-fallback-is-reported}{
+  \cdossiertestReportNoFallback
 }
 
 \END

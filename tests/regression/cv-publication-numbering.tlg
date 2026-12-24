@@ -46,3 +46,19 @@ For immediate help type H <return>.
 l. ...}
 The only supported key is 'numbering'.
 ============================================================
+============================================================
+TEST 7: unknown-publication-key
+============================================================
+! Package careerdossier-cv Error: Unknown \CDossierPublication key 'journal'.
+For immediate help type H <return>.
+ ...                                              
+l. ...}
+The supported keys are: authors, title, venue, date, doi, url, note.
+============================================================
+============================================================
+TEST 8: tenth-entry-without-a-record-asks-for-a-rerun
+============================================================
+[1
+]
+Package careerdossier-cv Warning: Publication list label widths need another run: rerun LaTeX to settle the label box.
+============================================================

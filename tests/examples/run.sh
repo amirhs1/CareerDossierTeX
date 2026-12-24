@@ -66,6 +66,8 @@ out="$root/build/example-test"
 . "$root/tests/lib/runner.sh"
 # shellcheck source=tests/lib/log-allow.sh
 . "$root/tests/lib/log-allow.sh"
+# shellcheck source=tests/lib/control.sh
+. "$root/tests/lib/control.sh"
 
 cd "$root" || exit 1
 
@@ -114,6 +116,69 @@ export SOURCE_DATE_EPOCH=1700000000
 fail=0
 checked=0
 
+# Property 3: no WARN or ERROR line in a Biber log.
+example_biber_log() { # <blg>
+  local biber_lines
+  biber_lines="$(grep -Ei '(^| - |> )(WARN|ERROR) -' "$1" || true)"
+  if [ -n "$biber_lines" ]; then
+    echo "  BIBER WARNINGS/ERRORS:"
+    printf '%s\n' "$biber_lines" | sed 's/^/    /'
+    return 1
+  fi
+  echo "  Biber log clean"
+}
+
+# Property 5: no /ActualText. -a, because grep otherwise reports one "Binary
+# file matches" line for the whole PDF.
+example_actualtext() { # <pdf>
+  if grep -qa '/ActualText' "$1"; then
+    echo "  /ActualText PRESENT — see issue #72."
+    return 1
+  fi
+  echo "  no /ActualText spans"
+}
+
+# Property 6: two builds are byte-identical.
+example_identical() { # <pdf> <second pdf>
+  local n
+  if cmp -s "$1" "$2"; then
+    echo "  second build byte-identical"
+    return 0
+  fi
+  n="$(cmp -l "$1" "$2" 2>/dev/null | wc -l | tr -d ' ')"
+  echo "  NOT REPRODUCIBLE: two builds differ in $n bytes"
+  echo "    ($1, $2)"
+  return 1
+}
+
+# The controls: each hands one check above a file that breaks its property.
+example_controls() {
+  local dir="$out/controls"
+  mkdir -p "$dir" || { controls_failed=1; return; }
+  echo "== controls =="
+  printf '[0] Config.pm:344> INFO - This is Biber 2.24\n' > "$dir/clean.blg"
+  control "a clean Biber log" OK example_biber_log "$dir/clean.blg"
+  printf "[119] Biber.pm:133> WARN - I didn't find a database entry for 'nokey' (section 0)\n" \
+    > "$dir/warn.blg"
+  control "a Biber log with a warning" "BIBER WARNINGS/ERRORS" \
+    example_biber_log "$dir/warn.blg"
+  printf "[205] Utils.pm:494> ERROR - Cannot find 'none.bib'!\n" > "$dir/error.blg"
+  control "a Biber log with an error" "BIBER WARNINGS/ERRORS" \
+    example_biber_log "$dir/error.blg"
+  printf '%%PDF-1.7\n\200\000/Span<</MCID 0>>BDC\n' > "$dir/one.pdf"
+  cp "$dir/one.pdf" "$dir/same.pdf"
+  printf '%%PDF-1.7\n\200\000/Span<</ActualText(x)>>BDC\n' > "$dir/other.pdf"
+  control "a PDF without /ActualText" OK example_actualtext "$dir/one.pdf"
+  control "a PDF with /ActualText" "/ActualText PRESENT" \
+    example_actualtext "$dir/other.pdf"
+  control "two identical PDFs" OK example_identical "$dir/one.pdf" "$dir/same.pdf"
+  control "two different PDFs" "NOT REPRODUCIBLE" \
+    example_identical "$dir/one.pdf" "$dir/other.pdf"
+  echo
+}
+example_controls
+[ "$controls_failed" -eq 0 ] || fail=1
+
 for tex in "${examples[@]}"; do
   base="$(basename "$tex" .tex)"
   echo "== $tex =="
@@ -147,14 +212,7 @@ for tex in "${examples[@]}"; do
 
   # 3. The Biber log, for an example that has a bibliography.
   if [ -f "$out/$base.blg" ]; then
-    biber_lines="$(grep -Ei '(^| - )(WARN|ERROR) -' "$out/$base.blg" || true)"
-    if [ -n "$biber_lines" ]; then
-      echo "  BIBER WARNINGS/ERRORS:"
-      printf '%s\n' "$biber_lines" | sed 's/^/    /'
-      bad=1
-    else
-      echo "  Biber log clean"
-    fi
+    example_biber_log "$out/$base.blg" || bad=1
   fi
 
   # 4. The extracted text. A failed extraction is a failure of its own, never
@@ -183,27 +241,16 @@ for tex in "${examples[@]}"; do
     esac
   fi
 
-  # 5. No /ActualText. -a, because grep otherwise reports one "Binary file
-  # matches" line for the whole PDF.
-  if grep -qa '/ActualText' "$out/$base.pdf"; then
-    echo "  /ActualText PRESENT — see issue #72."
-    bad=1
-  else
-    echo "  no /ActualText spans"
-  fi
+  # 5. No /ActualText.
+  example_actualtext "$out/$base.pdf" || bad=1
 
   # 6. A second build, into a directory of its own, is byte-identical.
   if ! runner_latexmk "$again/$base.stdout" \
        -usepretex="$pretex" -output-directory="$again" "$tex"; then
     echo "  SECOND BUILD FAILED (see $again/$base.log)"
     bad=1
-  elif cmp -s "$out/$base.pdf" "$again/$base.pdf"; then
-    echo "  second build byte-identical"
   else
-    n="$(cmp -l "$out/$base.pdf" "$again/$base.pdf" 2>/dev/null | wc -l | tr -d ' ')"
-    echo "  NOT REPRODUCIBLE: two builds differ in $n bytes"
-    echo "    ($out/$base.pdf, $again/$base.pdf)"
-    bad=1
+    example_identical "$out/$base.pdf" "$again/$base.pdf" || bad=1
   fi
 
   [ "$bad" -eq 0 ] || fail=1

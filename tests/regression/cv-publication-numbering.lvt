@@ -32,6 +32,13 @@
 \makeatletter
 \newcommand\cdossiertestNumber[1]{\TYPE{#1 number = \arabic{enumi}}}
 \makeatother
+\ExplSyntaxOn
+\cs_new_protected:Npn \cdossiertestPublications #1
+  {
+    \prg_replicate:nn {#1}
+      { \CDossierPublication{ authors = {A.~Lovelace} , title = {Note} } }
+  }
+\ExplSyntaxOff
 
 \begin{document}
 \START
@@ -128,6 +135,26 @@
   \CDossierSection{Selected Publications}
   \begin{CDossierPublications}[ordering = source]
     \CDossierPublication{authors = {A. Lovelace}, title = {First}}
+  \end{CDossierPublications}
+}
+
+% 7. An unknown key on a publication is rejected, and the error names the
+% supported keys.
+\TEST{unknown-publication-key}{
+  \CDossierSection{Selected Publications}
+  \begin{CDossierPublications}
+    \CDossierPublication
+      {authors = {A. Lovelace}, title = {First}, journal = {Notes}}
+  \end{CDossierPublications}
+}
+
+% 8. The label box is measured from the last number the .aux recorded. Without
+% a record a tenth entry has a wider label than the box, and the list asks for
+% another run.
+\TEST{tenth-entry-without-a-record-asks-for-a-rerun}{
+  \CDossierSection{Selected Publications}
+  \begin{CDossierPublications}
+    \cdossiertestPublications{10}
   \end{CDossierPublications}
 }
 

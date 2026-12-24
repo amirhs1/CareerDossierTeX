@@ -12,10 +12,17 @@
     the~shared~list~token~CDossierRecordItemSepSkip~is~
     \skip_use:N \CDossierRecordItemSepSkip .
   }
+\cs_new_protected:Npn \cdossiertest_compare:
+  {
+    \skip_if_eq:nnF { \bibitemsep } { \CDossierRecordItemSepSkip }
+      { \msg_error:nn { cdossier-test } { unshared-bibitemsep } }
+  }
 \ExplSyntaxOff
+\input{must-report.inc}
 \begin{document}
 \ExplSyntaxOn
-\skip_if_eq:nnF { \bibitemsep } { \CDossierRecordItemSepSkip }
-  { \msg_error:nn { cdossier-test } { unshared-bibitemsep } }
+\cdossiertest_compare:
+\cdossiertest_must_report:nn
+  { \skip_add:Nn \bibitemsep { 1pt } } { \cdossiertest_compare: }
 \ExplSyntaxOff
 \end{document}

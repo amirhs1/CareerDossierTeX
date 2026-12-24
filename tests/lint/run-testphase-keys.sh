@@ -26,6 +26,9 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 owner="careerdossier-components.sty"
+# The Work's file list.
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 fail=0
 
 KEYS="begin-vspace begin-extra-vspace begin-unchained-vspace end-vspace end-extra-vspace para-vspace"
@@ -47,10 +50,10 @@ scan() {
   done
 }
 
-# The Work's .sty and .cls files, from manifest.txt: its lines name a path in
-# the first column, and no Work path contains a space.
+# The Work's .sty and .cls files, from manifest.txt. No Work path contains a
+# space.
 work=()
-for f in $(awk '$1 ~ /^careerdossier-.*\.(sty|cls)$/ { print $1 }' "$root/manifest.txt"); do
+for f in $(work_files "$root/manifest.txt"); do
   work+=("$root/$f")
 done
 

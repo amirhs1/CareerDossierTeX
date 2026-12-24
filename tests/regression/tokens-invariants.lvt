@@ -319,6 +319,8 @@
   }
 \NewDocumentCommand \cdossiertestInvariants { m }
   { \cdossiertest_invariants:n {#1} }
+\cs_new_protected:Npn \cdossiertestFalseRelation
+  { \cdossiertest_invariant:nn { 2pt < 1pt } { \dim_compare_p:nNn { 2pt } < { 1pt } } }
 \ExplSyntaxOff
 
 \begin{document}
@@ -328,6 +330,12 @@
   \cdossiertestInvariants{10pt}
   \cdossiertestInvariants{11pt}
   \cdossiertestInvariants{12pt}
+}
+
+% The negative case: a false relation is reported, so `holds' above means
+% something.
+\TEST{false-relation-is-violated}{
+  \cdossiertestFalseRelation
 }
 
 \END

@@ -47,6 +47,8 @@ export TEXINPUTS="$root:${TEXINPUTS:-}"
 . "$root/tests/lib/runner.sh"
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# shellcheck source=tests/lib/control.sh
+. "$root/tests/lib/control.sh"
 
 # A missing tool fails the suite and never skips it: every assertion below
 # reads what Biber wrote, so a run without Biber has checked nothing.
@@ -67,8 +69,93 @@ fanout_warm_fonts "$root/build/glyph-guard/bibliography" || exit 1
 # as in tests/lib/runner.sh; a missing log answers 2, never 1.
 biber_log_scan() {
   [ -s "$1" ] || return 2
-  grep -Ei '(^| - )(WARN|ERROR) -' "$1"
+  grep -Ei '(^| - |> )(WARN|ERROR) -' "$1"
 }
+
+# entry_pairing <word boxes>
+#
+# Prints each entry number with the first word on its baseline. Returns 1 when
+# a number has none, or when there is no number at all.
+entry_pairing() {
+  local pairing
+  pairing="$(awk -F'"' '
+        BEGIN { tol = 2 }
+        # <word xMin=".." yMin=".." xMax=".." yMax="..">text</word>
+        /<word /{
+          text = $0; sub(/^[^>]*>/, "", text); sub(/<\/word>.*$/, "", text)
+          xmin = $2 + 0; ymin = $4 + 0; xmax = $6 + 0
+          if (text ~ /^[0-9]+\)$/ && labelymin[text] == "") {
+            labelymin[text] = ymin; labelxmax[text] = xmax
+            order[++n] = text
+            next
+          }
+          # Leftmost word to the right of a label, on that label|s baseline. The
+          # tolerance is deliberate: a bibliography line mixes roman, bold, and
+          # small text, whose reported yMin differs by a fraction of a point on
+          # one and the same typeset baseline. Requiring exact equality would
+          # match a later word on the line instead of the entry|s first word.
+          for (l in labelymin)
+            if (labelymin[l] - ymin < tol && ymin - labelymin[l] < tol \
+                && xmin > labelxmax[l] \
+                && (entry[l] == "" || xmin < entryxmin[l])) {
+              entry[l] = text; entryxmin[l] = xmin; gap[l] = xmin - labelxmax[l]
+            }
+        }
+        END {
+          for (i = 1; i <= n; i++) {
+            l = order[i]
+            if (entry[l] == "")
+              printf "UNPAIRED %s (no word shares its baseline)\n", l
+            else
+              printf "ok %s -> %s (gap %.3fpt)\n", l, entry[l], gap[l]
+          }
+          if (n == 0) print "NO LABELS FOUND"
+        }' <<< "$1")"
+  printf '%s\n' "$pairing" | sed 's/^/    /'
+  # Here-string, not `printf | grep -q'. Under `pipefail' grep exits on its first
+  # match and the producer can die of SIGPIPE, so the pipeline reports failure
+  # precisely when the pattern *did* match — an inverted gate. tests/links/run.sh
+  # documents the same trap.
+  if grep -qE '^(UNPAIRED|NO LABELS FOUND)' <<< "$pairing"; then
+    echo "  ENTRY NUMBER NOT PAIRED WITH ITS ENTRY"
+    return 1
+  fi
+}
+
+# biber_log_answer <blg>: biber_log_scan's status as text, and 0 only for a
+# clean log.
+biber_log_answer() {
+  local rc
+  biber_log_scan "$1"
+  rc="$?"
+  echo "status $rc"
+  [ "$rc" -eq 1 ]
+}
+
+# The controls: each hands one check above an input that breaks one property.
+bibliography_controls() {
+  local dir="$out/controls" page='<page width="612" height="792">
+'
+  mkdir -p "$dir" || { controls_failed=1; return; }
+  echo "== controls =="
+  printf '[0] Config.pm:344> INFO - This is Biber 2.24\n' > "$dir/clean.blg"
+  control "a clean Biber log" OK biber_log_answer "$dir/clean.blg"
+  printf "[119] Biber.pm:133> WARN - I didn't find a database entry for 'nokey' (section 0)\n" \
+    > "$dir/warn.blg"
+  control "a Biber log with a warning" "status 0" biber_log_answer "$dir/warn.blg"
+  printf "[205] Utils.pm:494> ERROR - Cannot find 'none.bib'!\n" > "$dir/error.blg"
+  control "a Biber log with an error" "status 0" biber_log_answer "$dir/error.blg"
+  control "a missing Biber log" "status 2" biber_log_answer "$dir/no-such.blg"
+
+  control "an entry number on its entry's baseline" OK \
+    entry_pairing "$page$(control_word 72 100 '1)'; control_word 120 101 Lovelace)"
+  control "an entry number off its entry's baseline" "UNPAIRED 1)" \
+    entry_pairing "$page$(control_word 72 100 '1)'; control_word 120 103 Lovelace)"
+  control "a bibliography without entry numbers" "NO LABELS FOUND" \
+    entry_pairing "$page$(control_word 120 100 Lovelace)"
+}
+bibliography_controls
+[ "$controls_failed" -eq 0 ] || exit 1
 
 base="cv-bibliography"
 expected="$base.expected.txt"
@@ -177,49 +264,7 @@ echo "  Biber completed without warnings/errors"
 # content, and that is a property of the PDF itself: check it directly, so a
 # future Poppler change is distinguishable from a real regression here.
 echo "== $base.pdf (each entry number shares its entry's baseline) =="
-pairing="$(pdftotext -bbox "$out/$base.pdf" - \
-  | awk -F'"' '
-      BEGIN { tol = 2 }
-      # <word xMin=".." yMin=".." xMax=".." yMax="..">text</word>
-      /<word /{
-        text = $0; sub(/^[^>]*>/, "", text); sub(/<\/word>.*$/, "", text)
-        xmin = $2 + 0; ymin = $4 + 0; xmax = $6 + 0
-        if (text ~ /^[0-9]+\)$/ && labelymin[text] == "") {
-          labelymin[text] = ymin; labelxmax[text] = xmax
-          order[++n] = text
-          next
-        }
-        # Leftmost word to the right of a label, on that label|s baseline. The
-        # tolerance is deliberate: a bibliography line mixes roman, bold, and
-        # small text, whose reported yMin differs by a fraction of a point on
-        # one and the same typeset baseline. Requiring exact equality would
-        # match a later word on the line instead of the entry|s first word.
-        for (l in labelymin)
-          if (labelymin[l] - ymin < tol && ymin - labelymin[l] < tol \
-              && xmin > labelxmax[l] \
-              && (entry[l] == "" || xmin < entryxmin[l])) {
-            entry[l] = text; entryxmin[l] = xmin; gap[l] = xmin - labelxmax[l]
-          }
-      }
-      END {
-        for (i = 1; i <= n; i++) {
-          l = order[i]
-          if (entry[l] == "")
-            printf "UNPAIRED %s (no word shares its baseline)\n", l
-          else
-            printf "ok %s -> %s (gap %.3fpt)\n", l, entry[l], gap[l]
-        }
-        if (n == 0) print "NO LABELS FOUND"
-      }')"
-printf '%s\n' "$pairing" | sed 's/^/    /'
-# Here-string, not `printf | grep -q'. Under `pipefail' grep exits on its first
-# match and the producer can die of SIGPIPE, so the pipeline reports failure
-# precisely when the pattern *did* match — an inverted gate. tests/links/run.sh
-# documents the same trap.
-if grep -qE '^(UNPAIRED|NO LABELS FOUND)' <<< "$pairing"; then
-  echo "  ENTRY NUMBER NOT PAIRED WITH ITS ENTRY"
-  exit 1
-fi
+entry_pairing "$(pdftotext -bbox "$out/$base.pdf" -)" || exit 1
 
 # The bibliography's inter-entry gap must stay tied to the CV's calibrated list
 # token instead of drifting back to a fixed length. The fixture raises its own

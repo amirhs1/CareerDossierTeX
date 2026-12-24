@@ -161,6 +161,7 @@ one any of them cites.
 | `pointerfixture-wrapped.md` | `OK` |
 | `pointerfixture-sibling.md` | `OK` |
 | `pointerfixture-fenced.md` | `OK` |
+| `pointerfixture-fenced-heading.md` | `no heading of that name` |
 | `pointerfixture-second-name.md` | `no heading of that name` |
 | `pointerfixture-in-form.md` | `OK` |
 | `pointerfixture-in-bad-heading.md` | `no heading of that name` |
@@ -179,6 +180,9 @@ across one. `-sibling` and `-resolvable` both cite a file that exists only besid
 them and not at the repository root, so a lint that resolved only root-relative
 paths would fail them. `-fenced` puts an unresolvable pointer inside a fence,
 where it is illustration.
+
+`-fenced-heading` cites a `#` comment inside its own fence, so a lint that read
+every `#` line of a target as a heading would pass it.
 
 `-second-name` carries one citation with two names, the first valid and the
 second not, so a lint that read only the first name of a citation would pass it.

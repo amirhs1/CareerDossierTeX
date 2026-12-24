@@ -64,8 +64,8 @@ local function is_glob(name)
 end
 
 -- The .sty and .cls filenames manifest.txt lists under "The Work", from that
--- heading to the underline of the next one, as
--- tests/lint/run-version-declarations.sh parses them.
+-- heading to the underline of the next one, as work_files in tests/lib/work.sh
+-- parses them.
 local function manifest_work(path)
   local lines = read_lines(path)
   if not lines then return nil end

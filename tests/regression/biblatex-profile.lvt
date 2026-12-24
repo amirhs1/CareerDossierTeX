@@ -127,4 +127,9 @@
   \cdossiertestBibFormatting{citation}
 }
 
+% An unknown key is rejected, and the error names the supported keys.
+\TEST{unknown-highlight-key-is-rejected}{
+  \CDossierHighlightAuthor{family={Lovelace}, given={Ada}, suffix={II}}
+}
+
 \END

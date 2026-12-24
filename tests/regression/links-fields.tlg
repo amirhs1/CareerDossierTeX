@@ -103,3 +103,8 @@ Package careerdossier-base Warning: The 'orcid' value 'https://orcid.org/~a_b&c^
 (careerdossier-base)                The value is used as given, so check it before publishing.
 inert-text-matches-written-address
 ============================================================
+============================================================
+TEST 21: inert-width-comparison-reports-a-difference
+============================================================
+inert-text-differs: 1.0pt vs 2.0pt
+============================================================

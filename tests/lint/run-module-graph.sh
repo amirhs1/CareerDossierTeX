@@ -59,21 +59,14 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures/modulegraph"
+# The Work's file list, and the TeX comment stripper.
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 fail=0
 
 # scan <file>... -- one verdict line per finding, file names as basenames.
 scan() {
-  awk '
-    function strip(s,   i, c, out) {
-      # Drop everything from the first `%` not escaped by a backslash.
-      out = ""
-      for (i = 1; i <= length(s); i++) {
-        c = substr(s, i, 1)
-        if (c == "%" && (i == 1 || substr(s, i - 1, 1) != "\\")) break
-        out = out c
-      }
-      return out
-    }
+  awk "$TEX_STRIP_AWK"'
     function base(path,   b) {
       b = path; sub(/.*\//, "", b); return b
     }
@@ -111,7 +104,7 @@ scan() {
           else { declread[f, t] = 1; readlist[f] = readlist[f] " " t }
         }
       }
-      code = strip(line)
+      code = tex_strip(line)
       if (code == "") next
       # Private names.
       s = code
@@ -175,7 +168,7 @@ scan() {
 
 # The Work's .sty and .cls files, from manifest.txt.
 work=()
-for f in $(awk '$1 ~ /^careerdossier-.*\.(sty|cls)$/ { print $1 }' "$root/manifest.txt"); do
+for f in $(work_files "$root/manifest.txt"); do
   work+=("$root/$f")
 done
 
