@@ -226,13 +226,31 @@ as git would give it.
 
 | Fixture | Expected verdict |
 | --- | --- |
-| `commitfixture-accepted.txt` | accepted |
-| `commitfixture-no-trailers.txt` | accepted |
-| `commitfixture-free-role.txt` | rejected |
-| `commitfixture-ai-coauthor.txt` | rejected |
-| `commitfixture-no-ai.txt` | accepted |
-| `commitfixture-none-used.txt` | rejected |
-| `commitfixture-none-role.txt` | rejected |
+| `commitfixture-accepted.txt` | accepted: the `full implementation` role |
+| `commitfixture-role-partial.txt` | accepted: the `partial implementation` role |
+| `commitfixture-role-refactor.txt` | accepted: the `refactor` role |
+| `commitfixture-role-plan.txt` | accepted: the `plan` role |
+| `commitfixture-role-review.txt` | accepted: the `review` role |
+| `commitfixture-role-transcription.txt` | accepted: the `transcription` role |
+| `commitfixture-no-trailers.txt` | accepted: no trailers at all |
+| `commitfixture-no-ai.txt` | accepted: `Assisted-by: none` |
+| `commitfixture-continuation.txt` | accepted: a trailer wrapped with indentation |
+| `commitfixture-merge.txt` | accepted: a merge message, which is exempt, with a wrapped trailer |
+| `commitfixture-revert.txt` | accepted: a revert message, which is exempt, with a free-text role |
+| `commitfixture-scissors.txt` | accepted: a diff below the scissors line, as `git commit -v` adds |
+| `commitfixture-free-role.txt` | rejected: a role written as free text |
+| `commitfixture-none-used.txt` | rejected: `None used` in place of `none` |
+| `commitfixture-none-role.txt` | rejected: `none` with a role |
+| `commitfixture-none-and-tool.txt` | rejected: `none` beside a line that names a tool |
+| `commitfixture-ai-coauthor.txt` | rejected: an AI tool as co-author |
+| `commitfixture-outside-block.txt` | rejected: a trailer above the final paragraph |
+| `commitfixture-broken-block.txt` | rejected: a trailer wrapped without indentation |
+| `commitfixture-unknown-key.txt` | rejected: a trailer key the hook does not allow |
+| `commitfixture-miscased-key.txt` | rejected: an allowed key in the wrong case |
+| `commitfixture-why-in-block.txt` | rejected: `Why:` inside the trailer block |
+
+The runner also checks part of the message each rejected fixture must be
+rejected with, so a rejection for another reason fails the lint.
 
 `-free-role.txt` is the case that made the hook necessary: both AI-assisted
 commits on `main` before #573 gave a sentence as the `Assisted-by:` role.
