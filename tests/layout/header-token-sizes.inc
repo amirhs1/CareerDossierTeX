@@ -50,6 +50,24 @@
       { \msg_fatal:nnn { cdossier-test } { header-layout }
           { header-below~spacing~must~exceed~section-above~spacing } }
   }
+%% Runs the assertion with one size command's record inverted, as a header that
+%% did not call the command (or, for an absent headline, did) would leave it.
+%% The assertion must then report #2; its message is recorded, not raised.
+\str_new:N \g__cdossier_test_reported_str
+\cs_new_protected:Npn \__cdossier_test_control:Nn #1#2
+  {
+    \str_gclear:N \g__cdossier_test_reported_str
+    \bool_gset_inverse:N #1
+    \group_begin:
+      \cs_set_protected:Npn \msg_fatal:nnn ##1##2##3
+        { \str_gset:Nn \g__cdossier_test_reported_str {##3} }
+      \__cdossier_test_assert_header:
+    \group_end:
+    \bool_gset_inverse:N #1
+    \str_if_in:NnF \g__cdossier_test_reported_str {#2}
+      { \msg_fatal:nnn { cdossier-test } { header-layout }
+          { the~control~for~'#2'~did~not~fire } }
+  }
 \ExplSyntaxOff
 
 \CDossierSetup{
@@ -66,6 +84,9 @@
 \MakeCDossierHeader
 \ExplSyntaxOn
 \__cdossier_test_assert_header:
+\__cdossier_test_control:Nn \g__cdossier_test_name_size_bool { name~did~not~use }
+\__cdossier_test_control:Nn \g__cdossier_test_small_size_bool { contacts~did~not~use }
+\__cdossier_test_control:Nn \g__cdossier_test_headline_size_bool { headline }
 \ExplSyntaxOff
 \CDossierSection{Experience}
 The identity block remains followed by ordinary resume content.

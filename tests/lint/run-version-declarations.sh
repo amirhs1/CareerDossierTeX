@@ -29,30 +29,9 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 fixtures="$here/fixtures/version"
-
-# Reads the "The Work" section of a manifest and prints the .sty and .cls
-# filenames it lists, one per line, in manifest order.
-#
-# The section runs from the `The Work` heading to the underline of the heading
-# that follows it; the heading's own underline is stepped over. Anything that is
-# not a bare .sty or .cls filename in the first column is ignored.
-#
-# The underline is matched as `^---`, not `^-{3,}$`: the awks this runs under do
-# not agree on interval expressions.
-read -r -d '' awk_work <<'AWK'
-BEGIN { inwork = 0; underline = 0 }
-{
-  if (!inwork) {
-    if ($0 ~ /^The Work[ \t]*$/) { inwork = 1; underline = 1 }
-    next
-  }
-  if ($0 ~ /^---/) {
-    if (underline) { underline = 0; next }
-    exit
-  }
-  if ($1 ~ /\.(sty|cls)$/) print $1
-}
-AWK
+# The Work's file list.
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 
 # Reads one source file and prints a single tab-separated record:
 #
@@ -104,7 +83,7 @@ lint_tree() {
     return 1
   fi
 
-  work="$(awk "$awk_work" "$manifest")"
+  work="$(work_files "$manifest")"
 
   # Every root source's declaration, whether or not the manifest lists it,
   # recorded before any verdict: the reference pair comes from the Work files, and

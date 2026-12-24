@@ -94,6 +94,8 @@ cd "$here" || exit 1
 . "$root/tests/lib/text.sh"
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/control.sh
+. "$root/tests/lib/control.sh"
 
 # Which fixture gets which assertion: assertions.txt, read once here (#781).
 # A table that names a fixture no longer on disk stops the run before any
@@ -347,10 +349,6 @@ letter_near() { # <a> <b>: 0 when a and b agree within $letter_blank_tol
 
 letter_blank_fields() { # <fixture.tex> <base>
   local tex="$1" base="$2" blank pass bbox_f bbox_b sig_gap
-  local var build word which attr value state fail=0
-  local hdr_f date_f rcpt_f sal_f end_f close_f
-  local hdr_b rcpt_b start_b end_b end_bottom_b name_b
-  local want got
   blank="$control_dir/$base-blank"
   {
     printf '\\AddToHook{begindocument/before}'
@@ -370,6 +368,17 @@ letter_blank_fields() { # <fixture.tex> <base>
     || bbox_f="$CDTEXT_UNAVAILABLE"
   bbox_b="$(pdftotext -bbox "$blank.pdf" - 2>/dev/null)" \
     || bbox_b="$CDTEXT_UNAVAILABLE"
+  sig_gap="$(sed -n 's/^CDOSSIERTEST signature-gap-bp=//p' "$blank.log" | head -1)"
+  letter_blank_judge "$bbox_f" "$bbox_b" "$sig_gap"
+}
+
+# The verdict on the two builds' word boxes and the signature gap in bp.
+letter_blank_judge() { # <filled boxes> <blank boxes> <signature gap>
+  local bbox_f="$1" bbox_b="$2" sig_gap="$3"
+  local var build word which attr value state fail=0
+  local hdr_f date_f rcpt_f sal_f end_f close_f
+  local hdr_b rcpt_b start_b end_b end_bottom_b name_b
+  local want got
 
   # Every position is read before any claim is judged. A claim made about a
   # position that was never read would be a verdict about a page nobody
@@ -402,10 +411,9 @@ end_b        blank  BODYEND                first yMin
 end_bottom_b blank  BODYEND                first yMax
 name_b       blank  SIGNATURELINE          last  yMin
 EOF
-  sig_gap="$(sed -n 's/^CDOSSIERTEST signature-gap-bp=//p' "$blank.log" | head -1)"
   case "$sig_gap" in
     ''|*[!0-9.]*)
-      echo "  UNCHECKABLE BLANK CLOSING: $blank.log records no signature gap"
+      echo "  UNCHECKABLE BLANK CLOSING: the blank build's log records no signature gap"
       fail=1
       ;;
   esac
@@ -466,6 +474,171 @@ EOF
     fail=1
   fi
   return "$fail"
+}
+
+# The checks below take the text or the word boxes of a PDF, print what they
+# find, and return 1 on a failure. layout_controls hands each one an input built
+# to break it.
+
+# Page one carries the running label <count> times. 0 is the usual count, so a
+# page whose text could not be read is a failure of its own.
+layout_page_one_label() { # <page text> <label> <count> <base>
+  local label_count
+  if ! label_count="$(text_count_lines "$1" "$2")"; then
+    echo "  UNCHECKABLE PAGE-ONE RUNNING LABEL count: no page text, or no"
+    echo "    furniture label for $4; nothing was asserted."
+    return 1
+  elif [ "$label_count" -ne "$3" ]; then
+    echo "  UNEXPECTED PAGE-ONE RUNNING LABEL count: $label_count"
+    return 1
+  fi
+}
+
+# The contact items of resume-contact-wrap.inc, one per line.
+contact_items='alexandria.montgomery.fitzgerald@a-very-long-department.example.org
++1 416 555 0142
+Greater Toronto Regional Office, Ontario, Canada
+example.org/alexandria-montgomery-fitzgerald/portfolio
+linkedin.com/in/alexandria-montgomery-fitzgerald
+github.com/alexandria-montgomery-fitzgerald
+scholar.google.com/citations?user=AlexandriaMontgomery
+ORCID: 0000-0002-1825-0097'
+
+layout_contact_wrap() { # <text> <base>
+  local fail=0 item item_fail=0 state
+  text_matches "$1" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
+  if [ "$state" -eq 0 ]; then
+    echo "  ORPHAN CONTACT SEPARATOR"; fail=1
+  elif [ "$state" -ne 1 ]; then
+    echo "  UNCHECKABLE CONTACT SEPARATORS: no -layout text for $2"; fail=1
+  else
+    echo "  wrapped contact lines have no orphan separators"
+  fi
+  while IFS= read -r item; do
+    text_contains "$1" "$item"; state=$?
+    if [ "$state" -eq 1 ]; then
+      echo "  SPLIT CONTACT ITEM: $item"; item_fail=1
+    elif [ "$state" -ne 0 ]; then
+      echo "  UNCHECKABLE CONTACT ITEM: $item"; item_fail=1
+    fi
+  done <<< "$contact_items"
+  if [ "$item_fail" -eq 0 ]; then
+    echo "  every contact item remains on one visual line"
+  else
+    fail=1
+  fi
+  return "$fail"
+}
+
+layout_label_edges() { # <word boxes> <declared labels> <label pattern, or empty>
+  local records seen edge intruding
+  records="$(awk -v pattern="$3" -f "$here/label-edge.awk" <<< "$1")"
+  seen="$(awk -F'\t' '$1 == "SUMMARY" { print $2 }' <<< "$records")"
+  edge="$(awk -F'\t' '$1 == "SUMMARY" { print $3 }' <<< "$records")"
+  intruding="$(awk -F'\t' '$1 == "INTRUDES" {
+    printf "    %s starts at %s, left of the text edge at %s\n", $2, $3, $4 }' <<< "$records")"
+  if [ "${seen:-0}" != "$2" ]; then
+    echo "  LABEL COUNT MISMATCH: the fixture declares $2 labels,"
+    echo "    the PDF carries ${seen:-none}, so the edge check proves nothing"
+    return 1
+  elif [ -n "$intruding" ]; then
+    echo "  LABELS IN THE MARGIN:"
+    printf '%s\n' "$intruding"
+    return 1
+  fi
+  echo "  all $seen labels start at or inside the text edge ($edge)"
+}
+
+layout_page_breaks() { # <word boxes> <running label> <prose: 1 or 0> <base>
+  local findings state kind pg text
+  findings="$(awk -v furniture="$2" -v prose="$3" \
+                -f "$here/page-break-check.awk" <<< "$1")"
+  state=$?
+  if [ "$state" -ne 0 ] || text_is_unavailable "$1"; then
+    echo "  UNCHECKABLE PAGE BREAKS: no word geometry was read for $4"
+    return 1
+  fi
+  [ -n "$findings" ] || return 0
+  while IFS="$(printf '\t')" read -r kind pg text; do
+    [ -n "$kind" ] || continue
+    case "$kind" in
+      BROKEN)
+        echo "  HYPHENATED WORD SPLIT ACROSS PAGE BREAK: page $pg ends '$text'"
+        ;;
+      *)
+        echo "  $kind LINE: page $pg: '$text'"
+        ;;
+    esac
+  done <<< "$findings"
+  return 1
+}
+
+# control_letter <y of each marker, or - to leave it out>...: the word boxes of
+# a one-page letter for letter_blank_judge.
+control_letter() {
+  local word
+  echo '<page width="612" height="792">'
+  for word in headerline@example.com DATELINE RECIPIENTLINE SALUTATIONLINE \
+      BODYSTART BODYEND CLOSINGLINE SIGNATURELINE; do
+    [ "$1" = - ] || control_word 72 "$1" "$word"
+    shift
+  done
+}
+
+layout_controls() {
+  local page='<page width="612" height="792">' folio filled nl='
+'
+  echo "== controls =="
+
+  # The folio stands below the last body line, where it must not hide the
+  # hyphen.
+  folio="$(control_word 280 740 'Page 1 of 2')$nl</page>$nl$page"
+  folio="$folio$nl$(control_word 72 72 'cated')$nl</page>"
+  control "a page that ends with a whole word" OK \
+    layout_page_breaks "$page$nl$(control_word 72 700 'dedicated')$nl$folio" '' 0 control
+  control "a page that ends with a hyphen" "HYPHENATED WORD SPLIT" \
+    layout_page_breaks "$page$nl$(control_word 72 700 'dedi-')$nl$folio" '' 0 control
+
+  control "whole contact items" OK layout_contact_wrap "$contact_items" control
+  control "a contact line that ends with a separator" "ORPHAN CONTACT SEPARATOR" \
+    layout_contact_wrap "$contact_items |" control
+  control "a contact line that starts with a separator" "ORPHAN CONTACT SEPARATOR" \
+    layout_contact_wrap "| $contact_items" control
+  control "a contact item on two lines" "SPLIT CONTACT ITEM: +1 416 555 0142" \
+    layout_contact_wrap "${contact_items/416 555/416${nl}555}" control
+
+  control "a label at the text edge" OK layout_label_edges \
+    "$(control_word 72 100 '1)'; control_word 72 80 Publications)" 1 ''
+  control "a label left of the text edge" "LABELS IN THE MARGIN" layout_label_edges \
+    "$(control_word 66 100 '1)'; control_word 72 80 Publications)" 1 ''
+  control "fewer labels than declared" "LABEL COUNT MISMATCH" layout_label_edges \
+    "$(control_word 72 100 '1)'; control_word 72 80 Publications)" 2 ''
+
+  control "no running label on page one" OK \
+    layout_page_one_label "Ada Lovelace" "Cover Letter" 0 control
+  control "a running label on page one" "PAGE-ONE RUNNING LABEL count: 1" \
+    layout_page_one_label "Cover Letter${nl}Ada Lovelace" "Cover Letter" 0 control
+  control "a display title repeated as a running label" \
+    "PAGE-ONE RUNNING LABEL count: 2" \
+    layout_page_one_label "Cover Letter${nl}Cover Letter" "Cover Letter" 1 control
+
+  # One line is 30bp below the last and the signature gap is 36bp. In the blank
+  # letter each line takes the place of the one left out above it.
+  filled="$(control_letter 100 130 160 190 220 400 430 466)"
+  control "a letter that closes up over blank fields" OK \
+    letter_blank_judge "$filled" "$(control_letter 100 - 130 - 160 340 - 406)" 36
+  control "a blank date that leaves its line" "BLANK DATE MOVES THE RECIPIENT" \
+    letter_blank_judge "$filled" "$(control_letter 100 - 160 - 190 370 - 436)" 36
+  control "a blank salutation that leaves its line" "BLANK SALUTATION MOVES THE BODY" \
+    letter_blank_judge "$filled" "$(control_letter 100 - 130 - 190 370 - 436)" 36
+  control "a blank closing that drops the name" "BLANK CLOSING DROPS THE NAME" \
+    letter_blank_judge "$filled" "$(control_letter 100 - 130 - 160 340 - 90)" 36
+  control "a blank closing that leaves its line" "BLANK CLOSING LEAVES SPACE" \
+    letter_blank_judge "$filled" "$(control_letter 100 - 130 - 160 340 - 436)" 36
+  control "a blank closing that narrows the signature gap" \
+    "BLANK CLOSING NARROWS THE SIGNATURE GAP" \
+    letter_blank_judge "$filled" "$(control_letter 100 - 130 - 160 340 - 376)" 36
+  echo
 }
 
 # One fixture, start to finish (#390).
@@ -690,20 +863,8 @@ layout_fixture() {
         fi
       fi
       if [ "$pages" -gt 1 ] && [ "$n" -eq 1 ]; then
-        # Counted with the third state, because 0 is this check's *passing*
-        # value: `grep -Fc` over text that was never extracted also answers 0,
-        # so the old spelling reported a clean page one for a page it had not
-        # read (#398).
-        label_count="$(text_count_lines "$page_text" "$furniture_label")"
-        state=$?
-        if [ "$state" -ne 0 ]; then
-          echo "  UNCHECKABLE PAGE-ONE RUNNING LABEL count: no page text, or no"
-          echo "    furniture label for $base; nothing was asserted."
-          furniture_fail=1
-        elif [ "$label_count" -ne "$page_one_label_count" ]; then
-          echo "  UNEXPECTED PAGE-ONE RUNNING LABEL count: $label_count"
-          furniture_fail=1
-        fi
+        layout_page_one_label "$page_text" "$furniture_label" \
+          "$page_one_label_count" "$base" || furniture_fail=1
       fi
     done
     if [ "$furniture_fail" -ne 0 ]; then
@@ -717,36 +878,7 @@ layout_fixture() {
     fi
 
     if assertions_has "$base" contact-wrap; then
-      contact_text="$(text_extract "$out/$base.pdf" -layout)"
-      text_matches "$contact_text" '^[[:space:]]*\||\|[[:space:]]*$'; state=$?
-      if [ "$state" -eq 0 ]; then
-        echo "  ORPHAN CONTACT SEPARATOR"; fail=1
-      elif [ "$state" -ne 1 ]; then
-        echo "  UNCHECKABLE CONTACT SEPARATORS: no -layout text for $base"; fail=1
-      else
-        echo "  wrapped contact lines have no orphan separators"
-      fi
-      contact_item_fail=0
-      while IFS= read -r item; do
-        text_contains "$contact_text" "$item"; state=$?
-        if [ "$state" -eq 1 ]; then
-          echo "  SPLIT CONTACT ITEM: $item"; fail=1; contact_item_fail=1
-        elif [ "$state" -ne 0 ]; then
-          echo "  UNCHECKABLE CONTACT ITEM: $item"; fail=1; contact_item_fail=1
-        fi
-      done <<'EOF'
-alexandria.montgomery.fitzgerald@a-very-long-department.example.org
-+1 416 555 0142
-Greater Toronto Regional Office, Ontario, Canada
-example.org/alexandria-montgomery-fitzgerald/portfolio
-linkedin.com/in/alexandria-montgomery-fitzgerald
-github.com/alexandria-montgomery-fitzgerald
-scholar.google.com/citations?user=AlexandriaMontgomery
-ORCID: 0000-0002-1825-0097
-EOF
-      if [ "$contact_item_fail" -eq 0 ]; then
-        echo "  every contact item remains on one visual line"
-      fi
+      layout_contact_wrap "$(text_extract "$out/$base.pdf" -layout)" "$base" || fail=1
     fi
     if assertions_has "$base" blank-fields; then
       # A second build with three fields blanked, compared with this one
@@ -1054,26 +1186,8 @@ EOF
     if ! command -v pdftotext >/dev/null 2>&1; then
       echo "  UNCHECKABLE LABEL EDGES: pdftotext is absent"; fail=1
     else
-      label_records="$(pdftotext -bbox "$out/$base.pdf" - \
-        | awk -v pattern="$label_pattern" -f "$here/label-edge.awk")"
-      label_seen="$(printf '%s\n' "$label_records" \
-        | awk -F'\t' '$1 == "SUMMARY" { print $2 }')"
-      label_edge="$(printf '%s\n' "$label_records" \
-        | awk -F'\t' '$1 == "SUMMARY" { print $3 }')"
-      label_out="$(printf '%s\n' "$label_records" \
-        | awk -F'\t' '$1 == "INTRUDES" {
-            printf "    %s starts at %s, left of the text edge at %s\n", $2, $3, $4 }')"
-      if [ "${label_seen:-0}" != "$label_declared" ]; then
-        echo "  LABEL COUNT MISMATCH: the fixture declares $label_declared labels,"
-        echo "    the PDF carries ${label_seen:-none}, so the edge check proves nothing"
-        fail=1
-      elif [ -n "$label_out" ]; then
-        echo "  LABELS IN THE MARGIN:"
-        printf '%s\n' "$label_out"
-        fail=1
-      else
-        echo "  all $label_seen labels start at or inside the text edge ($label_edge)"
-      fi
+      layout_label_edges "$(pdftotext -bbox "$out/$base.pdf" -)" \
+        "$label_declared" "$label_pattern" || fail=1
     fi
   fi
 
@@ -1102,32 +1216,8 @@ EOF
         prose=0
         assertions_has "$base" prose-breaks && prose=1
 
-        typo_fail=0
-        bbox="$(text_extract "$out/$base.pdf" -bbox)"
-        findings="$(awk -v furniture="$furniture_label" -v prose="$prose" \
-                      -f "$here/page-break-check.awk" <<< "$bbox")"
-        state=$?
-        if [ "$state" -ne 0 ] || text_is_unavailable "$bbox"; then
-          echo "  UNCHECKABLE PAGE BREAKS: no word geometry was read for $base"
-          typo_fail=1
-        elif [ -n "$findings" ]; then
-          while IFS="$(printf '\t')" read -r kind pg text; do
-            [ -n "$kind" ] || continue
-            case "$kind" in
-              BROKEN)
-                echo "  HYPHENATED WORD SPLIT ACROSS PAGE BREAK: page $pg ends '$text'"
-                ;;
-              *)
-                echo "  $kind LINE: page $pg: '$text'"
-                ;;
-            esac
-          done <<EOF
-$findings
-EOF
-          typo_fail=1
-        fi
-
-        if [ "$typo_fail" -eq 0 ]; then
+        if layout_page_breaks "$(text_extract "$out/$base.pdf" -bbox)" \
+             "$furniture_label" "$prose" "$base"; then
           if [ "$prose" -eq 1 ]; then
             echo "  no hyphen-split, widow, or club line at page breaks"
           else
@@ -1228,6 +1318,9 @@ mkdir -p "$scratch" || { echo "cannot create $scratch" >&2; exit 2; }
 # is when it goes wrong.
 fanout_warm_fonts "$scratch" || exit 1
 echo
+
+layout_controls
+[ "$controls_failed" -eq 0 ] || fail=1
 
 if [ "$jobs" -eq 1 ]; then
   for tex in "${fixtures[@]}"; do

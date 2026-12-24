@@ -33,6 +33,9 @@ root="$(cd "$here/../.." && pwd)"
 # Output guards that answer "could not check" apart from "absent".
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# The Work's file list, and the TeX comment stripper.
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 
 fixtures="$here/fixtures"
 
@@ -43,22 +46,10 @@ readme="$root/README.md"
 # The Work, and the names it declares.
 # ---------------------------------------------------------------------------
 
-# The .sty and .cls filenames the manifest lists under "The Work", with the
-# section parse of run-version-declarations.sh. The list only bounds where a name
-# may live.
-work_files() {
-  awk '
-    /^The Work$/            { inwork = 1; next }
-    /^Distributed with the/ { inwork = 0 }
-    /^Not distributed$/     { inwork = 0 }
-    inwork && $1 ~ /\.(sty|cls)$/ { print $1 }
-  ' "$root/manifest.txt"
-}
-
 # Every public name the Work mentions anywhere, definition or use, one per line.
 work_names() {
   local file
-  for file in $(work_files); do
+  for file in $(work_files "$root/manifest.txt"); do
     [ -f "$root/$file" ] || continue
     cat "$root/$file"
   done | awk '
@@ -111,35 +102,12 @@ manual_names() {
 # first. Check (4) needs a different set from work_names() above: a comment may
 # record that a name has become private, and asking the manual to document that
 # name would contradict check (1).
-#
-# A TeX comment runs from the first unescaped `%` to the end of the line, so
-# `\%` starts none.
 work_defined_names() {
   local file
-  for file in $(work_files); do
+  for file in $(work_files "$root/manifest.txt"); do
     [ -f "$root/$file" ] || continue
     cat "$root/$file"
-  done | awk '
-    {
-      line = $0
-      out = ""
-      while (length(line) > 0) {
-        i = index(line, "%")
-        if (i == 0) { out = out line; break }
-        slashes = 0
-        j = i - 1
-        while (j >= 1 && substr(line, j, 1) == "\\") { slashes++; j-- }
-        if (slashes % 2 == 1) {
-          out = out substr(line, 1, i)
-          line = substr(line, i + 1)
-          continue
-        }
-        out = out substr(line, 1, i - 1)
-        break
-      }
-      print out
-    }
-  ' | awk '
+  done | awk "$TEX_STRIP_AWK"'{ print tex_strip($0) }' | awk '
     {
       line = $0
       while (match(line, /\\?(Make)?CDossier[A-Za-z]+/)) {
@@ -276,7 +244,7 @@ check_public_names() {
 # run-version-declarations.sh checks that the Work agrees with itself.
 work_release() {
   local file decl
-  for file in $(work_files); do
+  for file in $(work_files "$root/manifest.txt"); do
     [ -f "$root/$file" ] || continue
     decl="$(awk '
       /\\ProvidesExpl(Package|Class)/ {

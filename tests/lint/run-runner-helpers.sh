@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-runner-helpers.sh — controls for tests/lib/runner.sh and fanout.sh (#781)
+# run-runner-helpers.sh — controls for tests/lib/runner.sh, fanout.sh, and work.sh
 #
 # Each control drives one helper over a case its guard exists for, and fails
 # when the helper gives the answer it would give with that guard removed.
@@ -21,6 +21,8 @@ mkdir -p "$scratch/bin"
 . "$root/tests/lib/runner.sh"
 # shellcheck source=tests/lib/fanout.sh
 . "$root/tests/lib/fanout.sh"
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 
 # The stubs. Each call appends its arguments to calls.txt; STUB_FAIL_CALL names
 # the call that exits 1, and every other call exits 0.
@@ -63,7 +65,7 @@ verdict() { # <control name> <what the guard is for>
   misses=0
 }
 
-printf '== runner helpers (tests/lib/runner.sh, tests/lib/fanout.sh) ==\n'
+printf '== runner helpers (tests/lib/runner.sh, fanout.sh, work.sh) ==\n'
 
 # Control 1: runner_lualatex reads every pass's status. A first pass that fails
 # followed by a second that succeeds must report pass 1, not success.
@@ -199,6 +201,48 @@ fanout_account > /dev/null
 expect 1 "$?" "fanout_account over two unusable results"
 verdict "fanout_gather counts an unparsable result as missing" \
   "A torn status file would otherwise pass, or vanish from the count."
+
+# Control 9: work_files reads only the section "The Work", and refuses a
+# manifest without a name in it.
+manifest="$scratch/manifest.txt"
+cat > "$manifest" <<'MANIFEST'
+early.sty   named before the section
+
+The Work
+--------
+
+manifest.txt     this file
+one.sty          a package
+two.cls          a class, not three.sty
+
+Distributed with the Work
+-------------------------
+
+later.sty        not part of the Work
+MANIFEST
+found="$(work_files "$manifest")"
+expect 0 "$?" "work_files, a manifest with two Work files"
+expect "$(printf 'one.sty\ntwo.cls')" "$found" "work_files' list"
+grep -v 'one.sty\|two.cls' "$manifest" > "$scratch/no-names.txt"
+work_files "$scratch/no-names.txt" > /dev/null
+expect 1 "$?" "work_files, no .sty or .cls in the section"
+: > "$scratch/empty.txt"
+work_files "$scratch/empty.txt" > /dev/null
+expect 1 "$?" "work_files, empty manifest"
+work_files "$scratch/no-such.txt" > /dev/null
+expect 1 "$?" "work_files, missing manifest"
+verdict "work_files lists the Work and nothing outside its section" \
+  "A lint would check files the license does not cover, or no file at all."
+
+# Control 10: tex_strip counts the backslashes before a percent sign.
+strip_line() { printf '%s\n' "$1" | awk "$TEX_STRIP_AWK"'{ print tex_strip($0) }'; }
+expect 'a ' "$(strip_line 'a % b')" "tex_strip, a comment"
+expect 'a \% b' "$(strip_line 'a \% b')" "tex_strip, a percent sign"
+expect 'a \\' "$(strip_line 'a \\% \CDossierHidden')" "tex_strip, a comment after a line break"
+expect 'a \% b ' "$(strip_line 'a \% b % c')" "tex_strip, a comment after a percent sign"
+expect '' "$(strip_line '% a')" "tex_strip, a whole-line comment"
+verdict "tex_strip starts a comment at an unescaped percent sign only" \
+  "A name in a comment would count as code, or code after \\% as a comment."
 
 printf '\n'
 if [ "$fails" -ne 0 ]; then

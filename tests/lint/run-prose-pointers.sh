@@ -51,11 +51,13 @@ fail=0
 # (resolutions) and `POINTERS <n>` once. Exit 1 if anything was unresolved.
 
 read -r -d '' awk_check <<'AWK'
-function load_headings(path,   line, h, seen) {
+function load_headings(path,   line, h, seen, infence) {
   if (path in loaded) return loaded[path]
   loaded[path] = 0
   while ((getline line < path) > 0) {
-    if (line ~ /^#+ /) {
+    # A comment in a fenced example starts with `#' and is not a heading.
+    if (line ~ /^ *(```|~~~)/) infence = !infence
+    else if (!infence && line ~ /^#+ /) {
       h = line
       sub(/^#+ +/, "", h)
       sub(/ +$/, "", h)
@@ -345,6 +347,7 @@ self_check pointerfixture-bad-heading.md  "no heading of that name"
 self_check pointerfixture-wrapped.md      "OK" 2
 self_check pointerfixture-sibling.md      "OK" 1
 self_check pointerfixture-fenced.md       "OK" 1
+self_check pointerfixture-fenced-heading.md "no heading of that name"
 self_check pointerfixture-second-name.md  "no heading of that name"
 self_check pointerfixture-in-form.md      "OK" 3
 self_check pointerfixture-in-bad-heading.md "no heading of that name"

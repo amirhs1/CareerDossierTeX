@@ -17,10 +17,17 @@
     the~shared~list~label~token~CDossierListLabelSep~is~
     \dim_use:N \CDossierListLabelSep .
   }
+\cs_new_protected:Npn \cdossiertest_compare:
+  {
+    \dim_compare:nNnF { \biblabelsep } = { \CDossierListLabelSep }
+      { \msg_error:nn { cdossier-test } { unshared-biblabelsep } }
+  }
 \ExplSyntaxOff
+\input{must-report.inc}
 \begin{document}
 \ExplSyntaxOn
-\dim_compare:nNnF { \biblabelsep } = { \CDossierListLabelSep }
-  { \msg_error:nn { cdossier-test } { unshared-biblabelsep } }
+\cdossiertest_compare:
+\cdossiertest_must_report:nn
+  { \dim_add:Nn \biblabelsep { 1pt } } { \cdossiertest_compare: }
 \ExplSyntaxOff
 \end{document}
