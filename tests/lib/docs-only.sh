@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# docs-only.sh — is a change docs-only? The one copy of the path list (#603)
+# docs-only.sh — is a change docs-only? The one copy of the path list
 #
 # A docs-only change touches nothing but documentation and agent tooling, so no
 # TeX suite can fail on it. Two callers act on that:
 #
 #   - the `changes` job in .github/workflows/build.yml skips CI's TeX jobs on a
-#     docs-only pull request (#568), over the pull request's diff;
+#     docs-only pull request, over the pull request's diff;
 #   - `make check` dispatches only the lint targets on a docs-only working
 #     tree (tests/check-parallel.sh), unless FULL=1.
 #
-# Both call this script, so the list below is the only one and the two cannot
-# drift apart. CONTRIBUTING.md, "CI expectations", is where the rule is
-# documented.
+# `CONTRIBUTING.md`, "CI expectations", documents the rule.
 #
 # USAGE
 #
@@ -31,8 +29,7 @@
 #      checkout, or a git error; standard error names which
 #
 # Callers run every suite on anything but 0, so a failure here can only make a
-# run larger. An empty change counts as not docs-only for the same reason: a
-# gate that has nothing to compare against runs everything.
+# run larger.
 #
 # THE LIST
 #
@@ -47,17 +44,17 @@
 # `doc/careerdossier.tex` is not on the list: the `manual` job builds it. This
 # script is not on it either, so a change to it runs everything.
 #
-# The files build.lua ships in the release archive, its `textfiles`, are never
-# docs-only, although `README-CTAN.md` and `CHANGELOG.md` match `.*\.md$`: the
-# `regression` job runs tests/lint/run-ctan-config.sh, which checks that every
-# file the archive lists exists, and a docs-only change would skip it (#691).
-# `shipped` below repeats `textfiles`; change both together. The repository's
+# The files build.lua ships in the release archive are never docs-only, although
+# two of them match `.*\.md$`: the `regression` job checks that each exists, and
+# a docs-only change would skip it. `shipped` below repeats the four files of
+# build.lua's `textfiles`; change both together. It leaves out `templates`, a
+# directory, because no path in it matches the docs list. The repository's
 # `README.md` does not ship and is docs-only.
 #
-# Renames are listed as both sides (--no-renames), so renaming a source file to
-# a docs-only path still counts as touching the file it removes. A path git prints quoted,
-# because it holds an unusual character, matches nothing here and so counts as
-# not docs-only, which is the safe direction.
+# Renames are listed as both sides (--no-renames), so renaming a source file to a
+# docs-only path still counts as touching the file it removes. A path git prints
+# quoted, because it holds an unusual character, matches nothing here and so
+# counts as not docs-only.
 #
 # Written for macOS /bin/bash 3.2 as well as modern bash.
 

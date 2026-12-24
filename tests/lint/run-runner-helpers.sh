@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# run-runner-helpers.sh — the committed negative controls for
-# tests/lib/runner.sh.
+# run-runner-helpers.sh — controls for tests/lib/runner.sh and fanout.sh (#781)
 #
 # Each control drives one helper over a case its guard exists for, and fails
-# when the helper gives the answer it would give with that guard removed. No
-# TeX runs: `lualatex` and `latexmk` are stubs on PATH that record their
-# arguments and exit as told. So this runs in the sub-second `lint` slot and on
-# the TeX-free CI lint runner, next to tests/lint/run-text-guards.sh.
+# when the helper gives the answer it would give with that guard removed.
+# `lualatex` and `latexmk` are stubs on PATH that record their arguments and
+# exit as told.
+#
+# Requirements: bash. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -19,6 +19,8 @@ mkdir -p "$scratch/bin"
 
 # shellcheck source=tests/lib/runner.sh
 . "$root/tests/lib/runner.sh"
+# shellcheck source=tests/lib/fanout.sh
+. "$root/tests/lib/fanout.sh"
 
 # The stubs. Each call appends its arguments to calls.txt; STUB_FAIL_CALL names
 # the call that exits 1, and every other call exits 0.
@@ -29,6 +31,7 @@ calls="$STUB_DIR/calls.txt"
 n=$(( $(wc -l < "$calls" 2>/dev/null || echo 0) + 1 ))
 printf '%s\n' "$*" >> "$calls"
 echo "stub call $n"
+[ -n "${STUB_LOG:-}" ] && printf '%s\n' "$STUB_LOG" > warm.log
 [ "$n" -eq "${STUB_FAIL_CALL:-0}" ] && exit 1
 exit 0
 STUB
@@ -60,7 +63,7 @@ verdict() { # <control name> <what the guard is for>
   misses=0
 }
 
-printf '== runner helpers (tests/lib/runner.sh) ==\n'
+printf '== runner helpers (tests/lib/runner.sh, tests/lib/fanout.sh) ==\n'
 
 # Control 1: runner_lualatex reads every pass's status. A first pass that fails
 # followed by a second that succeeds must report pass 1, not success.
@@ -149,6 +152,53 @@ expect 1 "$?" "runner_compare, different texts"
 expect 1 "$(grep -c '^+Ada Byron$' "$scratch/c.diff")" "runner_compare's diff file"
 verdict "runner_compare answers \"could not compare\" without a baseline" \
   "Two empty files compare equal, so an empty extraction passed an empty baseline."
+
+# Control 6: fanout_warm_fonts refuses a font cache that typesets nullfont. The
+# stub exits 0 each time, so only the log can tell the cases apart. A real
+# broken cache is out of reach here: this checks how the log is read.
+warm() { # <expected> <log text, empty for no log> <what>
+  local dir="$scratch/warm-case" got
+  rm -rf "$dir"
+  stub_reset 0
+  STUB_LOG="$2" fanout_warm_fonts "$dir" > /dev/null 2>&1
+  got="$?"
+  expect "$1" "$got" "fanout_warm_fonts, $3"
+}
+export STUB_LOG=""
+warm 0 'Output written on warm.pdf (1 page).' "clean log"
+warm 1 'Missing character: There is no W in font nullfont!' "nullfont in the log"
+warm 1 'Font \TU/x not loadable: metric data not found or bad.' "no metric data"
+warm 1 '' "no log"
+verdict "fanout_warm_fonts refuses a cache that typesets no real font" \
+  "Every fixture would compile an empty document and pass (#386)."
+
+# Control 7: fanout_add refuses a name that cannot be part of a file name.
+fanout_reset
+for name in 'two words' 'a/b' ''; do
+  fanout_add "$name" true 2> /dev/null
+  expect 1 "$?" "fanout_add, name '$name'"
+done
+expect 0 "${#fanout_names[@]}" "units added under a refused name"
+fanout_add plain true
+expect 0 "$?" "fanout_add, name 'plain'"
+verdict "fanout_add refuses an empty name, whitespace, and a slash" \
+  "Two units could then write one another's result file."
+
+# Control 8: fanout_gather counts a result file it cannot parse as missing.
+fanout_reset
+mkdir -p "$scratch/gather"
+for name in good torn blank; do fanout_add "$name" true; done
+printf '0 1\n' > "$scratch/gather/00-good.status"
+printf 'x 1\n' > "$scratch/gather/01-torn.status"
+: > "$scratch/gather/02-blank.status"
+fanout_dispatched=3
+fanout_gather "$scratch/gather"
+expect "ok NO-RESULT NO-RESULT" "${fanout_states[*]}" "fanout_gather's states"
+expect "1 2" "$fanout_completed $fanout_missing" "fanout_gather's completed and missing"
+fanout_account > /dev/null
+expect 1 "$?" "fanout_account over two unusable results"
+verdict "fanout_gather counts an unparsable result as missing" \
+  "A torn status file would otherwise pass, or vanish from the count."
 
 printf '\n'
 if [ "$fails" -ne 0 ]; then

@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # run-module-graph.sh — module edges match each file's declarations (#731)
 #
-# `ARCHITECTURE.md', "Module graph and data flow", sets the direction the
-# Work's files load each other in, and "Public and internal surfaces" says that
-# a private name crossing a module boundary is declared by the file that owns
-# it. This lint checks both against the code.
-#
-# THE DECLARATIONS
+# `ARCHITECTURE.md`, "Module graph and data flow", sets the direction the Work's
+# files load each other in, and "Public and internal surfaces" says that a
+# private name crossing a module boundary is declared by the file that owns it.
+# This lint checks both against the code.
 #
 # Every Work file declares, in its header (any line before its \Provides...
 # line), two lists, each on one or more lines:
@@ -14,15 +12,13 @@
 #   %% Offers: <the private names of this module that other Work files use>
 #   %% Reads: <the internals of other packages or the kernel this file reads>
 #
-# `none' stands for an empty list. A private name is one of the form
+# `none` stands for an empty list. A private name is one of the form
 # \__cdossier_<module>_..., or the same with an l, g, or c prefix; its module
-# is the word after `cdossier_'. An outside internal is any name containing
-# `@' that does not contain `cdossier': \@auxout, \hyper@link@, a name built
-# with \use:c { @abspage@last }, or the `Hy@' prefix a key name is joined to.
+# is the word after `cdossier_`. An outside internal is any name containing
+# `@` that does not contain `cdossier`: \@auxout, \hyper@link@, a name built
+# with \use:c { @abspage@last }, or the `Hy@` prefix a key name is joined to.
 #
-# WHAT IT ASSERTS
-#
-# Each verdict below is one line, `<VERDICT>: <file>: <name>':
+# Each verdict below is one line, `<VERDICT>: <file>: <name>`:
 #
 #   NO DECLARATION       a Work file has no Offers or no Reads line in its
 #                        header.
@@ -39,32 +35,25 @@
 #   AGAINST DIRECTION    a file requires a CareerDossierTeX module whose rank,
 #                        below, is not lower than its own, or a package calls
 #                        \LoadClass.
-#   FORBIDDEN EDGE       a Work file requires `biblatex' or
-#                        `careerdossier-biblatex': BibLaTeX stays opt-in, and
-#                        the CV never loads it (AGENTS.md, "Layout").
+#   FORBIDDEN EDGE       a Work file requires `biblatex` or
+#                        `careerdossier-biblatex`: BibLaTeX stays opt-in, and
+#                        the CV never loads it (`AGENTS.md`, "Layout").
 #
-# Comments are stripped before the code is read, so a name in a comment is
-# neither a use nor a definition. The scan is lexical: a name assembled from
-# pieces at run time, other than through a literal \use:c argument, is not
-# seen.
+# Comments are stripped before the code is read. The scan is lexical: a name
+# assembled from pieces at run time, other than through a literal \use:c
+# argument, is not seen.
 #
-# THE RANKS
+# The ranks: base and tokens load no other module (0); typography, theme, links,
+# and metadata load only those (1); components loads all of them (2); the four
+# classes, and the optional BibLaTeX package a document loads beside a class,
+# sit on top (3). A module with no rank is reported as AGAINST DIRECTION, so a
+# new Work file must be placed here first.
 #
-# From the module graph in `ARCHITECTURE.md': base and tokens load no
-# other module (0); typography, theme, links, and metadata load only those (1);
-# components loads all of them (2); the four classes, and the optional
-# BibLaTeX package a document loads beside a class, sit on top (3). A file may
-# require only a module of lower rank. A module with no rank is reported as
-# AGAINST DIRECTION, so a new Work file must be placed here first.
+# Each tree under tests/lint/fixtures/modulegraph/ is a miniature Work. `ok/`
+# must pass; every other tree must produce its verdict and only that verdict,
+# the number of times its `control` call below states.
 #
-# THE CONTROLS
-#
-# Each tree under tests/lint/fixtures/modulegraph/ is a miniature Work whose
-# files are named `lintfixture-<module>'. `ok/' must pass; every other tree
-# must produce its verdict and only that verdict, the number of times its
-# README gives. The same scan function reads the fixtures and the Work.
-#
-# Requirements: bash and a POSIX awk. Run from anywhere. No TeX.
+# Requirements: bash and awk. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -208,7 +197,7 @@ else
 fi
 
 # control <tree> <verdict> <count> -- the tree yields exactly <count> lines,
-# each starting with <verdict>; `ok' expects no line at all.
+# each starting with <verdict>; `ok` expects no line at all.
 control() {
   local tree="$1" verdict="$2" count="$3" out got other
   local files=()

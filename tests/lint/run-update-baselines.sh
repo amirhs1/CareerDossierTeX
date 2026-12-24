@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# run-update-baselines.sh — the committed controls for tests/update-baselines.sh.
+# run-update-baselines.sh — controls for tests/update-baselines.sh (#781)
 #
 # The script runs in a fake tree: stub runners that record their arguments,
-# stub `l3build`, `uname`, `osascript`, and `mutool`, and a PATH that holds
-# nothing else but links to the real tools the script needs. So the platform
-# each control describes is the one the script sees, whatever the host has, and
-# no TeX runs: this sits in the `lint` slot and on the TeX-free CI lint runner.
+# stub `l3build`, `uname`, `osascript`, and `mutool`, and a PATH that otherwise
+# holds only links to the real tools the script needs. So the platform each
+# control describes is the one the script sees, whatever the host has.
+#
+# Requirements: bash. Run from anywhere. No TeX.
 
 set -uo pipefail
 

@@ -1,38 +1,27 @@
 #!/usr/bin/env bash
 # run-docs-only.sh — the docs-only classifier's verdicts (#603)
 #
-# tests/lib/docs-only.sh decides whether a change touches only documentation
-# and agent tooling. Two callers act on its answer: the `changes` job in
-# .github/workflows/build.yml, which skips CI's TeX jobs on such a pull request
-# (#568), and `make check`, which then runs only the lint targets. A classifier
-# that called a source change docs-only would let both of them pass a change no
-# TeX suite had read, so the claims pinned here are the ones that would be false
-# if it did:
+# tests/lib/docs-only.sh decides whether a change touches only documentation and
+# agent tooling. The `changes` job in .github/workflows/build.yml and `make
+# check` skip the TeX suites on its answer, so calling a source change docs-only
+# would let it pass unread. This asserts:
 #
 #   1. Over a path list (`--paths`), each tests/lint/fixtures/docsonlyfixture-*
 #      list gets the verdict the table in tests/lint/fixtures/README.md gives
-#      it. The expected verdicts come from the documented path list in
-#      CONTRIBUTING.md, "CI expectations", not from running the classifier.
-#      `-sty`, `-manual`, `-makefile`, `-workflow`, `-rename`, `-classifier`,
-#      `-readme`, and `-changelog` are the planted violations: a list that is
-#      docs-only but for one path. `-readme` and `-changelog` hold a `.md` file
-#      that build.lua ships in the release archive (`textfiles`, #691).
+#      it. The verdicts come from the path list in CONTRIBUTING.md, "CI
+#      expectations", not from running the classifier.
 #   2. Over a working tree (`--worktree`), in a throwaway repository: a
 #      committed, a staged, an unstaged, and an untracked change each count, a
 #      staged rename of a `.sty` into .agents/ counts as touching the `.sty`, and
-#      an empty diff is not docs-only. The expected verdicts follow from the
-#      same documented list.
-#   3. When it cannot classify — no `origin/main`, not a git checkout, or an
-#      unknown option — it says so with exit status 2, which both callers turn
-#      into a full run. Only 0, 1, and 2 are verdicts: any other status fails
-#      this lint rather than counting as a match.
+#      an empty diff is not docs-only.
+#   3. When it cannot classify -- no `origin/main`, not a git checkout, or an
+#      unknown option -- it exits with status 2, which both callers turn into a
+#      full run. Any status but 0, 1, and 2 fails this lint.
 #
-# It needs bash and git, and no TeX, so it runs on the TeX-free CI lint runner.
-# The throwaway repository is built under build/, which is gitignored, with the
-# user's and the system's git configuration switched off, so a global excludes
-# file or hook cannot change what it sees.
+# The throwaway repository is built under build/ with the user's and the
+# system's git configuration switched off.
 #
-# Run from anywhere.
+# Requirements: bash and git. Run from anywhere. No TeX.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -139,9 +128,8 @@ worktree() {
 }
 
 # The git directory lives beside the work tree, which holds only a `.git`
-# gitfile pointing at it. Classification sees an ordinary checkout, and nothing
-# is written under a directory named `.git`, which restricted sandboxes deny;
-# `--template=` copies no sample hooks for the same reason.
+# gitfile pointing at it: restricted sandboxes deny writes under a directory
+# named `.git`. `--template=` copies no sample hooks for the same reason.
 setup_failed() {
   echo "  FAIL: could not $1 in the throwaway repository; see $scratch/setup.log"
   echo

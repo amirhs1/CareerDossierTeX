@@ -16,4 +16,4 @@ lintfixture-beta.sty          a fixture source
 Distributed with the Work
 -------------------------
 
-README.md                     what this tree pins
+../README.md                  what each tree pins

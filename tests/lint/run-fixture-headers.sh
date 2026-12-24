@@ -1,45 +1,25 @@
 #!/usr/bin/env bash
 # run-fixture-headers.sh — every fixture's first line names the file (#534)
 #
-# `tests/README.md' says each file under tests/ opens with a header comment
-# stating what it asserts and why, at the code that does it, and defers each
-# suite's description to its files on the strength of that. The deferral only
-# works if the headers are there. This lint makes the first half checkable.
+# `tests/README.md` relies on every file under tests/ opening with a header
+# comment that states what it asserts and why. This asserts the part a lint can
+# see: every fixture's first line contains the fixture's own file name. A
+# fixture is a tracked `.tex`, `.inc`, or `.lvt` file under tests/, except in
+# tests/lib/ and in tests/lint/fixtures/, whose README.md gives its conventions.
 #
-# WHAT IT ASSERTS
-#
-# Every fixture's first line contains the fixture's own file name. A fixture is
-# a tracked `.tex', `.inc', or `.lvt' file under tests/, except tests/lib/ and
-# tests/lint/fixtures/, whose shared helpers and lint inputs have conventions
-# of their own. One rule for all three extensions: #534's probe put the name on
-# line 1 of a regression include and a smoke include, and the `.tlg' baseline
-# and the smoke fixtures that read them passed unchanged, because a comment
-# writes nothing to the log.
-#
-# It does not judge what the header says beyond naming the file. A lint can
-# see that a header exists; it cannot see whether its reason is any good, and
-# does not pretend to.
-#
-# THE BACKLOG
-#
-# tests/lint/fixture-headers-backlog.txt declares the fixtures that did not
-# name themselves when this lint landed. It may only shrink, and this lint
-# makes that true rather than asking for it:
+# tests/lint/fixture-headers-backlog.txt declares the fixtures that do not name
+# themselves yet. It may only shrink:
 #
 #   - a fixture that does not name itself and is not declared fails
 #     (UNNAMED FIXTURE);
 #   - an entry with no reason fails (NO REASON);
 #   - an entry naming a file that is no longer a fixture fails (STALE ENTRY);
-#   - an entry whose fixture now names itself fails (FIXED, DROP THE ENTRY),
-#     so a fixed header shrinks the list in the same change;
-#   - more entries than the `FROZEN AT <n>' line declares fails
-#     (OVER THE FROZEN SIZE), so the list cannot grow by adding to it.
+#   - an entry whose fixture now names itself fails (FIXED, DROP THE ENTRY);
+#   - more entries than the `FROZEN AT <n>` line declares fails
+#     (OVER THE FROZEN SIZE).
 #
-# THE CONTROLS
-#
-# Each verdict above runs against tests/lint/fixtures/headerfixture-*.tex and
-# a backlog under tests/lint/fixtures/ through the same check_headers function
-# the assertion uses, so a lint that stopped detecting anything fails here.
+# The controls run each verdict against tests/lint/fixtures/headerfixture-*.tex
+# and a headerbacklog-*.txt through the same check_headers function.
 #
 # Requirements: bash, awk, git, and grep. Run from anywhere. No TeX.
 set -uo pipefail
@@ -105,9 +85,8 @@ check_headers() {
 # The fixtures, repository-relative, so the backlog can name them that way.
 cd "$root" || exit 1
 fixtures=()
-# --cached keeps the tracked files and --others adds the untracked ones, so a
-# new file is checked before `git add`; without --cached the list would hold
-# untracked files only (#745).
+# --others adds the untracked files, so a new file is checked before `git add`;
+# without --cached the list would hold only those.
 for f in $(git ls-files --cached --others --exclude-standard -- 'tests/*.tex' 'tests/*.inc' 'tests/*.lvt' \
              ':!tests/lib/' ':!tests/lint/fixtures/'); do
   fixtures+=("$f")

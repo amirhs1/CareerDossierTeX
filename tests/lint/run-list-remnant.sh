@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-# run-list-remnant.sh — the committed negative controls for
-# tests/layout/list-remnant.awk (#564).
+# run-list-remnant.sh — controls for tests/layout/list-remnant.awk (#564)
 #
-# The layout suite's ORPHANED BULLET assertion is stated in lines: a page may
-# not carry a single-line remnant of a split list, and a page carrying one
-# wrapped item is legal. list-remnant.awk counts the lone item's lines from
-# where its rows start. The layout fixtures exercise it only at the geometry the
-# guards let through, so a wrapped remnant passing proves nothing about a
-# single-line one firing, and the single-line control fires only while someone
-# frees the guards by hand. These controls drive the script over synthetic
-# `pdftotext -bbox-layout` pages instead: the remnant it must reject, the one it
-# must accept, an indent other than the one the fixtures happen to print, and
-# the pages it must refuse to judge.
+# The layout suite's ORPHANED BULLET assertion rejects a page that carries a
+# single line of a split list, and accepts one that carries a wrapped item. The
+# layout fixtures exercise it only at the geometry the penalties let through, so
+# these controls drive the script over synthetic `pdftotext -bbox-layout` pages:
+# the remnant it must reject, the one it must accept, another indent, and the
+# pages it must refuse to judge.
 #
-# Nothing is compiled, so this runs in the `lint` slot and on the TeX-free CI
-# lint runner.
+# Requirements: bash and awk. Run from anywhere. No TeX.
 
 set -uo pipefail
 
@@ -114,7 +108,7 @@ expect "a page carrying none of the list" '^• Probe' "0${tab}0" \
   "$(page '36.000=• 45.315=Filler 80.000=line' "$folio")"
 
 printf '\n== control 5: a page that was not read gets no verdict ==\n'
-# The #398 shape: "could not measure" must never read as "no remnant".
+# "Could not measure" must never read as "no remnant".
 expect "the unavailable-text sentinel" '^•' unchecked "$CDTEXT_UNAVAILABLE"
 expect "empty input" '^•' unchecked ""
 expect "two pages where one was asked for" '^•' unchecked \

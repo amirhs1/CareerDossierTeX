@@ -4,21 +4,13 @@
 #
 #   tests/update-baselines.sh <pattern>      (make update-baselines FIXTURE=<pattern>)
 #
-# WHAT THIS IS
+# The one entry point for a deliberate baseline regeneration. Each suite owns how
+# its baselines are written.
 #
-# The one entry point for a deliberate baseline regeneration (#781, TD15).
-# Before it there were three spellings: `l3build save <name>`, a runner's
-# `--update [pattern]`, and the bibliography runner's positional `--update`.
-# This script runs each of them over what the pattern selects; the suites
-# still own how their baselines are written.
-#
-# The pattern means what it means everywhere in tests/: a shell glob matched
-# anywhere in a fixture's name, so `resume` selects every name containing it
-# and `'*'` selects everything. It is required. A regeneration rewrites only
-# the baselines the change was meant to move (tests/README.md, "Baselines are
-# load-bearing"), so selecting everything has to be asked for.
-#
-# WHAT IT CANNOT DO EVERYWHERE
+# The pattern is a shell glob matched anywhere in a fixture's name, so `resume`
+# selects every name containing it and `'*'` selects everything. It is required,
+# because a regeneration rewrites only the baselines the change was meant to move
+# (tests/README.md, "Baselines are load-bearing").
 #
 # Three kinds of baseline need something only some platforms have:
 #
@@ -26,22 +18,15 @@
 #   *.mupdf.txt    tagging               mutool
 #   *.tlg          regression            l3build
 #
-# A run that cannot write one leaves the committed file as it was. That file
-# then describes the output before the change, and the suites compare against
-# it on the platform that can read it: a PDFKit baseline left stale on Linux
-# fails the next macOS run. So the script lists every selected baseline it
-# left alone, by name, before it exits; a regeneration that skipped half the
-# baselines says so rather than looking complete.
+# A run that cannot write one leaves the committed file as it was, and the suites
+# then fail on the platform that can read it. So the script names every selected
+# baseline it left alone before it exits.
 #
-# WHAT IT DOES NOT DO
+# It does not judge the result: it prints the list of changed files, and each
+# rewritten baseline, or its diff, must be read before it is committed.
 #
-# Judge the result. Every rewritten baseline must be read, or its diff, before
-# it is committed; the closing lines print the diff's summary for that reason.
-#
-# WHERE IT RUNS
-#
-# macOS /bin/bash 3.2 as well as modern bash. tests/lint/run-update-baselines.sh
-# drives it over stub runners and needs no TeX.
+# Runs under macOS /bin/bash 3.2 as well as modern bash.
+# tests/lint/run-update-baselines.sh drives it over stub runners.
 
 set -uo pipefail
 
