@@ -50,35 +50,16 @@ root="$(cd "$here/../.." && pwd)"
 # Counts that answer "could not check" apart from zero (#398).
 # shellcheck source=tests/lib/text.sh
 . "$root/tests/lib/text.sh"
+# The Work's file list, and the TeX comment stripper.
+# shellcheck source=tests/lib/work.sh
+. "$root/tests/lib/work.sh"
 fail=0
 
 # public_names <file>... -- every public name in the files outside TeX
-# comments, one per line, sorted and unique. A comment runs from the first
-# unescaped `%' to the end of the line, so `\%' starts none; the comment
-# stripping is run-manual-names.sh's work_defined_names, unchanged.
+# comments, one per line, sorted and unique.
 public_names() {
   [ "$#" -gt 0 ] || return 0
-  cat -- "$@" | awk '
-    {
-      line = $0
-      out = ""
-      while (length(line) > 0) {
-        i = index(line, "%")
-        if (i == 0) { out = out line; break }
-        slashes = 0
-        j = i - 1
-        while (j >= 1 && substr(line, j, 1) == "\\") { slashes++; j-- }
-        if (slashes % 2 == 1) {
-          out = out substr(line, 1, i)
-          line = substr(line, i + 1)
-          continue
-        }
-        out = out substr(line, 1, i - 1)
-        break
-      }
-      print out
-    }
-  ' | awk '
+  cat -- "$@" | awk "$TEX_STRIP_AWK"'{ print tex_strip($0) }' | awk '
     {
       line = $0
       while (match(line, /\\?(Make)?CDossier[A-Za-z]+/)) {
@@ -106,15 +87,9 @@ check_coverage() {
 
 cd "$root" || exit 1
 
-# The Work's .sty and .cls files, from the manifest; run-manual-names.sh's
-# work_files parse.
+# The Work's .sty and .cls files, from the manifest.
 work=()
-for f in $(awk '
-    /^The Work$/            { inwork = 1; next }
-    /^Distributed with the/ { inwork = 0 }
-    /^Not distributed$/     { inwork = 0 }
-    inwork && $1 ~ /\.(sty|cls)$/ { print $1 }
-  ' manifest.txt); do
+for f in $(work_files manifest.txt); do
   [ -f "$f" ] && work+=("$f")
 done
 
