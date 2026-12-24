@@ -18,6 +18,7 @@
 \CDossierSetup{name = {Ada Lovelace}}
 \setlength{\CDossierListLabelSep}{17pt}
 \setlength{\CDossierRecordItemSepSkip}{9pt}
+\input{must-report.inc}
 \ExplSyntaxOn
 \bool_new:N \g__cdossier_test_bibliography_seen_bool
 \msg_new:nnn { cdossier-test } { stale-labelsep }
@@ -32,13 +33,30 @@
   }
 \msg_new:nnn { cdossier-test } { no-bibliography }
   { no~bibliography~was~printed,~so~nothing~was~compared. }
+\cs_new_protected:Npn \cdossiertest_compare_labelsep:
+  {
+    \dim_compare:nNnF { \labelsep } = { \CDossierListLabelSep }
+      { \msg_error:nn { cdossier-test } { stale-labelsep } }
+  }
+\cs_new_protected:Npn \cdossiertest_compare_itemsep:
+  {
+    \skip_if_eq:nnF { \itemsep } { \CDossierRecordItemSepSkip }
+      { \msg_error:nn { cdossier-test } { stale-itemsep } }
+  }
+\cs_new_protected:Npn \cdossiertest_compare_seen:
+  {
+    \bool_if:NF \g__cdossier_test_bibliography_seen_bool
+      { \msg_error:nn { cdossier-test } { no-bibliography } }
+  }
 \AtBeginBibliography
   {
     \bool_gset_true:N \g__cdossier_test_bibliography_seen_bool
-    \dim_compare:nNnF { \labelsep } = { \CDossierListLabelSep }
-      { \msg_error:nn { cdossier-test } { stale-labelsep } }
-    \skip_if_eq:nnF { \itemsep } { \CDossierRecordItemSepSkip }
-      { \msg_error:nn { cdossier-test } { stale-itemsep } }
+    \cdossiertest_compare_labelsep:
+    \cdossiertest_compare_itemsep:
+    \cdossiertest_must_report:nn
+      { \dim_add:Nn \labelsep { 1pt } } { \cdossiertest_compare_labelsep: }
+    \cdossiertest_must_report:nn
+      { \skip_add:Nn \itemsep { 1pt } } { \cdossiertest_compare_itemsep: }
   }
 %% latexmk's first pass has no .bbl yet and prints no bibliography by design,
 %% so the guard is armed only once Biber has written one.
@@ -46,8 +64,10 @@
   {
     \file_if_exist:nT { \c_sys_jobname_str .bbl }
       {
-        \bool_if:NF \g__cdossier_test_bibliography_seen_bool
-          { \msg_error:nn { cdossier-test } { no-bibliography } }
+        \cdossiertest_compare_seen:
+        \cdossiertest_must_report:nn
+          { \bool_set_false:N \g__cdossier_test_bibliography_seen_bool }
+          { \cdossiertest_compare_seen: }
       }
   }
 \ExplSyntaxOff

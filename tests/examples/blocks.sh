@@ -50,6 +50,8 @@ out="$root/build/template-blocks"
 . "$root/tests/lib/runner.sh"
 # shellcheck source=tests/lib/log-allow.sh
 . "$root/tests/lib/log-allow.sh"
+# shellcheck source=tests/lib/control.sh
+. "$root/tests/lib/control.sh"
 
 cd "$root" || exit 1
 
@@ -131,12 +133,11 @@ flat_log() {
   tr '\n' ' ' < "$1" | sed -E 's/\([a-z0-9-]+\)[[:space:]]+/ /g; s/[[:space:]]+/ /g'
 }
 
-# stray <pdf>: print each extracted line that holds a stray separator. Returns
-# 0 when there is one, 1 when there is none, and 2 when the PDF gave no text to
-# look in.
+# stray <text>: print each line of a PDF's extracted text that holds a stray
+# separator. Returns 0 when there is one, 1 when there is none, and 2 when there
+# was no text to look in.
 stray() {
-  local text rc
-  text="$(text_extract "$1")"
+  local text="$1" rc
   text_is_unavailable "$text" && return 2
   case "$text" in
     *[![:space:]]*) ;;
@@ -147,6 +148,34 @@ stray() {
   rc=$?
   [ "$rc" -le 1 ] || rc=2
   return "$rc"
+}
+
+# stray_free <text>: stray, answering 0 only for a text without one.
+stray_free() {
+  stray "$1"
+  [ "$?" -eq 1 ]
+}
+
+# The controls: one line for each shape of stray separator, which only that
+# branch of the pattern in stray matches.
+stray_controls() {
+  local line
+  echo "== controls =="
+  control "separators between present fields" OK \
+    stray_free 'ada@example.com | +1 416 555 0142 | Toronto, Ontario'
+  while IFS= read -r line; do
+    control "a stray separator in '$line'" "$line" stray_free "$line"
+  done <<'LINES'
+| ada@example.com
+ada@example.com |
+ada@example.com | | Toronto
+, Ontario
+Toronto,, Ontario
+Example Inc., Ontario
+First point. . Second point
+ORCID:
+LINES
+  echo
 }
 
 # check_clean <dir> <base>: build <dir>/<base>.tex and assert it builds
@@ -171,7 +200,7 @@ check_clean() {
       ;;
     *) echo "    UNREADABLE LOG: $dir/$base.log was not scanned"; return 1 ;;
   esac
-  bad="$(stray "$dir/$base.pdf")"
+  bad="$(stray "$(text_extract "$dir/$base.pdf")")"
   case "$?" in
     1) return 0 ;;
     0)
@@ -207,6 +236,8 @@ check_error() {
 fail=0
 total=0
 why=""
+stray_controls
+[ "$controls_failed" -eq 0 ] || fail=1
 
 for tex in "${templates[@]}"; do
   base="$(basename "$tex" .tex)"

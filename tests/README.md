@@ -59,6 +59,7 @@ under `tests/`:
 | `tests/tagging/` | tagged, untagged, and `-ua2` fixtures with `*.structure.txt` and `*.mupdf.txt` baselines; `reports/` is generated |
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
 | `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison), `assertions.sh` (which fixture gets which assertion, from a suite's `assertions.txt`) |
+| `tests/lib/control.sh` | runs one check over an input made to break its property, and fails the suite when the check stays silent |
 | `tests/check-parallel.sh` | the `make check` driver |
 
 One part of a fixture's name is load-bearing: `-ua2` marks the UA-2 variant. A
@@ -609,6 +610,14 @@ What each suite that compiles a document covers, with the manual procedures
 that extend the extraction suite beside it. The two lint members of
 `CHECK_TARGETS` are under "The lints". Read the named runner for what it
 asserts.
+
+The `layout`, `links`, `bibliography-test`, and `example-test` runners first run
+the checks that no committed fixture breaks over small synthetic inputs, through
+`tests/lib/control.sh`. Each such check gets one input that is clean and one
+that breaks its property, and a check that accepts the broken one fails the
+suite. The checks that TeX itself makes, in `tests/layout/header-token-sizes.inc`
+and the bibliography's token fixtures, run a second time in the document with
+their property broken.
 
 ### Module regression suite (l3build)
 
