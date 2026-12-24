@@ -83,6 +83,8 @@ Development requires:
 - LuaLaTeX (LuaHBTeX);
 - `latexmk`;
 - a sufficiently complete TeX Live or MiKTeX installation;
+- `zip` and `unzip` when running `make lint`, whose archive check tests itself
+  on a small archive;
 - `pdftotext` from Poppler when running extraction, layout, or bibliography
   checks;
 - macOS with `osascript` to run the extraction suite's Apple PDFKit check; it is
@@ -519,7 +521,7 @@ the other. The extraction and bibliography *targets* are `extract-test` and
 `bibliography-test`, while the matching *jobs* are `extraction` and
 `bibliography`; job `cv` runs `make academic-cv academic-bibliography` and job
 `statement` runs `make statements`; and `examples`, `check`,
-`check-serial`, `check-parallel`, `test`, `clean`, `ctan`, and every `review-*`
+`check-serial`, `test`, `clean`, `ctan`, and every `review-*`
 target have no job at all. Two of those need a word. `ctan-lint` is dispatched by `make check`
 like any other suite, but its CI cover is a *step* of the `regression` job
 rather than a job of its own: it loads `build.lua` under `texlua`, so it cannot
