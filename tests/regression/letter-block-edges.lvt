@@ -50,6 +50,10 @@
 % reach the page, which is not the question — the question is whether it does at
 % the calibrated ratios, and an override would keep answering yes after a retune
 % made the token unreachable.
+%
+% Source of the values: the ratios in #206, #167 (LetterBlockSkip), and #204
+% (the recipient line gap), times \CDossierBodyLeading (#138). The heights add
+% TeX's own line heights.
 \input{regression-test}
 \documentclass{careerdossier-letter}
 \input{profile-name-email.inc}

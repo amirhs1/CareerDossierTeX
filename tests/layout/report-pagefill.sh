@@ -43,6 +43,10 @@ if ! command -v lualatex >/dev/null 2>&1; then
   exit 1
 fi
 
+# shellcheck source=tests/lib/fanout.sh
+. "$root/tests/lib/fanout.sh"
+fanout_warm_fonts "$work" || exit 1
+
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f \
   \( -name '*.txt' -o -name '*.md' -o -name '*.log' -o -name '*.tsv' \) -delete
@@ -162,8 +166,8 @@ echo "Measuring page fill across ${#fixtures[@]} layout fixtures"
   printf '\n'
   printf '  overflow  the page filled until the next atom did not fit. `atom`\n'
   printf '            is meaningful only here.\n'
-  printf '  keep      a policy rule ended the page early — the bounded section\n'
-  printf '            keep of #333, `\\CDossierSectionNeedLines`.\n'
+  printf '  keep      a policy rule ended the page early — the subsection\n'
+  printf '            heading bound, `\\CDossierSubsectionNeedLines`.\n'
   printf '  eject     the source ended the page (`\\newpage`, `\\vfill`, the\n'
   printf '            `\\end{document}` flush). How full such a page is says\n'
   printf '            nothing about page-break policy, so a fill assertion must\n'
@@ -182,7 +186,7 @@ echo "  multi-page fixtures reported: $measured"
 echo "  single-page fixtures skipped: $singlepage (their only page is their last)"
 
 # The baseline table this issue asked to be reproducible rather than
-# transcribed. Every non-last page appears, `eject` rows included and labelled
+# transcribed. Every non-last page appears, `eject` rows included and labeled
 # rather than dropped: a table that silently omitted a quarter of the corpus
 # would read as complete coverage when it is not.
 {

@@ -17,12 +17,12 @@
 #      `print' it must be indistinguishable from body text, which is the
 #      appearance this toolkit shipped with and is not being changed.
 #   2. The rule itself — weight against the section rule above it, clearance
-#      under descenders (`p', `g', `y'), and behaviour where an anchor wraps
+#      under descenders (`p', `g', `y'), and behavior where an anchor wraps
 #      across a line break.
 #   3. The contact line, which #278 settled deliberately: it is NOT
 #      decorated, under either medium. Its items are addresses that announce
 #      themselves, and a rule under the e-mail and website but not under the
-#      phone or the location reads as `these two are emphasised' rather than
+#      phone or the location reads as `these two are emphasized' rather than
 #      `these are links'. Confirm the undecorated contact line still reads as a
 #      set of links in the screen rendering, since that is the reading this
 #      choice rests on.
@@ -54,39 +54,12 @@ fi
 mkdir -p "$output"
 find "$output" -maxdepth 1 -type f \( -name '*.pdf' -o -name '*.log' -o -name '*.txt' \) -delete
 
+# shellcheck source=tests/layout/render-common.sh
+. "$here/render-common.sh"
+
 export TEXINPUTS="$here:$root:${TEXINPUTS:-}"
 
 media=(print screen)
-diagnostic_jobs=()
-
-compile_and_check() {
-  local job="$1" source="$2" pass
-  for pass in 1 2; do
-    if ! (cd "$root" && lualatex -output-directory="$work" -jobname="$job" \
-        -halt-on-error -interaction=nonstopmode "$source") \
-        >"$work/$job.stdout" 2>&1; then
-      echo "FAILED: $job did not compile on pass $pass (see $work/$job.stdout)"
-      exit 1
-    fi
-  done
-
-  local unexpected pages
-  unexpected="$(grep -iE \
-    'Warning:|Missing character|Font shape.*undefined|substituting|Undefined control sequence|Overfull' \
-    "$work/$job.log" | grep -viE 'Neither unicode-math nor lua-unicode-math' || true)"
-  pages="$(grep -oE 'Output written on .*\(([0-9]+) page' "$work/$job.log" \
-           | grep -oE '\(([0-9]+) page' | grep -oE '[0-9]+' | tail -1)"
-  cp "$work/$job.pdf" "$output/$job.pdf"
-  cp "$work/$job.log" "$output/$job.log"
-
-  if [ -n "$unexpected" ]; then
-    diagnostic_jobs+=("$job")
-    echo "  built: $job.pdf (${pages:-?} pages) — WARNING: see $job.log"
-    printf '%s\n' "$unexpected" | sed 's/^/    /'
-  else
-    echo "  built: $job.pdf (${pages:-?} pages)"
-  fi
-}
 
 # Rewrite only the `medium' value in the fixture's \documentclass line, leaving
 # every other option it names in place: the two renderings must differ in the

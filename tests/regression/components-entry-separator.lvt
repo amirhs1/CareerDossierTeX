@@ -91,7 +91,7 @@
   \cdossiertestEntryHead{Research Engineer}{}{}{}
 }
 
-% Rule 5, on the horizontal axis: nothing precedes the location on that line, so
+% Nothing precedes the location on that line, so
 % a separator here would be the stray-separator defect, not a fix for it.
 \TEST{location-without-organization-emits-no-separator}{
   \cdossiertestTraceSeparator
@@ -99,4 +99,3 @@
 }
 
 \END
-\end{document}

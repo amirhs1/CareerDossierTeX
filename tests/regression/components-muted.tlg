@@ -5,35 +5,35 @@ TEST 1: plain-is-the-default
 ============================================================
 serif
 series=m, shape=n
-colour=theme-text-token
+color=theme-text-token
 ============================================================
 ============================================================
 TEST 2: italic-is-italic-in-the-theme-text-token
 ============================================================
 serif
 series=m, shape=it
-colour=theme-text-token
+color=theme-text-token
 ============================================================
 ============================================================
 TEST 3: gray-is-upright-in-the-theme-muted-token
 ============================================================
 serif
 series=m, shape=n
-colour=theme-muted-token
+color=theme-muted-token
 ============================================================
 ============================================================
 TEST 4: both-is-italic-in-the-theme-muted-token
 ============================================================
 serif
 series=m, shape=it
-colour=theme-muted-token
+color=theme-muted-token
 ============================================================
 ============================================================
 TEST 5: plain-restores-the-undecorated-role
 ============================================================
 serif
 series=m, shape=n
-colour=theme-text-token
+color=theme-text-token
 ============================================================
 ============================================================
 TEST 6: unknown-muted-value-is-rejected

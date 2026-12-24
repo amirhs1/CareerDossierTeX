@@ -1,4 +1,7 @@
 % tokens-statement-defaults.lvt — statement class layout-input defaults; see support/tokens-defaults.inc.
+%
+% Source of the values: #138 (sizes, margins), #310 (emergency stretch), and
+% the ratio in #206 (prose-par-skip), times \CDossierBodyLeading.
 \input{regression-test}
 \documentclass{careerdossier-statement}
 \ExplSyntaxOn

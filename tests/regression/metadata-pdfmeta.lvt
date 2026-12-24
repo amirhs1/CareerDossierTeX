@@ -31,7 +31,7 @@
 % 4. What is actually written, as opposed to what is derived (#276). The
 %    cases above test the ingredients; this one records the \hypersetup
 %    calls the module makes, so the derived pdflang and the decision to leave a
-%    user-supplied one alone are pinned as behaviour rather than inferred from
+%    user-supplied one alone are pinned as behavior rather than inferred from
 %    the conditional.
 %
 % 5. The ViewerPreferences /DisplayDocTitle request (#277), which is the
@@ -247,9 +247,8 @@
 %
 % \CDossierSetup is global here -- the profile outlives the \TEST that set it,
 % which is what lets title-without-doctype-is-bare-name above read the name set
-% two tests earlier. So this block restores the name it found on the way out:
-% the tests below derive metadata from whatever is current, and would otherwise
-% report `a-b'.
+% in the test before it. So this block sets the name again: the tests below
+% derive metadata from whatever is current, and would otherwise report `a-b'.
 \TEST{title-converts-ligatures-in-the-doctype-too}{
   \cdossiertestSetName{Ada Lovelace}
   \cdossiertestSetDoctype{Testdoc -- Draft}
@@ -270,8 +269,8 @@
 %     \begin{document}, where a user value can be detected and preserved, while
 %     that one is applied at hyperref load time, where it can be overridden
 %     instead. Fold the two together and a line appears below.
-%   * pdflang is derived, and its value is `en' (#276). The project is
-%     English-only, so the value is fixed.
+%   * pdflang is derived, and its value is `en', since this document sets no
+%     language.
 \TEST{pdfmeta-writes-title-author-and-lang}{
   \cdossiertestRecordHypersetup
   \cdossiertestSetDoctype{Testdoc}
@@ -395,7 +394,7 @@
   \cdossiertestKernelInfoVerdict{Author}
 }
 
-% And the behaviour those verdicts buy, recorded the way the pdflang precedence
+% And the behavior those verdicts buy, recorded the way the pdflang precedence
 % tests above are: a title the document set through \DocumentMetadata's route
 % produces no pdftitle line below, while pdfauthor and pdflang are still
 % derived. Before #440 all three lines appeared and the user's title was gone.

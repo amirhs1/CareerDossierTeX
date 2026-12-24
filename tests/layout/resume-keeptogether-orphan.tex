@@ -4,9 +4,10 @@
 % The filler entry is sized so the page boundary falls inside the probe list
 % below. Every probe item begins with the marker word "Probe", so the runner
 % can count that one list's items on each side of the break independently of
-% the filler bullets sharing the page. Without the policy this list splits
-% leaving a single probe item alone on the second page (the last-item case);
-% with it, neither side of the break is left with one.
+% the filler bullets sharing the page. The filler count is what puts the break
+% there: with \CDossierListEdgeKeepPenalty at 0 the list splits and
+% leaves a single probe item alone on the second page: the last-item case. With
+% it, two probe items stay on each side of the break.
 % KEEPTOGETHER: Reporting Platform Review ||| Regional Data Cooperative
 \documentclass[fontsize=11pt, margin=narrow, medium=print]{careerdossier-resume}
 \input{profile-grace-hopper.inc}
@@ -53,15 +54,6 @@
     \item Filler line 8 covering additional operational reporting responsibilities and review duties.
     \item Filler line 9 covering additional operational reporting responsibilities and review duties.
     \item Filler line 10 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 11 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 12 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 13 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 14 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 15 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 16 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 17 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 18 covering additional operational reporting responsibilities and review duties.
-    \item Filler line 19 covering additional operational reporting responsibilities and review duties.
   \end{CDossierItemize}
 \end{CDossierEntry}
 \begin{CDossierEntry}[title = {Reporting Platform Review}, organization = {Regional Data Cooperative}, location = {Kitchener, ON}, dates = {2015--2019}]

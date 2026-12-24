@@ -1,7 +1,9 @@
 % letter-medium-screen.tex — smoke fixture: the letter must accept
-% medium=screen and build cleanly (#184).
+% medium=screen and build cleanly (#184). That screen removes
+% the folio and running header is asserted on rendered pages by
+% tests/layout/letter-screen-two-page.
 \documentclass[fontsize=10pt, margin=narrow, medium=screen]{careerdossier-letter}
-\input{profile-data-scientist.inc}
+\input{profile-headline-email.inc}
 \CDossierLetterSetup{
   date           = {14 July 2026},
   recipient-name = {Hiring Committee},

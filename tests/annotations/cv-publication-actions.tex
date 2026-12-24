@@ -4,8 +4,8 @@
 % careerdossier-cv normalizes a DOI or a fallback URL with its own copy of the
 % scheme insertion, so it carried the same defect at three sites: the bare DOI
 % (whole `https://doi.org/' prefix), the `doi.org/' spelling (scheme only), and
-% the fallback URL (scheme only). All six entries below must produce URI
-% actions, and each written-out spelling must match its short form exactly.
+% the fallback URL (scheme only). Every entry below must produce a URI
+% action, and each written-out spelling must match its short form exactly.
 %
 % A DOI written with a `doi:' prefix must link to the same address as the bare
 % identifier rather than to `https://doi.org/doi:...' (#688).
@@ -16,7 +16,7 @@
 % fix the `mailto:' entry linked to `https://mailto:pub@example.test'. A port
 % number is not a scheme, so `example.invalid:8080/x' still gains `https://';
 % a test for any `letters:' prefix would read `example.invalid' as one. The
-% scheme-less fallback URL above is the case that still gains `https://'.
+% scheme-less entry, `example.invalid/note', also gains `https://'.
 %
 % Addresses are kept short so no entry's identifier wraps; see the note in
 % resume-contact-actions.tex on why a wrap would confuse the comparison.

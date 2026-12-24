@@ -134,7 +134,7 @@ for my $page (@pages) {
   my $cmap = {};
 
   # One pass over the operators that matter. Anything else is skipped, so an
-  # unrecognised operator cannot silently swallow a text run.
+  # unrecognized operator cannot silently swallow a text run.
   while ($stream =~ m{
         /([A-Za-z][\w.-]*) \s* << ([^<>]*(?:<<[^>]*>>[^<>]*)*) >> \s* BDC
       | /([A-Za-z][\w.-]*) \s+ BMC

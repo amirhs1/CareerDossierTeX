@@ -5,7 +5,7 @@
 # A ` | ' separator is typeset as `/Artifact<</Type /Layout>> BDC ... EMC',
 # which tells assistive technology to skip it, and veraPDF UA-2 accepts it
 # wherever it falls. Where it falls appears to matter. On the statement's
-# application line one `text' structure element owned the marked content on
+# application line one paragraph-text element owned the marked content on
 # both sides of the separator, and VoiceOver announced "vertical line" between
 # the context and the application ID (#759; 2026-11-20, macOS 15.7.5,
 # Preview). On the contact line each field is its own element, the separator
@@ -15,7 +15,7 @@
 # content around an artifact.
 #
 # The same structure is not always heard. In resume entry headings, where one
-# `text' element held the whole line, VoiceOver announced "vertical line" at
+# paragraph-text element held the whole line, VoiceOver announced "vertical line" at
 # every `entrymeta=inline' separator and said nothing at any
 # `entrymeta=leader' dotted fill (#767; 2026-11-20, Preview). So a line this
 # script prints is a structure under which an artifact has been announced, not
@@ -99,6 +99,7 @@ for my $num (sort { $a <=> $b } keys %obj) {
 die "$path: no page objects found\n" unless @pages;
 
 my $page_number = 0;
+my $found = 0;    # marked-content runs read, on any page
 for my $page (@pages) {
   my ($page_obj, $contents) = @$page;
   $page_number++;
@@ -120,6 +121,7 @@ for my $page (@pages) {
     if (defined $bdc_tag) {
       if ($bdc_dict =~ m{/MCID\s+(\d+)}) {
         push @events, { mcid => $1 };
+        $found++;
         $open = undef;
       } elsif ($bdc_tag eq 'Artifact' && $bdc_dict =~ m{/Type\s*/Layout\b}) {
         push @events, { layout => 1, text => 0 };
@@ -149,3 +151,6 @@ for my $page (@pages) {
       "$first->[0] 0 obj", $first->[1]), "\n";
   }
 }
+
+die "$path: no marked-content runs read; rerun with compresslevel=0\n"
+  unless $found;

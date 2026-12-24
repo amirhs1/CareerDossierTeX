@@ -5,7 +5,7 @@
 % warns and overwrites, present/absent is reported correctly, and the raw value
 % accessor expands to the stored value (or nothing when absent).
 %
-% The final block covers the `orcid' shape check (#331): each accepted
+% One block covers the `orcid' shape check: each accepted
 % form passes in silence, and each rejected one warns exactly once and is stored
 % anyway. The helper is defined under \ExplSyntaxOn because catcodes cannot be
 % switched inside a \TEST body, and it clears the field to empty (which removes
@@ -14,7 +14,7 @@
 % the silent cases are silent, so a missing warning line there is a failure and
 % not an omission.
 %
-% The last block covers the `language' key (#288) the same way, with one
+% Another covers the `language' key the same way, with one
 % difference its header states: a rejected tag is an error and is not stored.
 \input{regression-test}
 \documentclass{article}

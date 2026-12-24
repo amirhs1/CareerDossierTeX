@@ -1,0 +1,8 @@
+% statement-bad-muted.tex — smoke fixture: the statement must reject muted=grey with a
+% message naming its own class. resume-bad-muted.tex says why the value is
+% `grey'.
+\documentclass[muted=grey]{careerdossier-statement}
+\CDossierSetup{ name = {Ada Lovelace}, email = {ada@example.com} }
+\begin{document}
+\MakeCDossierStatementHeader
+\end{document}

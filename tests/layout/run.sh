@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# run.sh — CareerDossierTeX layout-stress runner (Phase 1)
+# run.sh — CareerDossierTeX layout-stress runner
 #
 # Compiles each layout fixture with LuaLaTeX and asserts the page-level
 # properties that a document class must keep under stress:
 #
 #   - it compiles with exit 0;
 #   - it produces no overfull boxes (long URLs break; long headings wrap);
-#   - every one-page document suppresses page furniture, while every multi-page
-#     document emits a folio throughout and a running header after page one;
+#   - under `medium=print' a one-page document prints no page furniture, and a
+#     longer one prints a folio on every page and a running header after page
+#     one; under `medium=screen' no page carries either;
 #   - a `two-page' fixture actually spans at least two pages;
 #   - a `pages <n>' fixture has exactly <n> pages (#859);
 #   - no `two-page' fixture splits a hyphenated word across a page break, and
@@ -64,8 +65,8 @@
 # human review of the rendered PDF; this runner guards the properties a machine
 # can check reliably without freezing an unsettled design.
 #
-# Requirements: lualatex, pdftotext (poppler) for the page-number check, and
-# pdfinfo (poppler) for A4 media-box verification.
+# Requirements: lualatex, and pdftotext and pdfinfo (poppler). A fixture fails
+# when either is missing.
 # Run from anywhere; the repository root is placed on TEXINPUTS.
 #
 # Usage:
@@ -108,7 +109,7 @@ assertions_load "$here/assertions.txt" "$here" a4-paper running-label \
 # With no pattern every fixture runs and nothing about this suite has changed;
 # that is the invocation CI makes and the one `make check` makes. A pattern
 # selects a subset, so a development loop can re-run the one fixture that failed
-# instead of paying for the fifty-odd compiles ahead of it.
+# instead of paying for every compile ahead of it.
 #
 # The pattern is a shell glob matched anywhere in the basename, so `two-page`
 # behaves as a substring search while `resume-*` anchors at the start. It is
@@ -194,19 +195,10 @@ fail=0
 # Minimum page fill, as a percentage of `\pagegoal`, for every page the check
 # governs — see the page-fill block below for which pages those are.
 #
-# 90 is a ratchet, not a fill policy. "How full should a page be" is a design
-# question; #333 closed without setting a value, and #351 — which owned the one
-# route that would have lifted the outlier below — built it, measured it, and
-# declined it. So the question is still unanswered, and the outlier is accepted
-# rather than pending. This asks the narrower question the corpus answers: may
-# a page get worse than anything the project has deliberately accepted? Measured
-# across the 25 governed pages, one sits at 86.9% and every other at 92.9% or
-# above, so 90 runs through the gap between the single accepted outlier and the
-# rest of the corpus.
-#
-# It is a real guard rather than a formality. Measured at `8212a0f`, the commit
-# before #332, `resume-two-page` filled 80.6% of its goal and left a 140.04pt
-# hole — the defect that produced #332, #333, and this check — and 90 fails it.
+# 90 is a ratchet, not a fill policy. It asks whether a page got worse than
+# anything the project has deliberately accepted, not how full a page should
+# be: every governed page fills more, except in the fixtures that declare a
+# floor of their own.
 #
 # A fixture whose own accepted state sits below this declares its own floor; see
 # `% PAGEFILLFLOOR:` below. Setting `CDOSSIER_PAGE_FILL_MIN=` empty measures and
@@ -231,21 +223,25 @@ page_fill_min="${CDOSSIER_PAGE_FILL_MIN-90}"
 # names both, names any other value, or ends before a \documentclass: the
 # caller reports that rather than guessing.
 layout_fixture_medium() { # <fixture.tex>
-  local file="$1" found="" value hops=0
+  local file="$1" found="" value values hops=0
   while :; do
     [ -f "$file" ] || return 1
     hops=$(( hops + 1 ))
     [ "$hops" -le 8 ] || return 1
+    values="$(
+      sed -n -E 's/^[[:space:]]*\\(documentclass\[|PassOptionsToClass\{)([^]}]*).*/\2/p' "$file" \
+        | tr ',' '\n' \
+        | sed -n -E 's/^[[:space:]]*medium[[:space:]]*=[[:space:]]*([^[:space:]]*)[[:space:]]*$/\1/p'
+    )"
     while IFS= read -r value; do
+      [ -n "$value" ] || continue
       case "$found" in
         ''|"$value") found="$value" ;;
         *) return 1 ;;
       esac
-    done < <(
-      sed -n -E 's/^[[:space:]]*\\(documentclass\[|PassOptionsToClass\{)([^]}]*).*/\2/p' "$file" \
-        | tr ',' '\n' \
-        | sed -n -E 's/^[[:space:]]*medium[[:space:]]*=[[:space:]]*([^[:space:]]*)[[:space:]]*$/\1/p'
-    )
+    done <<EOF
+$values
+EOF
     grep -q '^[[:space:]]*\\documentclass' "$file" && break
     file="$(sed -n -E 's/^[[:space:]]*\\input\{([^}]*\.tex)\}.*/\1/p' "$file" | head -n 1)"
     [ -n "$file" ] || return 1
@@ -271,25 +267,31 @@ layout_fixture_medium() { # <fixture.tex>
 # below the fixture, and its titles are collected with the fixture's.
 # A name without an extension resolves as TeX would, trying `.tex' after it.
 layout_heading_titles() { # <file> [depth]
-  local file="$1" depth="${2:-0}" child
+  local file="$1" depth="${2:-0}" child children
   [ "$depth" -le 8 ] || return 0
   [ -f "$file" ] || file="$file.tex"
   [ -f "$file" ] || return 0
-  sed -n -E 's/.*\\CDossier(Subs|S)ection\{([^}]*)\}.*/\2/p' "$file"
+  sed -n -E 's/.*\\(CDossier(Subs|S)ection|(sub)?section\*?)\{([^}]*)\}.*/\4/p' "$file"
+  children="$(sed -n -E 's/^[^%]*\\input\{([^}]*)\}.*/\1/p' "$file")"
   while IFS= read -r child; do
+    [ -n "$child" ] || continue
     layout_heading_titles "$child" $(( depth + 1 ))
-  done < <(sed -n -E 's/^[^%]*\\input\{([^}]*)\}.*/\1/p' "$file")
+  done <<EOF
+$children
+EOF
 }
 
 # Prints each heading in <titles> that is the last line of text on a page of
 # <pdf> other than its last, as `<page>\t<title>', and nothing when none is.
+# Returns 2 when a page's text could not be extracted.
 # The folio is not text for this purpose: `Page N of M' is furniture, and a
 # heading directly above it is still the last thing the page says.
 layout_stranded_headings() { # <pdf> <pages> <titles>
-  local pdf="$1" pages="$2" titles="$3" n last_line sec
+  local pdf="$1" pages="$2" titles="$3" n page_text last_line sec
   for (( n = 1; n < pages; n++ )); do
-    last_line="$(pdftotext -enc UTF-8 -f "$n" -l "$n" "$pdf" - \
-                 | runner_normalize | grep -v '^[[:space:]]*$' \
+    page_text="$(text_page "$pdf" "$n")"
+    text_is_unavailable "$page_text" && return 2
+    last_line="$(printf '%s\n' "$page_text" | grep -v '^[[:space:]]*$' \
                  | grep -Ev 'Page [0-9]+ of [0-9]+' | tail -1)"
     while IFS= read -r sec; do
       [ -n "$sec" ] || continue
@@ -468,14 +470,8 @@ EOF
 
 # One fixture, start to finish (#390).
 #
-# `local fail` shadows the global deliberately. Every assertion below already
-# said `fail=1`, and rewriting eighteen of them to accumulate into a new name
-# would be eighteen chances to miss one silently — a missed site reports a clean
-# fixture, which is the failure this repository keeps producing. Shadowing keeps
-# each site as it was and moves the accumulation to the one place that changed:
-# the return below, which is the only channel out of a worker subshell.
-#
-# The two former `continue`s are `return 1`, for the same reason.
+# `local fail` shadows the global deliberately: every assertion sets it, and
+# the return below is the only channel out of a worker subshell.
 layout_fixture() {
   local tex="$1"
   local fail=0
@@ -809,6 +805,7 @@ EOF
         # section heading stranded from its first entry, an entry heading
         # stranded from its body, and an entry heading whose own two lines
         # would otherwise split across the break.
+        directives="$(sed -n 's/^% KEEPTOGETHER:[[:space:]]*//p' "$tex")"
         while IFS= read -r directive; do
           [ -n "$directive" ] || continue
           a="${directive%%|||*}"; b="${directive#*|||}"
@@ -838,7 +835,9 @@ EOF
             echo "  SPLIT ACROSS PAGES ($page_a vs $page_b): '$a' / '$b'"
             keep_fail=1
           fi
-        done < <(sed -n 's/^% KEEPTOGETHER:[[:space:]]*//p' "$tex")
+        done <<EOF
+$directives
+EOF
 
         if [ "$keep_fail" -ne 0 ]; then
           fail=1
@@ -868,7 +867,11 @@ EOF
     sections="$(layout_heading_titles "$tex")"
     if [ -n "$sections" ] && [ "$pages" -gt 1 ]; then
       stranded="$(layout_stranded_headings "$out/$base.pdf" "$pages" "$sections")"
-      if [ -n "$stranded" ]; then
+      state=$?
+      if [ "$state" -ne 0 ]; then
+        echo "  UNCHECKABLE SECTION HEADINGS: a page of $base yielded no text"
+        fail=1
+      elif [ -n "$stranded" ]; then
         while IFS="$(printf '\t')" read -r n sec; do
           echo "  STRANDED SECTION HEADING: page $n ends with '$sec'"
         done <<EOF
@@ -932,7 +935,7 @@ EOF
       fi
     fi
   else
-    echo "  (pdftotext absent: skipped folio check)"
+    echo "  PDFTOTEXT ABSENT: no check that reads the page text was made"; fail=1
   fi
 
   # Page fill — the other half of the page-break policy (#334).
@@ -949,9 +952,9 @@ EOF
   # Two page kinds are skipped, and skipping them is not a weakening:
   #   - the last page, because a short last page is normal and says nothing;
   #   - an `eject` page, one the fixture source ended itself with `\newpage`.
-  #     Five committed fixtures do that, and their page-one fill runs from 26%
+  #     Several fixtures do that, and their page-one fill runs from 26%
   #     to 54% purely because their source says so. A threshold that counted
-  #     them would fail five fixtures for behaving exactly as written.
+  #     them would fail those fixtures for behaving exactly as written.
   fill_records="$(awk -f "$here/page-fill.awk" "$out/$base.log")"
   # guard-ok: compared against $pages, derived independently from the log, so a
   # parse that finds nothing reports 0 against a non-zero page count and fails.
@@ -982,7 +985,7 @@ EOF
     # number quietly chosen low enough to accommodate it.
     #
     # A declaration nobody needs any more is a hole in the guard that reports
-    # nothing, so it is held to account the same way its neighbours are: when
+    # nothing, so it is held to account the same way its neighbors are: when
     # every governed page of a declaring fixture clears the *global* floor, the
     # declaration has expired and the run fails asking for its removal.
     fixture_floor="$(sed -n 's/^% PAGEFILLFLOOR:[[:space:]]*//p' "$tex" | head -1)"
@@ -1100,10 +1103,14 @@ EOF
         assertions_has "$base" prose-breaks && prose=1
 
         typo_fail=0
-        findings="$(pdftotext -bbox "$out/$base.pdf" - \
-          | awk -v furniture="$furniture_label" -v prose="$prose" \
-              -f "$here/page-break-check.awk")"
-        if [ -n "$findings" ]; then
+        bbox="$(text_extract "$out/$base.pdf" -bbox)"
+        findings="$(awk -v furniture="$furniture_label" -v prose="$prose" \
+                      -f "$here/page-break-check.awk" <<< "$bbox")"
+        state=$?
+        if [ "$state" -ne 0 ] || text_is_unavailable "$bbox"; then
+          echo "  UNCHECKABLE PAGE BREAKS: no word geometry was read for $base"
+          typo_fail=1
+        elif [ -n "$findings" ]; then
           while IFS="$(printf '\t')" read -r kind pg text; do
             [ -n "$kind" ] || continue
             case "$kind" in
@@ -1188,7 +1195,7 @@ EOF
           fi
         fi
       else
-        echo "  (pdftotext absent: skipped typographic page-break check)"
+        echo "  PDFTOTEXT ABSENT: the page-break quality check was not made"; fail=1
       fi
       ;;
   esac

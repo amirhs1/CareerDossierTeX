@@ -1,6 +1,16 @@
-% statement-default-valid.tex — omitted type selects interest.
+% statement-default-valid.tex — with no `type', the statement takes the
+% interest type's title.
 \documentclass{careerdossier-statement}
 \CDossierSetup{name={Ada Lovelace}, email={ada@example.test}}
+\ExplSyntaxOn
+\msg_new:nnn { cdossier-test } { wrong-default-type }
+  { The~default~title~is~'#1',~not~'Statement~of~Interest'. }
+\str_if_eq:VnF \l__cdossier_statement_title_tl { Statement~of~Interest }
+  {
+    \msg_error:nnV { cdossier-test } { wrong-default-type }
+      \l__cdossier_statement_title_tl
+  }
+\ExplSyntaxOff
 \begin{document}
 \MakeCDossierStatementHeader
 \end{document}

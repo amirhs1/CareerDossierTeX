@@ -6,18 +6,16 @@
 # A driver, not a second instrument. It runs `sweep-linebreak.sh` once per
 # candidate value, several at a time, each into its own scratch directory via
 # that script's `--output`, then merges the per-value results back into
-# build/linebreak-sweep/ so the output is indistinguishable from a serial run.
+# build/linebreak-sweep/, the same files a serial run writes.
 # Every measurement is made by sweep-linebreak.sh; nothing here touches how a
 # number is produced, only how many sweeps are in flight at once.
 #
 # WHY IT EXISTS
 #
 # A sweep costs one LuaLaTeX build per fixture per body size per margin, per
-# value. The fixture corpus is 36 discovered fixtures x 3 sizes x 2 margins =
-# 216 builds for ONE value; the nine-arm sweep that produced the
-# \CDossierEmergencyStretch table in ARCHITECTURE.md is 1,944 builds.
-# Serially that is ~35-40 minutes at ~0.9s per build. sweep-linebreak.sh is
-# deliberately single-threaded -- the right default for the one- or two-value
+# value, so a sweep of several values over the fixture corpus takes thousands of
+# builds. sweep-linebreak.sh is deliberately single-threaded -- the right
+# default for the one- or two-value
 # checks that are the common case -- so this exists for the large runs.
 #
 # Parallelism is ACROSS VALUES, not within one. Each sub-sweep is serial
@@ -26,13 +24,8 @@
 #
 # WHERE IT RUNS
 #
-# Written for POSIX-ish shells and tested on macOS. Two portability notes:
-#
-#   - It avoids `wait -n`, which needs bash >= 4.3. macOS still ships bash 3.2
-#     as /bin/bash, so the worker throttle polls `jobs -rp` instead. That costs
-#     a second or two of latency per slot and nothing else.
-#   - It avoids process substitution for comparisons and writes intermediates to
-#     the scratch directory, because some sandboxed environments deny /dev/fd.
+# Bash 3.2 or later, so macOS's /bin/bash too. tests/lib/fanout.sh owns the
+# dispatch, the throttle, and the check that every value reported.
 #
 # It needs whatever sweep-linebreak.sh needs: lualatex and pdftotext for either
 # corpus, pdfinfo for page counts, and latexmk plus biber for the bibliography
@@ -70,8 +63,8 @@
 #   --merge-only DIR
 #              skip all measurement and merge an existing scratch directory
 #              from an earlier run. Recovery for the case where every sweep
-#              succeeded but the merge step failed -- 1,944 builds are worth
-#              not repeating. DIR is the "Per-value console output kept at:"
+#              succeeded but the merge step failed, so that a long sweep is
+#              not repeated. DIR is the "Per-value console output kept at:"
 #              path the failed run printed.
 #
 # EXAMPLE — the nine-arm emergencystretch sweep behind ARCHITECTURE.md's
@@ -106,12 +99,15 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
+# shellcheck source=tests/lib/fanout.sh
+. "$root/tests/lib/fanout.sh"
+
 [ -x "$sweep" ] || { echo "cannot execute $sweep" >&2; exit 1; }
 
 # Merging is shared by the normal path and by --merge-only, so a recovery merge
 # cannot drift from the merge a successful run performs.
 merge_scratch() { # scratch-dir
-  local scratch="$1" d v fail=0 merged=0 allvalues=""
+  local scratch="$1" d v fail=0 merged=0 allvalues="" swept=""
   echo "merging results from $scratch into $final"
   mkdir -p "$final"
   find "$final" -maxdepth 1 -type f -name '*.tsv' -delete
@@ -129,12 +125,14 @@ merge_scratch() { # scratch-dir
     merged=$((merged + 1))
     v="$(sed -n 's/^values: //p' "${d}sweep-record.txt" 2>/dev/null | head -1)"
     allvalues="$allvalues $v"
+    [ -n "$swept" ] || swept="$(grep -E '^(param|corpus): ' "${d}sweep-record.txt" 2>/dev/null)"
   done
 
   {
     echo "# CareerDossierTeX line-breaking sweep (issue #316), parallel run"
     echo "commit: $(git -C "$root" rev-parse HEAD 2>/dev/null || echo unavailable)"
     echo "values:$allvalues"
+    printf '%s\n' "$swept"
     echo
     echo "Per-document rows are in the .tsv files beside this record, one per"
     echo "value, with columns:"
@@ -202,61 +200,54 @@ echo "Running ${#value_list[@]} value(s), $jobs at a time, into $scratch"
 echo "(each value is one full sweep of the selected corpus)"
 echo
 
-i=0
-for v in "${value_list[@]}"; do
-  i=$((i + 1))
-  dir="$scratch/$i"
-  mkdir -p "$dir"
-  (
-    # Report what actually happened, at three levels. An unconditional "done"
-    # here once hid a run in which every sweep failed instantly on a bad path
-    # and nothing was measured at all, while the driver reported nine
-    # successes -- so each level below exists because its absence produced a
-    # confident, wrong result.
-    #
-    #   1. the sweep exited non-zero
-    #   2. it exited 0 but wrote no .tsv
-    #   3. it wrote a .tsv with ANY row BUILD-FAILED, which sweep-linebreak.sh
-    #      writes for a document it refused to measure. Every row failed is
-    #      the case a value TeX rejects (a malformed dimension, say) produces,
-    #      and the arm's totals then come out as clean zeroes. Some rows failed
-    #      is the case #627 found: one document's Biber run failed and the
-    #      value still printed `done`. Either reads as a result it is not
-    #      unless it is checked for here, so `done` means no row was refused.
-    if ! "$sweep" "${passthrough[@]}" --values "$v" --output "$dir" \
-           > "$dir/log.txt" 2>&1; then
-      echo "  [$i/${#value_list[@]}] FAILED: $v (sweep exited non-zero) -- see $dir/log.txt"
-      tail -3 "$dir/log.txt" 2>/dev/null | sed 's/^/        /'
-    elif ! ls "$dir"/*.tsv >/dev/null 2>&1; then
-      echo "  [$i/${#value_list[@]}] FAILED: $v (no results written) -- see $dir/log.txt"
-      tail -3 "$dir/log.txt" 2>/dev/null | sed 's/^/        /'
+sweep_value() { # index: one value's sweep, and its verdict on stdout
+  local i="$1" v="${value_list[$1 - 1]}" dir="$scratch/$1" tot bad refused
+  # `done' means no row was refused, so three failures are told apart:
+  #
+  #   1. the sweep exited non-zero
+  #   2. it exited 0 but wrote no .tsv
+  #   3. it wrote a .tsv with a BUILD-FAILED row, a document it refused to
+  #      measure. When every row is one, the value itself is probably not
+  #      valid TeX, and its totals would read as clean zeroes.
+  if ! "$sweep" "${passthrough[@]}" --values "$v" --output "$dir" \
+         > "$dir/log.txt" 2>&1; then
+    echo "  [$i/${#value_list[@]}] FAILED: $v (sweep exited non-zero) -- see $dir/log.txt"
+    tail -3 "$dir/log.txt" 2>/dev/null | sed 's/^/        /'
+  elif ! ls "$dir"/*.tsv >/dev/null 2>&1; then
+    echo "  [$i/${#value_list[@]}] FAILED: $v (no results written) -- see $dir/log.txt"
+    tail -3 "$dir/log.txt" 2>/dev/null | sed 's/^/        /'
+  else
+    tot="$(awk 'END {print NR}' "$dir"/*.tsv)"
+    bad="$(awk -F'\t' '$2 == "BUILD-FAILED" {n++} END {print n + 0}' "$dir"/*.tsv)"
+    refused="$(awk -F'\t' '$2 == "BUILD-FAILED" {printf "%s%s", sep, $1; sep = " "}' "$dir"/*.tsv)"
+    if [ "$bad" -gt 0 ] && [ "$bad" -eq "$tot" ]; then
+      echo "  [$i/${#value_list[@]}] FAILED: $v (every document failed to build --"
+      echo "        is the value valid for --param $param?) -- see $dir/*.tsv"
+    elif [ "$bad" -gt 0 ]; then
+      echo "  [$i/${#value_list[@]}] FAILED: $v ($bad of $tot documents refused: $refused)"
+      echo "        reasons in $dir/log.txt"
     else
-      tot="$(awk 'END {print NR}' "$dir"/*.tsv)"
-      bad="$(awk -F'\t' '$2 == "BUILD-FAILED" {n++} END {print n + 0}' "$dir"/*.tsv)"
-      refused="$(awk -F'\t' '$2 == "BUILD-FAILED" {printf "%s%s", sep, $1; sep = " "}' "$dir"/*.tsv)"
-      if [ "$bad" -gt 0 ] && [ "$bad" -eq "$tot" ]; then
-        echo "  [$i/${#value_list[@]}] FAILED: $v (every document failed to build --"
-        echo "        is the value valid for --param $param?) -- see $dir/*.tsv"
-      elif [ "$bad" -gt 0 ]; then
-        echo "  [$i/${#value_list[@]}] FAILED: $v ($bad of $tot documents refused: $refused)"
-        echo "        reasons in $dir/log.txt"
-      else
-        echo "  [$i/${#value_list[@]}] done: $v"
-      fi
+      echo "  [$i/${#value_list[@]}] done: $v"
     fi
-  ) &
+  fi
+}
 
-  # Throttle without `wait -n` (bash >= 4.3 only; macOS /bin/bash is 3.2).
-  while [ "$(jobs -rp | wc -l | tr -d ' ')" -ge "$jobs" ]; do
-    sleep 2
-  done
+fanout_reset
+fanout_verbose=1
+for (( i = 1; i <= ${#value_list[@]}; i++ )); do
+  mkdir -p "$scratch/$i"
+  fanout_add "value-$i" "sweep_value $i" || exit 2
 done
-
-wait
+fanout_run "$jobs" "$scratch"
+fanout_gather "$scratch"
+fanout_replay "$scratch"
+accounted=0
+fanout_account values || accounted=1
 echo
 
 merge_scratch "$scratch"
 status="$?"
+[ "$accounted" -eq 0 ] || status=1
 echo "Per-value console output kept at: $scratch"
 echo "(safe to delete once the merged results look right)"
 exit "$status"

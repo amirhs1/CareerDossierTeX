@@ -4,7 +4,7 @@
 # stops if an entry names a fixture that is not here. Rename a fixture and its
 # entries in the same change.
 #
-#   section-roles         a /section heading, role-mapped to /H1
+#   section-roles         a /section-heading element, role-mapped to /H1
 #   lists                 a semantic list, its items, and their bodies
 #   sections <n>          how many Sect divisions enclose its section headings
 #   heading-title <text>  a section heading that records its text as /T
@@ -52,8 +52,8 @@ academic-letter  separator       Jordan Reader Example University|Jordan ReaderE
 
 statement        section-roles
 statement        sections        2
-statement        heading-title   Future Programme
+statement        heading-title   Future Program
 statement        identity-title  Tagged Research Statement
 statement        title-line      Research Statement
 statement        running-title   Tagged Research Statement
-statement        running-label   Research Programme
+statement        running-label   Research Program
