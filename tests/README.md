@@ -60,6 +60,7 @@ under `tests/`:
 | `tests/spacing/` | the node-level spacing probe (`probe.lua`) and its report drivers |
 | `tests/lib/` | shared helpers: `fanout.sh` (per-fixture concurrency), `text.sh` (three-state extracted-text guards), `runner.sh` (the runners' compile, log scan, normalization, and baseline comparison), `assertions.sh` (which fixture gets which assertion, from a suite's `assertions.txt`) |
 | `tests/lib/control.sh` | runs one check over an input made to break its property, and fails the suite when the check stays silent |
+| `tests/lib/work.sh` | what the lints read of the Work: its file list from `manifest.txt`, and TeX code without its comments |
 | `tests/check-parallel.sh` | the `make check` driver |
 
 One part of a fixture's name is load-bearing: `-ua2` marks the UA-2 variant. A
@@ -1283,6 +1284,10 @@ form-feed byte and keeps its line; and a missing or empty baseline is "could not
 compare", not a match. A runner's own compile, scan, or comparison goes through
 these helpers, apart from the builds whose flags differ on purpose, which
 `tests/lib/runner.sh` lists (#781).
+
+The same script drives the two helpers in `tests/lib/work.sh`. A manifest's
+`.sty` or `.cls` outside "The Work" is not listed, and a missing or empty
+manifest is refused; `\\%` starts a comment and `\%` does not.
 
 ### Baseline-regeneration lint
 
