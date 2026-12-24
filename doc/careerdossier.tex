@@ -317,7 +317,39 @@ states the scope of what has actually been verified.
         integration of section~\ref{sec:biblatex}.
 \end{itemize}
 
+\subsection{Supported releases}
+\label{sec:supported-releases}
+
+\begin{longtable}{@{}L{0.30\textwidth}L{0.24\textwidth}L{0.38\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Minimum} & \textbf{Verified against} \\
+\midrule
+\endhead
+\LaTeX{} kernel & 2024-11-01 & 2026-11-01 \\
+\TeX{} Live & 2024, the release with that kernel & 2026 \\
+Engine & LuaHBTeX, any release with the above & LuaHBTeX 1.24.0 \\
+\textsf{pdfmanagement-testphase}, tagged output only & none & 0.97d (2026-10-06)
+  \\
+\textsf{tagpdf}, tagged output only & none & 1.0k (2026-12-14) locally; 1.0j
+  (2026-11-15) in CI \\
+\bottomrule
+\end{longtable}
+
+\textbf{Minimum} is what the code declares: with \cmd{NeedsTeXFormat}, every
+class and package asks for that kernel. On an older one \LaTeX{} only warns, at
+the top of the log, and the build continues and may then fail with an unrelated
+error, so read that warning first. MiK\TeX{} is supported on the same terms.
+
+\textbf{Verified against} is what the current sources were last built and tested
+on: locally under \TeX{} Live on macOS, and in the repository's CI. Releases
+between the two columns are expected to work and are \textbf{not} tested; a
+report from one is welcome.
+
 \subsection{Three ways to install}
+
+Install every \file{.sty} and \file{.cls} file that \file{manifest.txt} lists
+under ``The Work''; nothing else is needed to compile a document. To update,
+replace the files; to uninstall, delete them.
 
 \subsubsection*{Route 1 --- beside the document}
 
@@ -348,7 +380,8 @@ Console.
 Upload the \file{.sty} and \file{.cls} files into the project alongside the
 document, and set the project's compiler to LuaLaTeX in
 \textsf{Menu $\rightarrow$ Compiler}. Overleaf resolves files from the project
-root, so this is Route 1 with an upload.
+root, so this is Route 1 with an upload. It compiles with latexmk, which runs as
+many passes as a document needs.
 
 \section{A first document}
 \label{sec:first}
@@ -924,7 +957,12 @@ One profile serves every document. Set it once, in the preamble:
 \end{latexcode}
 
 In practice the profile lives in its own file, included by every document built
-from it, so that an address is corrected in one place.
+from it, so that an address is corrected in one place:
+
+\begin{latexcode}
+\documentclass{careerdossier-resume}
+\input{profile.tex}
+\end{latexcode}
 
 \subsection{Profile keys}
 \since{1.0.0}
@@ -3010,8 +3048,17 @@ letter, and statement. It is \textbf{not} a PDF/UA, WCAG, ATS, or general
 accessibility conformance claim. The macOS VoiceOver reading-order pass covers
 all five. On the statement fixture it first heard the application line's
 separator announced on an earlier build; after the fix, a re-listen found it
-silent. Windows/NVDA remains
-screen-reader-unverified.
+silent. Windows/NVDA remains screen-reader-unverified
+(\href{https://github.com/amirhs1/CareerDossierTeX/issues/96}{issue \#96}).
+
+Each of the five passes the veraPDF PDF/UA-2 validator, and its extracted text
+agrees across Poppler, MuPDF, and Apple PDFKit. The fixtures check heading,
+link, and artifact structure, and that a tagged build puts every word where the
+untagged build of the same source puts it; list checks cover the resume and the
+CV. None of this extends to your own document: one with different content,
+packages, or graphics is unverified until it is itself verified, and these
+results are not a reason to enable tagging by default. The repository's example
+\file{examples/industry/letter-industry.tex} is built with tagging on.
 
 \section{Errors and warnings}
 
@@ -4281,8 +4328,7 @@ the project rather than about writing a document with it.
 \textbf{Document} & \textbf{Subject} \\
 \midrule
 \endhead
-\file{README.md} & overview, installation, a short quick start, and the standing
-  non-goals \\
+\file{README.md} & overview, requirements, license, and contact \\
 \file{CHANGELOG.md} & release history and user-visible changes \\
 \file{ARCHITECTURE.md} & module boundaries, internal design, the calibrated
   ratios behind the tokens, and the text-extraction and tagging rules \\
@@ -4291,7 +4337,10 @@ the project rather than about writing a document with it.
   copy of one \\
 \file{templates/} & one skeleton document per class, to copy and fill in; the
   release archive ships them \\
-\file{CONTRIBUTING.md} & issue, branch, commit, and pull-request workflow \\
+\file{CONTRIBUTING.md} & issue, branch, commit, and pull-request workflow, and
+  the standing non-goals \\
+\file{AI-POLICY.md} & how AI tools are used in the project, and the rules for
+  contributors who use them \\
 \file{SECURITY.md} & how to report a vulnerability privately \\
 \bottomrule
 \end{longtable}

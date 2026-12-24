@@ -309,10 +309,9 @@ govern every paragraph in the document rather than one gap.
 
 Why a shared token was split rather than kept — `\CDossierProseParSkip` from
 `\CDossierLetterParSkip` (#222), and the three header below-skips from one
-shared token (#223) — is commented at each declaration in
-`careerdossier-tokens.sty`, together with the retune that followed. The rule
-behind all of them is the same: a token shared by two families makes retuning
-either one a side effect on the other.
+shared token (#223) — is commented in short where `careerdossier-tokens.sty`
+sets each value. The rule behind all of them is the same: a token shared by two
+families makes retuning either one a side effect on the other.
 
 #### Dimensions outside the vertical rhythm
 
@@ -384,9 +383,11 @@ read where they are used. All but `\CDossierListInteriorPenalty` (`9997`, so an
 over-long list can still break) default to `10000`, which `\raggedbottom` is
 what makes safe — and that `\raggedbottom` is inherited from `article.cls`
 rather than set here, which is why the `tokens-*-defaults` baselines assert each
-class's bottom-fill state (#335). The two routes away from that default were
-measured and declined (#342, #351); both arguments, and the `\topskip` mechanism
-behind the second, are commented beside the declarations.
+class's bottom-fill state (#335). Two routes away from that default were
+measured and declined. Any lower penalty lets a line be stranded, whatever its
+value, because page badness is constant, as the comment beside the declarations
+says (#342). A stretchable `\topskip` is the other route, and the last paragraph
+of this section says why it was declined (#351).
 
 One structural keep lives outside this module, in `careerdossier-letter.cls`:
 the `\nobreak` between closing text and signature name (#421), which the club
@@ -404,11 +405,11 @@ earlier. It would price the no-stranded-line guarantee instead of keeping it.
 
 `\hyphenpenalty` and `\exhyphenpenalty` are deliberately left at TeX's default
 of `50` with no token (#309), and the `tokens-*-defaults` baselines record both
-so a later change argues with a diff. The measurements that refused a higher
-value — of the pair, and of each penalty alone (#542) — and the evidence that
-forbidding hyphenation outright is decisively wrong are commented beside the
-penalty declarations in `careerdossier-tokens.sty`, reproducible with
-`make review-linebreak` (#316).
+so a later change argues with a diff. A comment in `careerdossier-tokens.sty`,
+above the page-break penalties, gives the reason in short: a higher value trades
+each hyphen it removes for a loose line, and forbidding hyphenation outright
+produces overfull boxes. The measurements are in #309, for the pair, and #542,
+for each penalty alone; `make review-linebreak` repeats them (#316).
 
 ### `careerdossier-base.sty`
 
@@ -449,9 +450,9 @@ error message the regression baselines pin.
 
 CareerDossierTeX is English-only and has no language-abstraction module and no
 `\CDossierLabel` command. This is a settled design decision, not a gap: Farsi,
-bilingual, and RTL support is dropped (see `README.md`, "Standing non-goals"),
-and a label indirection layer earns its keep only once a second language
-exists.
+bilingual, and RTL support is dropped (see `CONTRIBUTING.md`, "Standing
+non-goals"), and a label indirection layer earns its keep only once a second
+language exists.
 
 The letter's English defaults (`Dear Hiring Manager,` and `Sincerely,`) are
 therefore defined inline in `careerdossier-letter.cls`, which owns letter

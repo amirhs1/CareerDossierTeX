@@ -15,9 +15,9 @@ understandable.
 
 Read:
 
-- [`README.md`](README.md) for current support;
+- [`README.md`](README.md) for what the toolkit is;
 - the PDF manual, [`doc/careerdossier.tex`](doc/careerdossier.tex), for the
-  public interface — build it with `make manual`;
+  public interface and current support — build it with `make manual`;
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) for module boundaries;
 - the [milestones](https://github.com/amirhs1/CareerDossierTeX/milestones) for
   release scope;
@@ -31,6 +31,28 @@ release. Confirm that it belongs to the active milestone.
 
 Large, unrequested, or unreviewed generated changes may be closed without a
 line-by-line review. Open or claim a focused issue first for substantial work.
+
+### Standing non-goals
+
+These hold for the project, not for one release:
+
+- **Farsi, bilingual, and right-to-left documents.** Dropped on 2026-07-16.
+- **Color themes, named or per-role font combinations, and icons.** Deferred
+  on 2026-07-22. `theme=monochrome` is fixed.
+  `v1.1.0 — Themes and Font Families` was closed empty on 2026-08-05, and
+  [issue #120](https://github.com/amirhs1/CareerDossierTeX/issues/120) carries
+  no milestone deliberately.
+- **Engines other than LuaLaTeX.** XeLaTeX and pdfLaTeX fail early with an
+  actionable diagnostic.
+- **Tagging enabled by default.** Tagged structure stays opt-in through
+  `\DocumentMetadata{tagging=on}`, and the untagged path is unchanged by it.
+- **PDF/UA, WCAG, or broad ATS conformance claims** for arbitrary user
+  documents. What the test fixtures verify is claimed no more widely than
+  those fixtures.
+- **Alternate bibliography or citation styles**, and **automatic import from
+  ORCID, Scholar, DOI services, or external APIs.**
+- **Uploading to CTAN.** `make ctan` builds and inspects the archive;
+  submission is a separate, maintainer-only act.
 
 ## AI-assisted contributions
 
@@ -83,6 +105,9 @@ Development requires:
 - LuaLaTeX (LuaHBTeX);
 - `latexmk`;
 - a sufficiently complete TeX Live or MiKTeX installation;
+- `l3build` when running the regression suite or building the release archive;
+- `zip` and `unzip` when running `make lint`, whose archive check tests itself
+  on a small archive;
 - `pdftotext` from Poppler when running extraction, layout, or bibliography
   checks;
 - macOS with `osascript` to run the extraction suite's Apple PDFKit check; it is
@@ -208,7 +233,7 @@ areas: core tokens typography theme components bibliography resume letter cv sta
 | `resume`, `letter`, `cv`, `statement` | each class, its layout, and its examples                                                       |
 | `i18n`                                | document language and translated strings                                                       |
 | `build`                               | `Makefile`, `build.lua`, `manifest.txt`, the test harness and lints, `.github/workflows/`      |
-| `documentation`                       | `README.md`, `README-CTAN.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `MAINTAINING.md`, `SECURITY.md`, `LICENSE`, `doc/`, `templates/`, the issue and pull request templates |
+| `documentation`                       | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `MAINTAINING.md`, `SECURITY.md`, `LICENSE`, `doc/`, `templates/`, the issue and pull request templates |
 | `agents`                              | `AGENTS.md`, `CLAUDE.md`, `AI-POLICY.md`, `.agents/`, `.claude/`, `.githooks/`, `.gitmessage`  |
 
 A test for one module takes that module's area.
@@ -518,9 +543,8 @@ Target and job names overlap but are not in bijection, so do not derive one from
 the other. The extraction and bibliography *targets* are `extract-test` and
 `bibliography-test`, while the matching *jobs* are `extraction` and
 `bibliography`; job `cv` runs `make academic-cv academic-bibliography` and job
-`statement` runs `make statements`; and `examples`, `check`,
-`check-serial`, `check-parallel`, `test`, `clean`, `ctan`, and every `review-*`
-target have no job at all. Two of those need a word. `ctan-lint` is dispatched by `make check`
+`statement` runs `make statements`; and `examples`, `check`, `check-serial`,
+`test`, `clean`, `ctan`, and every `review-*` target have no job at all. Two of those need a word. `ctan-lint` is dispatched by `make check`
 like any other suite, but its CI cover is a *step* of the `regression` job
 rather than a job of its own: it loads `build.lua` under `texlua`, so it cannot
 run in the TeX-free `lint` job, and the `regression` job already loads that file.
@@ -540,8 +564,9 @@ latexmk -lualatex -interaction=nonstopmode -halt-on-error \
   examples/industry/letter-industry.tex
 ```
 
-Do not state that a build passes unless you have run it or CI has run it
-successfully.
+A configuration is supported only after its examples compile locally and in
+GitHub Actions. Do not state that a build passes unless you have run it or CI
+has run it successfully.
 
 ## Testing
 

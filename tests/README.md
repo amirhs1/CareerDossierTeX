@@ -392,8 +392,7 @@ make check-serial              # one target after another
 
 `check-serial` dispatches exactly the same targets in the same order and is
 worth reaching for when a parallel run reports something surprising: it removes
-scheduling as a variable in one command. `check-parallel` survives as an alias
-of `check`.
+scheduling as a variable in one command.
 
 On a docs-only change, `make check` dispatches only the `Makefile`'s
 `DOCS_ONLY_TARGETS`, the lint targets, because no TeX suite can fail on such a
@@ -1127,11 +1126,10 @@ name outside a TeX comment in a `.sty` or `.cls` file of the Work, the set
 `tests/regression/support/` files it inputs, and a name counts when it appears
 there outside a comment. The lint checks that a test names each public name,
 not what the test asserts about it.
-`tests/lint/name-coverage-backlog.txt` declares the names that had no test when
-it landed, each with a reason, and the lint keeps that list shrinking by the
-same five verdicts as the fixture-header backlog. `--list` prints every name it
-checks, marked `tested` or `backlog`. One committed control per verdict runs
-the same check over `tests/lint/fixtures/name*`.
+It allows no exception. `--list` prints every name it checks, marked `tested`
+or `untested`. Two committed controls run the same check over
+`tests/lint/fixtures/namefixture-*`: one where every name is tested, and one
+where a name is not.
 
 ### Markdown anchor lint
 
@@ -1250,10 +1248,11 @@ the set of spacing tokens the source allocates.
 `tests/lint/ctan-config.lua`.
 A Work file no `sourcefiles` glob matches, or a list naming something gone,
 costs the archive a file and costs `l3build ctan` no error. It also reads the
-archive's README, `README-CTAN.md`: the file states the version `build.lua`
-derives, a license statement, and the tracker address, is at most 120 lines,
-and has a name l3build renames to `README.md` (#867). It is its own
-`CHECK_TARGETS` member rather than a `lint` script because it needs `texlua`.
+archive's README, which is the repository's `README.md`: the file states the
+version `build.lua` derives, a license statement, and the tracker address, is at
+most 120 lines, and has a name l3build puts in the archive as `README.md`
+(#867). It is its own `CHECK_TARGETS` member rather than a `lint` script because
+it needs `texlua`.
 
 ### CTAN archive lint
 
@@ -1337,7 +1336,7 @@ the lint rather than counting as a rejection.
 the docs-only path list, over the `docsonlyfixture-*` path lists and over a
 throwaway repository built under `build/`. A list that is docs-only but for one
 `.sty`, `doc/careerdossier.tex`, `Makefile`, `build.yml`, a rename into
-`.agents/`, the classifier itself, or `README-CTAN.md` or `CHANGELOG.md`, which
+`.agents/`, the classifier itself, or `README.md` or `CHANGELOG.md`, which
 the release archive ships, is not docs-only, and nor is an empty change; a
 committed, staged, unstaged, or untracked change each counts; no `origin/main`
 and no git checkout are unclassified. An exit status other than 0, 1, or 2 fails

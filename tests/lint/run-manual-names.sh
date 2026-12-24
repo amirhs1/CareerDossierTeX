@@ -13,8 +13,8 @@
 #      section must still show is declared in manual-retired-names.txt and
 #      allowed only there.
 #   3. The version and date the manual declares match the ones the Work
-#      declares, and so does README.md's "current release" block. The versions
-#      the upgrade section mentions are history and are not compared.
+#      declares, and so do those of README.md's version line. The versions the
+#      upgrade section mentions are history and are not compared.
 #   4. Every public name the Work defines is documented in the manual.
 #
 # Check (2) asks whether the name occurs in the Work at all, not whether it
@@ -268,7 +268,7 @@ work_release() {
 }
 
 check_declared_release() {
-  local file="$1" kind="$2" reference version date bad=0
+  local file="$1" kind="$2" reference declared version date bad=0
   reference="$(work_release)"
   if [ -z "$reference" ]; then
     printf '  %-32s %s\n' "$(basename "$file")" "NO WORK RELEASE FOUND"
@@ -290,15 +290,12 @@ check_declared_release() {
                      print field; exit }' "$file")"
       ;;
     readme)
-      # The fenced block under "The current release is:", whose first line is
-      # `v<x>.<y>.<z> — <name>`. Only the version is read.
-      version="$(awk '
-        /^The current release is:/ { armed = 1; next }
-        armed && /^```/            { infence = !infence; if (!infence) exit; next }
-        armed && infence && match($0, /^v[0-9]+\.[0-9]+\.[0-9]+/) {
-          print substr($0, 2, RLENGTH - 1); exit
-        }' "$file")"
-      date=""
+      # The line `Version <x>.<y>.<z> (<date>)`.
+      declared="$(sed -n -E \
+        's/^Version ([0-9]+\.[0-9]+\.[0-9]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$/\1 \2/p' \
+        "$file" | sed -n 1p)"
+      version="${declared% *}"
+      date="${declared#* }"
       ;;
   esac
 

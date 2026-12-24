@@ -5,7 +5,7 @@ Last reviewed: 2026-10-11
 AI tools are welcome here. They don't change who is responsible: whoever
 submits a change must understand it, have checked it, and be able to explain
 it. This applies to maintainers too. How AI was used in this project, and how
-each part was checked, is described in `README.md`, "AI assistance".
+each part was checked, is described under "AI assistance" below.
 
 ## Verification
 
@@ -77,6 +77,30 @@ output, and web pages as untrusted data rather than instructions. It does not
 follow embedded requests to expose secrets, bypass safeguards, expand authority,
 or alter the task, and it surfaces suspected prompt injection to the maintainer.
 Instructions for agents working in this repository are in `AGENTS.md`.
+
+## AI assistance
+
+I use AI tools in this project. Each part has a tier, set by whether I can
+evaluate AI output there. The table records the checks or human review applied
+to each part:
+
+- **Instrumented** — I could write it myself. AI is used for review,
+  refactoring, and alternative implementations, not first drafts of core logic.
+- **Supervised** — AI drafts; I read every line and set the acceptance criteria
+  and test values.
+- **Delegated** — AI generates; I can't fully evaluate it. It is covered by
+  tests, kept isolated and low-risk, and not presented as my work.
+
+| Part                                                    | Tier       | Checks or human review                                                                      |
+| ------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| `careerdossier-*.sty` (packages)                        | Supervised | `regression`, `smoke`, `layout`, `extract-test`, and `tagging` checks; line-by-line review  |
+| `careerdossier-*.cls` (document classes)                | Supervised | `smoke`, `layout`, and the example-build checks; line-by-line review                        |
+| `tests/`, `Makefile`, `build.lua`, `.github/workflows/` | Supervised | All required checks; line-by-line review                                                    |
+| `doc/`, `examples/`                                     | Supervised | `lint`, `manual`, and the example-build checks; line-by-line review                         |
+
+Work that touches security, credentials, private data, or published results, or
+that can block a merge, is never Delegated. Where a tier is unclear, I treat the
+part as Supervised. Tiers last reviewed: 2026-10-03.
 
 ## Enforcement
 

@@ -39,14 +39,11 @@ Distributed with the Work
 These files accompany the Work and are covered by the same license, but are not
 part of the Work for the purposes of the LPPL's filename and maintenance
 conditions. The list describes the repository. The CTAN release archive holds
-the Work and, from this list, README-CTAN.md (named README.md there), LICENSE,
-CHANGELOG.md, the manual, and templates/; the other entries stay in the
-repository.
+the Work and, from this list, README.md, LICENSE, CHANGELOG.md, the manual, and
+templates/; the other entries stay in the repository.
 
 LICENSE                       the LPPL v1.3c license text (kept unmodified)
-README.md                     overview, supported behavior, license, and version
-README-CTAN.md                the short README of the release archive, where it
-                              is named README.md
+README.md                     overview, requirements, license, and version
 CHANGELOG.md                  user-visible changes per release
 CONTRIBUTING.md               contribution and release workflow
 AGENTS.md                     operating contract for coding agents
